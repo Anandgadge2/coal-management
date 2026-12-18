@@ -1,0 +1,20 @@
+:root {
+  --canvas: #f5f6fa;
+  --surface: #ffffff;
+  --ink: #191b2d;
+  --muted: #60647a;
+  --accent: #5340c9;
+  --accent-hover: #4533b0;
+  --tint: #efedff;
+  --line: #dde3df;
+  --line-soft: #e5e6ef;
+  --caution-fg: #864500;
+  --caution-bg: #fff1d8;
+  --blocked-fg: #962f30;
+  --blocked-bg: #fce8e7;
+  --success-fg: #14532d;
+  --success-bg: #dcfce7;
+  --radius: 16px;
+  --radius-control: 8px;
+  --rail: 212px;
+}
