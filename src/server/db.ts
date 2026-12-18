@@ -37,6 +37,10 @@ async function getPglite(): Promise<PGlite> {
   if (!pgliteInstance) {
     if (isTestEnv() || process.env.COALFLOW_PGLITE_MEMORY === 'true') {
       pgliteInstance = new PGlite();
+    } else if (process.env.VERCEL) {
+      const tmpDir = '/tmp/.pglite/coalflow';
+      fs.mkdirSync(path.dirname(tmpDir), { recursive: true });
+      pgliteInstance = new PGlite(tmpDir);
     } else {
       const dataDir = path.join(process.cwd(), '.pglite', 'coalflow');
       fs.mkdirSync(path.dirname(dataDir), { recursive: true });
