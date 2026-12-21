@@ -136,6 +136,7 @@ export function AppShell({
 }) {
   const pathname = usePathname();
   const router = useRouter();
+  const [suppressHover, setSuppressHover] = useState(false);
   const [pinned, pin] = useState(false);
   React.useEffect(() => {
     try {
@@ -193,6 +194,7 @@ export function AppShell({
           aria-label={pinned ? 'Collapse sidebar' : 'Pin sidebar'}
           title={pinned ? 'Collapse sidebar' : 'Pin sidebar'}
           onClick={() => {
+            setSuppressHover(pinned);
             pin(!pinned);
             try {
               localStorage.setItem(
@@ -220,6 +222,7 @@ export function AppShell({
         {visibleNav.map(({ href, icon: Icon, label }) => (
           <Link
             key={href}
+            aria-label={label === 'Queue' ? 'Request queue' : label}
             href={href}
             onClick={() => drawer.current?.close()}
             aria-current={
@@ -249,13 +252,13 @@ export function AppShell({
             </small>
           </div>
         </div>
-        <div className="flex gap-2">
+        <div className="railActions flex gap-2">
+          <button aria-label="Sign out" title="Sign out" onClick={handleLogout}>
+            <LogOut size={17} />
+          </button>
           <Link href="/login" className="flex-1">
             <ArrowLeftRight size={16} /> Switch role
           </Link>
-          <button aria-label="Sign out" onClick={handleLogout}>
-            <LogOut size={17} />
-          </button>
         </div>
       </footer>
     </div>
@@ -263,9 +266,11 @@ export function AppShell({
   return (
     <div className="workspace flex min-h-screen">
       <aside
+        onMouseLeave={() => setSuppressHover(false)}
+        onKeyDown={() => setSuppressHover(false)}
         className={
           'desktopNav hidden lg:block sticky top-0 h-screen shrink-0 ' +
-          (pinned ? 'pinned' : '')
+          (pinned ? 'pinned' : suppressHover ? 'compact' : '')
         }
       >
         {rail}
