@@ -17,6 +17,7 @@ import {
   Mail,
   Check,
 } from 'lucide-react';
+import Link from 'next/link';
 import { Brand } from '@/components/Brand';
 
 interface DemoAccount {
@@ -100,7 +101,9 @@ export function LoginClient({
   return (
     <main className="entry">
       <section className="story">
-        <Brand />
+        <Link href="/" aria-label="CoalFlow home">
+          <Brand />
+        </Link>
         <div>
           <p className="eyebrow">Coal operations platform</p>
           <h1>

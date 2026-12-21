@@ -1,7 +1,9 @@
 import type { Metadata } from 'next';
-import { Geist } from 'next/font/google';
+import { Geist, Manrope } from 'next/font/google';
 import './globals.css';
+import './experience.css';
 
+const display = Manrope({ subsets: ['latin'], variable: '--display' });
 const geistSans = Geist({
   subsets: ['latin'],
   variable: '--font-geist-sans',
@@ -19,8 +21,14 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={geistSans.variable}>
-      <body className="min-h-screen bg-[var(--canvas)] text-[var(--ink)]">{children}</body>
+    <html
+      lang="en"
+      data-scroll-behavior="smooth"
+      className={`${geistSans.variable} ${display.variable}`}
+    >
+      <body className="min-h-screen bg-[var(--canvas)] text-[var(--ink)]">
+        {children}
+      </body>
     </html>
   );
 }

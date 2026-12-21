@@ -68,6 +68,18 @@ export function ReportsClient({
     { releasedKg: 0, heldKg: 0, liftedKg: 0, expiredKg: 0, freeKg: 0 },
   );
 
+  const metrics = {
+    releasedKg: 'Released',
+    heldKg: 'Held',
+    liftedKg: 'Lifted',
+    expiredKg: 'Expired',
+    freeKg: 'Closing free',
+  };
+  type Metric = keyof typeof metrics;
+  const [metric, pick] = useState<Metric | null>(null);
+  const records = metric
+    ? filteredLifting.filter((row) => row[metric] !== 0)
+    : filteredLifting;
   const csvUrl = `/api/v1/reports/lifting?format=csv${fromDay ? `&from=${fromDay}` : ''}${toDay ? `&to=${toDay}` : ''}`;
 
   return (
@@ -170,42 +182,32 @@ export function ReportsClient({
 
       {tab === 'lifting' ? (
         <div className="rounded-[var(--radius)] border border-[var(--line)] bg-[var(--surface)] overflow-hidden">
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 p-5 border-b border-[var(--line-soft)] bg-[var(--canvas)]/60 text-xs">
-            <div>
-              <p className="text-[var(--muted)]">Releases</p>
-              <p className="text-sm font-semibold tabular-nums">
-                {formatTonnesFixed(totals.releasedKg)}
-              </p>
-            </div>
-            <div>
-              <p className="text-[var(--muted)]">Held</p>
-              <p className="text-sm font-semibold tabular-nums">
-                {formatTonnesFixed(totals.heldKg)}
-              </p>
-            </div>
-            <div>
-              <p className="text-[var(--muted)]">Lifted</p>
-              <p className="text-sm font-semibold tabular-nums">
-                {formatTonnesFixed(totals.liftedKg)}
-              </p>
-            </div>
-            <div>
-              <p className="text-[var(--muted)]">Expired</p>
-              <p className="text-sm font-semibold tabular-nums">
-                {formatTonnesFixed(totals.expiredKg)}
-              </p>
-            </div>
-            <div>
-              <p className="text-[var(--muted)]">Closing free</p>
-              <p className="text-sm font-semibold tabular-nums">
-                {formatTonnesFixed(totals.freeKg)}
-              </p>
-            </div>
+          <div className="metrics">
+            {(Object.keys(metrics) as Metric[]).map((key) => (
+              <button
+                key={key}
+                aria-pressed={metric === key}
+                onClick={() => pick(metric === key ? null : key)}
+              >
+                {metrics[key]}
+                <strong>{formatTonnesFixed(totals[key])}</strong>
+              </button>
+            ))}
           </div>
-
-          {filteredLifting.length === 0 ? (
+          {metric && (
+            <div className="tools">
+              <span>
+                {records.length} rows with {metrics[metric].toLowerCase()}{' '}
+                tonnes. Export includes all rows in the date range.
+              </span>
+              <button className="underline" onClick={() => pick(null)}>
+                Show all
+              </button>
+            </div>
+          )}
+          {records.length === 0 ? (
             <div className="p-8 text-center text-sm text-[var(--muted)]">
-              No ledger buckets match the selected date filter.
+              No ledger entries match these filters.
             </div>
           ) : (
             <div className="overflow-x-auto">
@@ -220,27 +222,53 @@ export function ReportsClient({
                     <th className="py-3 px-4 font-medium text-right">Held</th>
                     <th className="py-3 px-4 font-medium text-right">Lifted</th>
                     <th className="py-3 px-4 font-medium text-right">
+                      Expired
+                    </th>
+                    <th className="py-3 px-4 font-medium text-right">
                       Closing free
                     </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[var(--line-soft)]">
-                  {filteredLifting.map((r, idx) => (
+                  {records.map((r, idx) => (
                     <tr key={`${r.allocationId}-${r.serviceDay}-${idx}`}>
-                      <td className="py-2.5 px-4 tabular-nums font-medium">
+                      <td
+                        data-label="Service day"
+                        className="py-2.5 px-4 tabular-nums font-medium"
+                      >
                         {r.serviceDay}
                       </td>
-                      <td className="py-2.5 px-4">{r.buyerName}</td>
-                      <td className="py-2.5 px-4 tabular-nums text-right">
+                      <td data-label="Buyer" className="py-2.5 px-4">
+                        {r.buyerName}
+                      </td>
+                      <td
+                        data-label="Released"
+                        className="py-2.5 px-4 tabular-nums text-right"
+                      >
                         {formatTonnesFixed(r.releasedKg)}
                       </td>
-                      <td className="py-2.5 px-4 tabular-nums text-right">
+                      <td
+                        data-label="Held"
+                        className="py-2.5 px-4 tabular-nums text-right"
+                      >
                         {formatTonnesFixed(r.heldKg)}
                       </td>
-                      <td className="py-2.5 px-4 tabular-nums text-right">
+                      <td
+                        data-label="Lifted"
+                        className="py-2.5 px-4 tabular-nums text-right"
+                      >
                         {formatTonnesFixed(r.liftedKg)}
                       </td>
-                      <td className="py-2.5 px-4 tabular-nums text-right font-semibold">
+                      <td
+                        data-label="Expired"
+                        className="py-2.5 px-4 tabular-nums text-right"
+                      >
+                        {formatTonnesFixed(r.expiredKg)}
+                      </td>
+                      <td
+                        data-label="Closing free"
+                        className="py-2.5 px-4 tabular-nums text-right font-semibold"
+                      >
                         {formatTonnesFixed(r.freeKg)}
                       </td>
                     </tr>
@@ -286,20 +314,37 @@ export function ReportsClient({
                 <tbody className="divide-y divide-[var(--line-soft)]">
                   {visits.map((g) => (
                     <tr key={g.id}>
-                      <td className="py-2.5 px-4 tabular-nums">
+                      <td
+                        data-label="Date"
+                        className="py-2.5 px-4 tabular-nums"
+                      >
                         {g.admittedSiteDay}
                       </td>
-                      <td className="py-2.5 px-4 font-semibold">{g.plate}</td>
-                      <td className="py-2.5 px-4 tabular-nums text-right">
+                      <td
+                        data-label="Plate"
+                        className="py-2.5 px-4 font-semibold"
+                      >
+                        {g.plate}
+                      </td>
+                      <td
+                        data-label="Planned"
+                        className="py-2.5 px-4 tabular-nums text-right"
+                      >
                         {formatTonnesFixed(g.reservedKg)}
                       </td>
-                      <td className="py-2.5 px-4 font-mono text-xs">
+                      <td
+                        data-label="Slip"
+                        className="py-2.5 px-4 font-mono text-xs"
+                      >
                         {g.slipRef || '—'}
                       </td>
-                      <td className="py-2.5 px-4 tabular-nums text-right">
+                      <td
+                        data-label="Net"
+                        className="py-2.5 px-4 tabular-nums text-right"
+                      >
                         {g.netKg ? formatTonnesFixed(g.netKg) : '—'}
                       </td>
-                      <td className="py-2.5 px-4">
+                      <td data-label="Result" className="py-2.5 px-4">
                         <StatusBadge
                           label={
                             g.postedAt

@@ -2,6 +2,12 @@
 
 import { Brand } from './Brand';
 import {
+  CalendarDays,
+  BookOpen,
+  House,
+  PanelLeftOpen,
+  PanelLeftClose,
+  CircleUserRound,
   MapPin,
   RefreshCw,
   ArrowLeftRight,
@@ -38,6 +44,13 @@ interface NavItem {
 }
 
 const NAV_ITEMS: NavItem[] = [
+  { href: '/', label: 'Home', icon: House, roles: [] },
+  {
+    href: '/schedule',
+    label: 'Lifting calendar',
+    icon: CalendarDays,
+    roles: ['supplier_officer', 'buyer', 'administrator', 'supervisor'],
+  },
   {
     href: '/supply',
     label: 'Supply',
@@ -104,6 +117,8 @@ const NAV_ITEMS: NavItem[] = [
     icon: Settings,
     roles: ['administrator', 'supervisor', 'supplier_officer'],
   },
+  { href: '/guide', label: 'Field guide', icon: BookOpen, roles: [] },
+  { href: '/profile', label: 'My profile', icon: CircleUserRound, roles: [] },
 ];
 
 export function AppShell({
@@ -121,6 +136,12 @@ export function AppShell({
 }) {
   const pathname = usePathname();
   const router = useRouter();
+  const [pinned, pin] = useState(false);
+  React.useEffect(() => {
+    try {
+      pin(localStorage.getItem('coalflow-rail') === 'open');
+    } catch {}
+  }, []);
   const drawer = React.useRef<HTMLDialogElement>(null);
   const [now, setNow] = useState('');
   const [busy, refresh] = React.useTransition();
@@ -140,8 +161,8 @@ export function AppShell({
     return () => clearInterval(timer);
   }, []);
 
-  const visibleNav = NAV_ITEMS.filter((item) =>
-    item.roles.includes(actor.membership.role),
+  const visibleNav = NAV_ITEMS.filter(
+    (item) => !item.roles.length || item.roles.includes(actor.membership.role),
   );
 
   async function handleLogout() {
@@ -153,7 +174,7 @@ export function AppShell({
   const rail = (
     <div className="rail">
       <div className="railhead">
-        <Link href="/">
+        <Link href="/" aria-label="CoalFlow home">
           <Brand />
         </Link>
         <button
@@ -165,7 +186,24 @@ export function AppShell({
         </button>
       </div>
       <div className="org">
-        <MapPin size={18} />
+        <MapPin className="lg:hidden" size={18} />{' '}
+        <button
+          className="railPin hidden lg:grid"
+          aria-pressed={pinned}
+          aria-label={pinned ? 'Collapse sidebar' : 'Pin sidebar'}
+          title={pinned ? 'Collapse sidebar' : 'Pin sidebar'}
+          onClick={() => {
+            pin(!pinned);
+            try {
+              localStorage.setItem(
+                'coalflow-rail',
+                pinned ? 'compact' : 'open',
+              );
+            } catch {}
+          }}
+        >
+          {pinned ? <PanelLeftClose size={19} /> : <PanelLeftOpen size={19} />}
+        </button>
         <div>
           <strong>
             {actor.membership.siteName || actor.membership.orgName}
@@ -191,7 +229,7 @@ export function AppShell({
             }
           >
             <Icon className="size-5" />
-            {label === 'Queue' ? 'Request queue' : label}
+            <span>{label === 'Queue' ? 'Request queue' : label}</span>
             <ChevronRight size={15} />
           </Link>
         ))}
@@ -224,10 +262,16 @@ export function AppShell({
   );
   return (
     <div className="workspace flex min-h-screen">
-      <aside className="hidden lg:block sticky top-0 h-screen shrink-0">
+      <aside
+        className={
+          'desktopNav hidden lg:block sticky top-0 h-screen shrink-0 ' +
+          (pinned ? 'pinned' : '')
+        }
+      >
         {rail}
       </aside>
       <dialog
+        aria-label="Workspace menu"
         ref={drawer}
         className="mobileNav"
         onClick={(e) => {
@@ -245,9 +289,11 @@ export function AppShell({
           >
             <Menu />
           </button>
-          <span className="hidden sm:inline">Workspace</span>
+          <Link href="/" className="hidden sm:inline">
+            CoalFlow
+          </Link>
           <ChevronRight size={15} className="hidden sm:inline" />
-          <strong>{title}</strong>
+          <strong className="truncate">{title}</strong>
           <span className="ml-auto hidden sm:flex items-center gap-2">
             <Clock3 size={15} />
             {now} IST

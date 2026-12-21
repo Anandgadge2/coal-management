@@ -39,13 +39,19 @@ export function OffersClient({
 }) {
   const router = useRouter();
   const [requests, setRequests] = useState(initialRequests);
-  const [selectedListingId, setSelectedListingId] = useState(listings[0]?.id ?? '');
+  const [selectedListingId, setSelectedListingId] = useState(
+    listings[0]?.id ?? '',
+  );
   const [tonnes, setTonnes] = useState('500');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [receipt, setReceipt] = useState<{ seq: number; siteName: string } | null>(null);
+  const [receipt, setReceipt] = useState<{
+    seq: number;
+    siteName: string;
+  } | null>(null);
 
-  const selectedOffer = listings.find((l) => l.id === selectedListingId) ?? listings[0];
+  const selectedOffer =
+    listings.find((l) => l.id === selectedListingId) ?? listings[0];
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -102,7 +108,9 @@ export function OffersClient({
     <div className="space-y-6">
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div className="lg:col-span-7 space-y-4">
-          <h2 className="text-base font-semibold text-[var(--ink)]">Published site offers</h2>
+          <h2 className="text-base font-semibold text-[var(--ink)]">
+            Published site offers
+          </h2>
           {listings.length === 0 ? (
             <div className="rounded-[var(--radius)] border border-[var(--line)] bg-[var(--surface)] p-6 text-sm text-[var(--muted)]">
               No published coal listings available right now.
@@ -110,6 +118,7 @@ export function OffersClient({
           ) : (
             listings.map((offer) => (
               <div
+                id={'listing-' + offer.id}
                 key={offer.id}
                 onClick={() => setSelectedListingId(offer.id)}
                 className={`cursor-pointer rounded-[var(--radius)] border p-5 transition-opacity ${
@@ -120,22 +129,30 @@ export function OffersClient({
               >
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
-                    <h3 className="text-base font-semibold text-[var(--ink)]">{offer.siteName}</h3>
+                    <h3 className="text-base font-semibold text-[var(--ink)]">
+                      {offer.siteName}
+                    </h3>
                     <p className="text-xs text-[var(--muted)]">
-                      {offer.grade} · {offer.startDay} to {offer.endDay} · {offer.policyVersion}
+                      {offer.grade} · {offer.startDay} to {offer.endDay} ·{' '}
+                      {offer.policyVersion}
                     </p>
                   </div>
                   <StatusBadge label="Open" tone="success" />
                 </div>
                 <div className="mt-4 flex flex-wrap items-baseline justify-between gap-2 border-t border-[var(--line-soft)] pt-3">
                   <div>
-                    <span className="text-xs text-[var(--muted)]">Available supply: </span>
+                    <span className="text-xs text-[var(--muted)]">
+                      Available supply:{' '}
+                    </span>
                     <span className="text-lg font-semibold tabular-nums text-[var(--ink)]">
                       {formatTonnes(offer.availableKg)}
                     </span>
                   </div>
                   <span className="text-xs text-[var(--muted)]">
-                    Closes {new Date(offer.closeAt).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata' })}
+                    Closes{' '}
+                    {new Date(offer.closeAt).toLocaleDateString('en-IN', {
+                      timeZone: 'Asia/Kolkata',
+                    })}
                   </span>
                 </div>
               </div>
@@ -148,10 +165,15 @@ export function OffersClient({
             onSubmit={handleSubmit}
             className="rounded-[var(--radius)] border border-[var(--line)] bg-[var(--surface)] p-6 space-y-4"
           >
-            <h2 className="text-base font-semibold text-[var(--ink)]">Request allocation</h2>
+            <h2 className="text-base font-semibold text-[var(--ink)]">
+              Request allocation
+            </h2>
             {selectedOffer ? (
               <p className="text-xs text-[var(--muted)]">
-                Target: <strong className="text-[var(--ink)]">{selectedOffer.siteName}</strong>
+                Target:{' '}
+                <strong className="text-[var(--ink)]">
+                  {selectedOffer.siteName}
+                </strong>
               </p>
             ) : null}
 
@@ -164,15 +186,23 @@ export function OffersClient({
             />
 
             {error ? (
-              <p role="alert" className="rounded-[var(--radius-control)] bg-[var(--blocked-bg)] px-3 py-2 text-xs font-medium text-[var(--blocked-fg)]">
+              <p
+                role="alert"
+                className="rounded-[var(--radius-control)] bg-[var(--blocked-bg)] px-3 py-2 text-xs font-medium text-[var(--blocked-fg)]"
+              >
                 {error}
               </p>
             ) : null}
 
             {receipt ? (
-              <div role="status" className="rounded-[var(--radius-control)] bg-[#DCFCE7] px-3 py-2.5 text-xs text-[#14532D]">
-                Receipt <strong>#{receipt.seq}</strong> issued for {receipt.siteName}. Status:{' '}
-                <strong>Pending supplier approval</strong> (not guaranteed stock).
+              <div
+                role="status"
+                className="rounded-[var(--radius-control)] bg-[#DCFCE7] px-3 py-2.5 text-xs text-[#14532D]"
+              >
+                Receipt <strong>#{receipt.seq}</strong> issued for{' '}
+                {receipt.siteName}. Status:{' '}
+                <strong>Pending supplier approval</strong> (not guaranteed
+                stock).
               </div>
             ) : null}
 
@@ -189,8 +219,12 @@ export function OffersClient({
 
       <div className="rounded-[var(--radius)] border border-[var(--line)] bg-[var(--surface)] overflow-hidden">
         <div className="px-6 py-4 border-b border-[var(--line-soft)] flex items-center justify-between">
-          <h2 className="text-base font-semibold text-[var(--ink)]">My organisation&apos;s receipts</h2>
-          <span className="text-xs text-[var(--muted)]">{requests.length} requests</span>
+          <h2 className="text-base font-semibold text-[var(--ink)]">
+            My organisation&apos;s receipts
+          </h2>
+          <span className="text-xs text-[var(--muted)]">
+            {requests.length} requests
+          </span>
         </div>
 
         {requests.length === 0 ? (
@@ -209,7 +243,9 @@ export function OffersClient({
                     <span className="font-semibold tabular-nums text-[var(--ink)]">
                       Receipt #{r.seq}
                     </span>
-                    <span className="text-sm text-[var(--ink)]">{r.siteName}</span>
+                    <span className="text-sm text-[var(--ink)]">
+                      {r.siteName}
+                    </span>
                     <StatusBadge
                       label={r.state === 'pending' ? 'Pending review' : r.state}
                       tone={

@@ -173,9 +173,31 @@ export function SupplyClient({
   const pending = listings.filter(
     (l) => l.status === 'published' && l.pendingCount > 0,
   );
+  function inspect(metric: string) {
+    filter(metric);
+    query('');
+    go(0);
+    order(
+      metric === 'pending'
+        ? 'Pending'
+        : metric === 'available'
+          ? 'Available'
+          : 'Latest',
+    );
+    requestAnimationFrame(() => {
+      const panel = document.getElementById('listings');
+      panel?.focus({ preventScroll: true });
+      panel?.scrollIntoView({ block: 'start' });
+    });
+  }
   const shown = listings.filter(
     (l) =>
-      (!status || l.status === status) &&
+      (!status ||
+        l.status === status ||
+        (l.status === 'published' &&
+          ((status === 'pending' && l.pendingCount > 0) ||
+            (status === 'approved' && l.approvedKg > 0) ||
+            (status === 'available' && l.totalKg > l.approvedKg)))) &&
       [l.siteName, l.grade, l.startDay, l.endDay]
         .join(' ')
         .toLowerCase()
@@ -427,6 +449,11 @@ export function SupplyClient({
       ) : null}
 
       <div className="panorama">
+        <button
+          className="inspect"
+          aria-label="Show listings with available supply"
+          onClick={() => inspect('available')}
+        />
         <div>
           <span>Available supply</span>
           <h2>
@@ -446,11 +473,8 @@ export function SupplyClient({
       </div>
       <div className="stats">
         <button
-          onClick={() => {
-            filter('published');
-            query('');
-            go(0);
-          }}
+          aria-pressed={status === 'published'}
+          onClick={() => inspect('published')}
         >
           <span className="tile">
             <Boxes />
@@ -460,7 +484,10 @@ export function SupplyClient({
           </div>
           <ArrowUpRight />
         </button>
-        <Link href="/reports">
+        <button
+          aria-pressed={status === 'approved'}
+          onClick={() => inspect('approved')}
+        >
           <span className="tile">
             <CircleCheck />
           </span>
@@ -468,11 +495,10 @@ export function SupplyClient({
             Approved supply<strong>{formatTonnes(totalApprovedKg)}</strong>
           </div>
           <ArrowUpRight />
-        </Link>
-        <Link
-          href={
-            pending.length ? '/queue?listingId=' + pending[0]!.id : '/queue'
-          }
+        </button>
+        <button
+          aria-pressed={status === 'pending'}
+          onClick={() => inspect('pending')}
         >
           <span className="tile">
             <Clock3 />
@@ -482,9 +508,14 @@ export function SupplyClient({
             <strong>{pending.reduce((n, l) => n + l.pendingCount, 0)}</strong>
           </div>
           <ArrowUpRight />
-        </Link>
+        </button>
       </div>
-      <section className="register">
+      <section
+        id="listings"
+        aria-label="Filtered site listings"
+        tabIndex={-1}
+        className="register"
+      >
         <div className="tools">
           <h2>
             Site listings <small>{shown.length}</small>
@@ -514,6 +545,9 @@ export function SupplyClient({
             <option value="published">Published</option>
             <option value="draft">Draft</option>
             <option value="closed">Closed</option>
+            <option value="approved">With approvals</option>
+            <option value="pending">Pending review</option>
+            <option value="available">Available supply</option>
           </select>
           <select
             aria-label="Sort listings"

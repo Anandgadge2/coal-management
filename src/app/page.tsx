@@ -1,4 +1,4 @@
-import { redirect } from 'next/navigation';
+import { Landing } from './Landing';
 import { getSessionActor } from '@/server/auth';
 import type { Role } from '@/domain/types';
 
@@ -16,8 +16,9 @@ const ROLE_HOME: Record<Role, string> = {
 
 export default async function HomePage() {
   const actor = await getSessionActor();
-  if (!actor) {
-    redirect('/login');
-  }
-  redirect(ROLE_HOME[actor.membership.role] || '/login');
+  return (
+    <Landing
+      destination={actor ? ROLE_HOME[actor.membership.role] : '/login'}
+    />
+  );
 }
