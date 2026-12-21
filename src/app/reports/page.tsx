@@ -17,6 +17,10 @@ export default async function ReportsPage() {
 
   const isBuyer = actor.membership.role === 'buyer';
 
+  const scope = isBuyer
+    ? 'WHERE a.buyer_id=$1'
+    : 'WHERE ($1::uuid IS NULL OR a.site_id=$1)';
+  const params = [isBuyer ? actor.membership.orgId : actor.membership.siteId];
   const liftingRes = await query<{
     allocation_id: string;
     buyer_name: string;
@@ -34,9 +38,9 @@ export default async function ReportsPage() {
      JOIN allocations a ON a.id = b.allocation_id
      JOIN organisations o ON o.id = a.buyer_id
      JOIN sites s ON s.id = a.site_id
-     ${isBuyer ? 'WHERE a.buyer_id = $1' : ''}
+     ${scope}
      ORDER BY b.service_day ASC`,
-    isBuyer ? [actor.membership.orgId] : [],
+    params,
   );
 
   const gateRes = isBuyer
@@ -56,8 +60,10 @@ export default async function ReportsPage() {
          FROM visits v
          JOIN trips t ON t.id = v.trip_id
          JOIN vehicles veh ON veh.id = t.vehicle_id
+         WHERE ($1::uuid IS NULL OR v.site_id=$1)
          ORDER BY v.admitted_at DESC
          LIMIT 50`,
+        params,
       );
 
   // Ledger reconciliation check: compare bucket sums vs ledger entries
@@ -67,11 +73,12 @@ export default async function ReportsPage() {
     bucket_lifted: string;
     ledger_lifted: string;
   }>(
-    `SELECT
-       COALESCE((SELECT SUM(released_kg) FROM buckets), 0)::text AS bucket_released,
-       COALESCE((SELECT SUM(kg) FROM ledger WHERE kind = 'release'), 0)::text AS ledger_released,
-       COALESCE((SELECT SUM(lifted_kg) FROM buckets), 0)::text AS bucket_lifted,
-       COALESCE((SELECT SUM(kg) FROM ledger WHERE kind = 'lift'), 0)::text AS ledger_lifted`,
+    `WITH scoped AS (SELECT b.* FROM buckets b JOIN allocations a ON a.id=b.allocation_id ${scope}) SELECT
+       COALESCE((SELECT SUM(released_kg) FROM scoped), 0)::text AS bucket_released,
+       COALESCE((SELECT SUM(kg) FROM ledger JOIN scoped ON scoped.id=ledger.bucket_id WHERE kind = 'release'), 0)::text AS ledger_released,
+       COALESCE((SELECT SUM(lifted_kg) FROM scoped), 0)::text AS bucket_lifted,
+       COALESCE((SELECT SUM(kg) FROM ledger JOIN scoped ON scoped.id=ledger.bucket_id WHERE kind = 'lift'), 0)::text AS ledger_lifted`,
+    params,
   );
 
   const recon = reconRes.rows[0]!;
@@ -83,7 +90,7 @@ export default async function ReportsPage() {
     <AppShell
       actor={actor}
       title="Operations reports"
-      subtitle="Site-local Asia/Kolkata reporting against committed ledger entries. CSV exports escape formula characters and exclude private incident narratives."
+      subtitle="Review lifting balances and compare the ledger with site records. All dates use Indian Standard Time."
     >
       <ReportsClient
         isBuyer={isBuyer}

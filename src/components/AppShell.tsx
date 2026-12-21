@@ -1,5 +1,13 @@
 'use client';
 
+import { Brand } from './Brand';
+import {
+  MapPin,
+  RefreshCw,
+  ArrowLeftRight,
+  ChevronRight,
+  Clock3,
+} from 'lucide-react';
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
@@ -113,7 +121,24 @@ export function AppShell({
 }) {
   const pathname = usePathname();
   const router = useRouter();
-  const [mobileOpen, setMobileOpen] = useState(false);
+  const drawer = React.useRef<HTMLDialogElement>(null);
+  const [now, setNow] = useState('');
+  const [busy, refresh] = React.useTransition();
+  React.useEffect(() => {
+    const update = () =>
+      setNow(
+        new Intl.DateTimeFormat('en-IN', {
+          timeZone: 'Asia/Kolkata',
+          day: 'numeric',
+          month: 'short',
+          hour: '2-digit',
+          minute: '2-digit',
+        }).format(new Date()),
+      );
+    update();
+    const timer = setInterval(update, 15000);
+    return () => clearInterval(timer);
+  }, []);
 
   const visibleNav = NAV_ITEMS.filter((item) =>
     item.roles.includes(actor.membership.role),
@@ -125,135 +150,126 @@ export function AppShell({
     router.refresh();
   }
 
-  const railContent = (
-    <div className="flex h-full flex-col justify-between bg-[var(--surface)] border-r border-[var(--line)]">
-      <div>
-        <div className="flex items-center justify-between px-5 py-5 border-b border-[var(--line-soft)]">
-          <Link href="/" className="flex items-center gap-2.5 text-[var(--ink)] font-semibold tracking-tight">
-            <span className="flex h-7 w-7 items-center justify-center rounded-[8px] bg-[var(--accent)] text-white text-xs font-bold">
-              CF
-            </span>
-            <span className="text-[15px]">CoalFlow</span>
-          </Link>
-          <button
-            type="button"
-            onClick={() => setMobileOpen(false)}
-            aria-label="Close navigation"
-            className="lg:hidden min-h-[44px] min-w-[44px] flex items-center justify-center rounded-[8px] text-[var(--muted)]"
-          >
-            <X className="h-5 w-5" />
-          </button>
-        </div>
-
-        <nav aria-label="Workspace navigation" className="p-3 space-y-1">
-          {visibleNav.map((item) => {
-            const Icon = item.icon;
-            const active =
-              pathname === item.href ||
-              (item.href !== '/' && pathname.startsWith(`${item.href}/`));
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                onClick={() => setMobileOpen(false)}
-                className={`flex items-center gap-2.5 rounded-[var(--radius-control)] px-3 min-h-[40px] text-sm font-medium transition-opacity ${
-                  active
-                    ? 'bg-[var(--tint)] text-[var(--accent)]'
-                    : 'text-[var(--muted)] hover:bg-[var(--canvas)] hover:text-[var(--ink)]'
-                }`}
-              >
-                <Icon className="h-4 w-4 shrink-0" />
-                <span>{item.label}</span>
-              </Link>
-            );
-          })}
-        </nav>
+  const rail = (
+    <div className="rail">
+      <div className="railhead">
+        <Link href="/">
+          <Brand />
+        </Link>
+        <button
+          aria-label="Close navigation"
+          className="lg:hidden"
+          onClick={() => drawer.current?.close()}
+        >
+          <X />
+        </button>
       </div>
-
-      <div className="border-t border-[var(--line-soft)] p-4 space-y-3">
-        <div className="min-w-0">
-          <p className="truncate text-xs font-semibold text-[var(--ink)]">
-            {actor.displayName}
-          </p>
-          <p className="truncate text-[11px] text-[var(--muted)]">
-            {actor.membership.role.replace('_', ' ')}
-          </p>
-          <p className="truncate text-[11px] text-[var(--muted)]">
-            {actor.membership.orgName}
-          </p>
+      <div className="org">
+        <MapPin size={18} />
+        <div>
+          <strong>
+            {actor.membership.siteName || actor.membership.orgName}
+          </strong>
+          <small>
+            {actor.membership.siteName
+              ? actor.membership.orgName
+              : 'Organisation'}
+          </small>
         </div>
-        <div className="flex items-center gap-2">
+      </div>
+      <nav aria-label="Workspace navigation">
+        <p className="eyebrow">Workspace</p>
+        {visibleNav.map(({ href, icon: Icon, label }) => (
           <Link
-            href="/login"
-            className="flex-1 min-h-[36px] inline-flex items-center justify-center rounded-[var(--radius-control)] border border-[var(--line)] px-2.5 text-xs font-medium text-[var(--ink)] hover:bg-[var(--canvas)]"
+            key={href}
+            href={href}
+            onClick={() => drawer.current?.close()}
+            aria-current={
+              pathname === href || pathname.startsWith(href + '/')
+                ? 'page'
+                : undefined
+            }
           >
-            Switch role
+            <Icon className="size-5" />
+            {label === 'Queue' ? 'Request queue' : label}
+            <ChevronRight size={15} />
           </Link>
-          <button
-            type="button"
-            onClick={handleLogout}
-            aria-label="Sign out"
-            className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-[var(--radius-control)] border border-[var(--line)] text-[var(--muted)] hover:bg-[var(--canvas)] hover:text-[var(--ink)]"
-          >
-            <LogOut className="h-3.5 w-3.5" />
+        ))}
+      </nav>
+      <footer>
+        <div className="identity">
+          <span className="initials">
+            {actor.displayName
+              .split(' ')
+              .map((x) => x[0])
+              .slice(0, 2)}
+          </span>
+          <div>
+            <strong>{actor.displayName}</strong>
+            <small className="capitalize">
+              {actor.membership.role.replaceAll('_', ' ')}
+            </small>
+          </div>
+        </div>
+        <div className="flex gap-2">
+          <Link href="/login" className="flex-1">
+            <ArrowLeftRight size={16} /> Switch role
+          </Link>
+          <button aria-label="Sign out" onClick={handleLogout}>
+            <LogOut size={17} />
           </button>
         </div>
-      </div>
+      </footer>
     </div>
   );
-
   return (
-    <div className="min-h-screen bg-[var(--canvas)] flex">
-      {/* Desktop sidebar */}
-      <aside className="hidden lg:block w-[212px] shrink-0 sticky top-0 h-screen">
-        {railContent}
+    <div className="workspace flex min-h-screen">
+      <aside className="hidden lg:block sticky top-0 h-screen shrink-0">
+        {rail}
       </aside>
-
-      {/* Mobile drawer */}
-      {mobileOpen ? (
-        <div className="fixed inset-0 z-50 lg:hidden flex">
-          <div className="w-[248px] max-w-[85vw] h-full">{railContent}</div>
-          <div
-            className="flex-1 bg-[#191B2D]/40"
-            onClick={() => setMobileOpen(false)}
-          />
-        </div>
-      ) : null}
-
-      {/* Main content */}
-      <div className="flex-1 min-w-0 flex flex-col">
-        {/* Mobile header bar */}
-        <div className="lg:hidden flex items-center justify-between bg-[var(--surface)] border-b border-[var(--line)] px-4 py-2.5">
+      <dialog
+        ref={drawer}
+        className="mobileNav"
+        onClick={(e) => {
+          if (e.target === e.currentTarget) drawer.current?.close();
+        }}
+      >
+        {rail}
+      </dialog>
+      <div className="flex-1 min-w-0">
+        <div className="topbar">
           <button
-            type="button"
-            onClick={() => setMobileOpen(true)}
+            className="lg:hidden"
             aria-label="Open navigation"
-            className="min-h-[44px] min-w-[44px] -ml-2 flex items-center justify-center rounded-[8px] text-[var(--ink)]"
+            onClick={() => drawer.current?.showModal()}
           >
-            <Menu className="h-5 w-5" />
+            <Menu />
           </button>
-          <span className="text-sm font-semibold text-[var(--ink)]">CoalFlow</span>
-          <Link
-            href="/login"
-            className="text-xs font-medium text-[var(--accent)] min-h-[44px] flex items-center px-1"
+          <span className="hidden sm:inline">Workspace</span>
+          <ChevronRight size={15} className="hidden sm:inline" />
+          <strong>{title}</strong>
+          <span className="ml-auto hidden sm:flex items-center gap-2">
+            <Clock3 size={15} />
+            {now} IST
+          </span>
+          <button
+            className="refresh"
+            title="Refresh workspace"
+            aria-label="Refresh workspace"
+            disabled={busy}
+            onClick={() => refresh(() => router.refresh())}
           >
-            {actor.membership.role.replace('_', ' ')}
-          </Link>
+            <RefreshCw className={busy ? 'animate-spin' : ''} size={17} />
+          </button>
         </div>
-
-        <main className="flex-1 w-full max-w-[1120px] mx-auto px-4 sm:px-6 lg:px-8 py-6">
-          <header className="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div className="min-w-0">
-              <h1 className="text-[28px] leading-[34px] font-semibold tracking-tight text-[var(--ink)]">
-                {title}
-              </h1>
-              {subtitle ? (
-                <p className="mt-1 text-sm text-[var(--muted)]">{subtitle}</p>
-              ) : null}
+        <main className="content">
+          <header className="pageTitle">
+            <div>
+              <h1>{title}</h1>
+              {subtitle && <p>{subtitle}</p>}
             </div>
-            {action ? <div className="shrink-0">{action}</div> : null}
+            {action}
           </header>
-
           {children}
         </main>
       </div>

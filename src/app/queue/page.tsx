@@ -32,12 +32,15 @@ export default async function QueuePage({
             l.start_day::text, l.end_day::text, l.policy_version
      FROM listings l
      JOIN sites s ON s.id = l.site_id
-     WHERE l.status = 'published'
+     WHERE l.status = 'published' AND ($1::uuid IS NULL OR l.site_id=$1)
      ORDER BY l.created_at DESC`,
+    [actor.membership.siteId],
   );
 
   const activeListing =
-    listingsRes.rows.find((l) => l.id === sp.listingId) ?? listingsRes.rows[0] ?? null;
+    listingsRes.rows.find((l) => l.id === sp.listingId) ??
+    listingsRes.rows[0] ??
+    null;
 
   const requestsRes = activeListing
     ? await query<{
@@ -69,6 +72,11 @@ export default async function QueuePage({
       subtitle="Strict first-come, first-served queue. The lowest pending receipt must be decided before later requests."
     >
       <QueueClient
+        key={activeListing?.id}
+        choices={listingsRes.rows.map((l) => ({
+          id: l.id,
+          label: `${l.site_name} · ${l.start_day} – ${l.end_day} · ${l.id.slice(0, 6)}`,
+        }))}
         listing={
           activeListing
             ? {

@@ -45,6 +45,12 @@ export function ReportsClient({
   const [fromDay, setFromDay] = useState('');
   const [toDay, setToDay] = useState('');
 
+  const [plate, search] = useState('');
+  const visits = gateRows.filter((g) =>
+    (g.plate + ' ' + (g.slipRef ?? ''))
+      .toLowerCase()
+      .includes(plate.trim().toLowerCase()),
+  );
   const filteredLifting = liftingRows.filter((r) => {
     if (fromDay && r.serviceDay < fromDay) return false;
     if (toDay && r.serviceDay > toDay) return false;
@@ -69,14 +75,20 @@ export function ReportsClient({
       <div className="rounded-[var(--radius)] border border-[var(--line)] bg-[var(--surface)] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-sm font-semibold text-[var(--ink)]">Ledger reconciliation</span>
+            <span className="text-sm font-semibold text-[var(--ink)]">
+              Ledger reconciliation
+            </span>
             <StatusBadge
               label={isReconciled ? 'Matched' : 'Discrepancy'}
               tone={isReconciled ? 'success' : 'blocked'}
             />
           </div>
           <p className="text-xs text-[var(--muted)]">
-            Snapshot as of {new Date(asOf).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })} IST
+            Snapshot as of{' '}
+            {new Date(asOf).toLocaleString('en-IN', {
+              timeZone: 'Asia/Kolkata',
+            })}{' '}
+            IST
           </p>
         </div>
 
@@ -95,7 +107,9 @@ export function ReportsClient({
             type="button"
             onClick={() => setTab('lifting')}
             className={`min-h-[36px] rounded-[6px] px-3 text-xs font-medium ${
-              tab === 'lifting' ? 'bg-[var(--tint)] text-[var(--accent)]' : 'text-[var(--muted)]'
+              tab === 'lifting'
+                ? 'bg-[var(--tint)] text-[var(--accent)]'
+                : 'text-[var(--muted)]'
             }`}
           >
             Lifting statement
@@ -105,7 +119,9 @@ export function ReportsClient({
               type="button"
               onClick={() => setTab('gate')}
               className={`min-h-[36px] rounded-[6px] px-3 text-xs font-medium ${
-                tab === 'gate' ? 'bg-[var(--tint)] text-[var(--accent)]' : 'text-[var(--muted)]'
+                tab === 'gate'
+                  ? 'bg-[var(--tint)] text-[var(--accent)]'
+                  : 'text-[var(--muted)]'
               }`}
             >
               Gate register ({gateRows.length})
@@ -115,17 +131,34 @@ export function ReportsClient({
 
         {tab === 'lifting' ? (
           <div className="flex flex-wrap items-center gap-2 text-xs">
-            <label htmlFor="rep-from" className="text-[var(--muted)]">From</label>
+            {(fromDay || toDay) && (
+              <button
+                className="underline"
+                onClick={() => {
+                  setFromDay('');
+                  setToDay('');
+                }}
+              >
+                Clear dates
+              </button>
+            )}
+            <label htmlFor="rep-from" className="text-[var(--muted)]">
+              From
+            </label>
             <input
               id="rep-from"
+              max={toDay || undefined}
               type="date"
               value={fromDay}
               onChange={(e) => setFromDay(e.target.value)}
               className="min-h-[36px] rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--surface)] px-2.5"
             />
-            <label htmlFor="rep-to" className="text-[var(--muted)]">To</label>
+            <label htmlFor="rep-to" className="text-[var(--muted)]">
+              To
+            </label>
             <input
               id="rep-to"
+              min={fromDay || undefined}
               type="date"
               value={toDay}
               onChange={(e) => setToDay(e.target.value)}
@@ -140,23 +173,33 @@ export function ReportsClient({
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 p-5 border-b border-[var(--line-soft)] bg-[var(--canvas)]/60 text-xs">
             <div>
               <p className="text-[var(--muted)]">Releases</p>
-              <p className="text-sm font-semibold tabular-nums">{formatTonnesFixed(totals.releasedKg)}</p>
+              <p className="text-sm font-semibold tabular-nums">
+                {formatTonnesFixed(totals.releasedKg)}
+              </p>
             </div>
             <div>
               <p className="text-[var(--muted)]">Held</p>
-              <p className="text-sm font-semibold tabular-nums">{formatTonnesFixed(totals.heldKg)}</p>
+              <p className="text-sm font-semibold tabular-nums">
+                {formatTonnesFixed(totals.heldKg)}
+              </p>
             </div>
             <div>
               <p className="text-[var(--muted)]">Lifted</p>
-              <p className="text-sm font-semibold tabular-nums">{formatTonnesFixed(totals.liftedKg)}</p>
+              <p className="text-sm font-semibold tabular-nums">
+                {formatTonnesFixed(totals.liftedKg)}
+              </p>
             </div>
             <div>
               <p className="text-[var(--muted)]">Expired</p>
-              <p className="text-sm font-semibold tabular-nums">{formatTonnesFixed(totals.expiredKg)}</p>
+              <p className="text-sm font-semibold tabular-nums">
+                {formatTonnesFixed(totals.expiredKg)}
+              </p>
             </div>
             <div>
               <p className="text-[var(--muted)]">Closing free</p>
-              <p className="text-sm font-semibold tabular-nums">{formatTonnesFixed(totals.freeKg)}</p>
+              <p className="text-sm font-semibold tabular-nums">
+                {formatTonnesFixed(totals.freeKg)}
+              </p>
             </div>
           </div>
 
@@ -171,21 +214,35 @@ export function ReportsClient({
                   <tr className="border-b border-[var(--line-soft)] text-xs text-[var(--muted)]">
                     <th className="py-3 px-4 font-medium">Service day</th>
                     <th className="py-3 px-4 font-medium">Buyer</th>
-                    <th className="py-3 px-4 font-medium text-right">Released</th>
+                    <th className="py-3 px-4 font-medium text-right">
+                      Released
+                    </th>
                     <th className="py-3 px-4 font-medium text-right">Held</th>
                     <th className="py-3 px-4 font-medium text-right">Lifted</th>
-                    <th className="py-3 px-4 font-medium text-right">Closing free</th>
+                    <th className="py-3 px-4 font-medium text-right">
+                      Closing free
+                    </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[var(--line-soft)]">
                   {filteredLifting.map((r, idx) => (
                     <tr key={`${r.allocationId}-${r.serviceDay}-${idx}`}>
-                      <td className="py-2.5 px-4 tabular-nums font-medium">{r.serviceDay}</td>
+                      <td className="py-2.5 px-4 tabular-nums font-medium">
+                        {r.serviceDay}
+                      </td>
                       <td className="py-2.5 px-4">{r.buyerName}</td>
-                      <td className="py-2.5 px-4 tabular-nums text-right">{formatTonnesFixed(r.releasedKg)}</td>
-                      <td className="py-2.5 px-4 tabular-nums text-right">{formatTonnesFixed(r.heldKg)}</td>
-                      <td className="py-2.5 px-4 tabular-nums text-right">{formatTonnesFixed(r.liftedKg)}</td>
-                      <td className="py-2.5 px-4 tabular-nums text-right font-semibold">{formatTonnesFixed(r.freeKg)}</td>
+                      <td className="py-2.5 px-4 tabular-nums text-right">
+                        {formatTonnesFixed(r.releasedKg)}
+                      </td>
+                      <td className="py-2.5 px-4 tabular-nums text-right">
+                        {formatTonnesFixed(r.heldKg)}
+                      </td>
+                      <td className="py-2.5 px-4 tabular-nums text-right">
+                        {formatTonnesFixed(r.liftedKg)}
+                      </td>
+                      <td className="py-2.5 px-4 tabular-nums text-right font-semibold">
+                        {formatTonnesFixed(r.freeKg)}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -195,8 +252,22 @@ export function ReportsClient({
         </div>
       ) : (
         <div className="rounded-[var(--radius)] border border-[var(--line)] bg-[var(--surface)] overflow-hidden">
-          {gateRows.length === 0 ? (
-            <div className="p-8 text-center text-sm text-[var(--muted)]">No gate visits recorded yet.</div>
+          <div className="tools">
+            <h2>Latest 50 visits</h2>
+            <label className="field">
+              <input
+                placeholder="Vehicle plate or slip"
+                type="search"
+                aria-label="Filter gate visits"
+                value={plate}
+                onChange={(e) => search(e.target.value)}
+              />
+            </label>
+          </div>
+          {visits.length === 0 ? (
+            <div className="p-8 text-center text-sm text-[var(--muted)]">
+              No matching gate visits.
+            </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-sm">
@@ -204,26 +275,46 @@ export function ReportsClient({
                   <tr className="border-b border-[var(--line-soft)] text-xs text-[var(--muted)]">
                     <th className="py-3 px-4 font-medium">Date</th>
                     <th className="py-3 px-4 font-medium">Plate</th>
-                    <th className="py-3 px-4 font-medium text-right">Planned</th>
+                    <th className="py-3 px-4 font-medium text-right">
+                      Planned
+                    </th>
                     <th className="py-3 px-4 font-medium">Slip</th>
                     <th className="py-3 px-4 font-medium text-right">Net</th>
                     <th className="py-3 px-4 font-medium">Result</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[var(--line-soft)]">
-                  {gateRows.map((g) => (
+                  {visits.map((g) => (
                     <tr key={g.id}>
-                      <td className="py-2.5 px-4 tabular-nums">{g.admittedSiteDay}</td>
+                      <td className="py-2.5 px-4 tabular-nums">
+                        {g.admittedSiteDay}
+                      </td>
                       <td className="py-2.5 px-4 font-semibold">{g.plate}</td>
-                      <td className="py-2.5 px-4 tabular-nums text-right">{formatTonnesFixed(g.reservedKg)}</td>
-                      <td className="py-2.5 px-4 font-mono text-xs">{g.slipRef || '—'}</td>
+                      <td className="py-2.5 px-4 tabular-nums text-right">
+                        {formatTonnesFixed(g.reservedKg)}
+                      </td>
+                      <td className="py-2.5 px-4 font-mono text-xs">
+                        {g.slipRef || '—'}
+                      </td>
                       <td className="py-2.5 px-4 tabular-nums text-right">
                         {g.netKg ? formatTonnesFixed(g.netKg) : '—'}
                       </td>
                       <td className="py-2.5 px-4">
                         <StatusBadge
-                          label={g.postedAt ? 'Posted' : g.exceptionReason ? 'Exception' : 'Open hold'}
-                          tone={g.postedAt ? 'success' : g.exceptionReason ? 'blocked' : 'caution'}
+                          label={
+                            g.postedAt
+                              ? 'Posted'
+                              : g.exceptionReason
+                                ? 'Exception'
+                                : 'Open hold'
+                          }
+                          tone={
+                            g.postedAt
+                              ? 'success'
+                              : g.exceptionReason
+                                ? 'blocked'
+                                : 'caution'
+                          }
                         />
                       </td>
                     </tr>

@@ -22,6 +22,7 @@ interface QueueRow {
 export function QueueClient({
   listing,
   initialQueue,
+  choices,
 }: {
   listing: {
     id: string;
@@ -33,6 +34,7 @@ export function QueueClient({
     policyVersion: string;
   } | null;
   initialQueue: QueueRow[];
+  choices: { id: string; label: string }[];
 }) {
   const router = useRouter();
   const [queue, setQueue] = useState(initialQueue);
@@ -45,6 +47,19 @@ export function QueueClient({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const [term, search] = useState('');
+  const [state, filter] = useState('');
+  React.useEffect(() => {
+    setQueue(initialQueue);
+    setApprovedKg(listing?.approvedKg ?? 0);
+  }, [initialQueue, listing]);
+  const visible = queue.filter(
+    (row) =>
+      (!state || row.state === state) &&
+      (row.buyerName + ' #' + row.seq)
+        .toLowerCase()
+        .includes(term.trim().toLowerCase()),
+  );
   if (!listing) {
     return (
       <div className="rounded-[var(--radius)] border border-[var(--line)] bg-[var(--surface)] p-8 text-center text-sm text-[var(--muted)]">
@@ -61,18 +76,21 @@ export function QueueClient({
     setSaving(true);
     setError(null);
     try {
-      const res = await fetch(`/api/v1/requests/${dialogTarget.row.id}/decision`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Idempotency-Key': crypto.randomUUID(),
+      const res = await fetch(
+        `/api/v1/requests/${dialogTarget.row.id}/decision`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Idempotency-Key': crypto.randomUUID(),
+          },
+          body: JSON.stringify({
+            action: dialogTarget.action,
+            reason: reason.trim() || undefined,
+            version: dialogTarget.row.version,
+          }),
         },
-        body: JSON.stringify({
-          action: dialogTarget.action,
-          reason: reason.trim() || undefined,
-          version: dialogTarget.row.version,
-        }),
-      });
+      );
       const data = await res.json();
       if (!res.ok) {
         setError(data.message || 'Decision failed.');
@@ -109,10 +127,14 @@ export function QueueClient({
       <div className="rounded-[var(--radius)] border border-[var(--line)] bg-[var(--surface)] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <p className="text-xs text-[var(--muted)]">
-            {listing.siteName} · {listing.startDay} to {listing.endDay} · {listing.policyVersion}
+            {listing.siteName} · {listing.startDay} to {listing.endDay} ·{' '}
+            {listing.policyVersion.startsWith('rolling')
+              ? 'Rolling 3-day window'
+              : 'Fixed 3-day blocks'}
           </p>
           <p className="mt-1 text-lg font-semibold tabular-nums text-[var(--ink)]">
-            {formatTonnes(remainingKg)} remaining of {formatTonnes(listing.totalKg)}
+            {formatTonnes(remainingKg)} remaining of{' '}
+            {formatTonnes(listing.totalKg)}
           </p>
         </div>
         <div className="text-xs text-[var(--muted)]">
@@ -123,6 +145,58 @@ export function QueueClient({
       </div>
 
       <div className="rounded-[var(--radius)] border border-[var(--line)] bg-[var(--surface)] overflow-hidden">
+        <div className="tools">
+          <h2>
+            Receipts <small>{visible.length}</small>
+          </h2>
+          {choices.length > 1 && (
+            <select
+              aria-label="Published listing"
+              value={listing.id}
+              onChange={(e) =>
+                router.push('/queue?listingId=' + e.target.value)
+              }
+            >
+              {choices.map((l) => (
+                <option key={l.id} value={l.id}>
+                  {l.label}
+                </option>
+              ))}
+            </select>
+          )}
+          <label className="field">
+            <input
+              aria-label="Filter receipts"
+              placeholder="Buyer or receipt number"
+              type="search"
+              value={term}
+              onChange={(e) => search(e.target.value)}
+            />
+          </label>
+          <select
+            aria-label="Receipt status"
+            value={state}
+            onChange={(e) => filter(e.target.value)}
+          >
+            <option value="">All statuses</option>
+            <option value="pending">Pending</option>
+            <option value="approved">Approved</option>
+            <option value="rejected">Rejected</option>
+          </select>
+          {headPendingSeq !== null &&
+            !visible.some((r) => r.seq === headPendingSeq) && (
+              <button
+                className="secondary"
+                onClick={() => {
+                  search('');
+                  filter('pending');
+                }}
+              >
+                Show next eligible
+              </button>
+            )}
+        </div>
+        {!visible.length && <p className="p-5">No matching receipts</p>}
         <div className="hidden md:grid grid-cols-12 gap-4 px-6 py-3 border-b border-[var(--line-soft)] text-xs font-medium text-[var(--muted)] bg-[var(--canvas)]/60">
           <div className="col-span-1">Seq</div>
           <div className="col-span-3">Buyer</div>
@@ -132,9 +206,11 @@ export function QueueClient({
         </div>
 
         <div className="divide-y divide-[var(--line-soft)]">
-          {queue.map((row) => {
-            const isHead = row.state === 'pending' && row.seq === headPendingSeq;
-            const hasShortfall = row.state === 'pending' && row.requestedKg > remainingKg;
+          {visible.map((row) => {
+            const isHead =
+              row.state === 'pending' && row.seq === headPendingSeq;
+            const hasShortfall =
+              row.state === 'pending' && row.requestedKg > remainingKg;
             const shortfallKg = row.requestedKg - remainingKg;
 
             return (
@@ -148,7 +224,9 @@ export function QueueClient({
                   #{row.seq}
                 </div>
                 <div className="md:col-span-3">
-                  <p className="font-medium text-[var(--ink)]">{row.buyerName}</p>
+                  <p className="font-medium text-[var(--ink)]">
+                    {row.buyerName}
+                  </p>
                   <p className="text-xs text-[var(--muted)]">
                     {new Date(row.receivedAt).toLocaleString('en-IN', {
                       timeZone: 'Asia/Kolkata',
@@ -224,7 +302,9 @@ export function QueueClient({
                       View allocation
                     </Link>
                   ) : (
-                    <span className="text-xs text-[var(--muted)]">{row.reason}</span>
+                    <span className="text-xs text-[var(--muted)]">
+                      {row.reason}
+                    </span>
                   )}
                 </div>
               </div>
@@ -242,13 +322,19 @@ export function QueueClient({
         }
         buyer={dialogTarget?.row.buyerName ?? ''}
         site={listing.siteName}
-        quantityLabel={dialogTarget ? formatTonnes(dialogTarget.row.requestedKg) : ''}
+        quantityLabel={
+          dialogTarget ? formatTonnes(dialogTarget.row.requestedKg) : ''
+        }
         effectSummary={
           dialogTarget?.action === 'approve'
             ? `Atomically deducts ${formatTonnes(dialogTarget.row.requestedKg)} from listing supply and generates daily quota buckets under ${listing.policyVersion}.`
             : 'Marks this receipt rejected with your documented reason. Supply remains unchanged.'
         }
-        confirmLabel={dialogTarget?.action === 'approve' ? 'Confirm approval' : 'Confirm rejection'}
+        confirmLabel={
+          dialogTarget?.action === 'approve'
+            ? 'Confirm approval'
+            : 'Confirm rejection'
+        }
         confirmTone={dialogTarget?.action === 'reject' ? 'blocked' : 'accent'}
         reasonRequired={dialogTarget?.action === 'reject'}
         reason={reason}

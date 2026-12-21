@@ -7,11 +7,15 @@ import { SupplyClient } from './SupplyClient';
 export const dynamic = 'force-dynamic';
 
 export default async function SupplyPage() {
-  const actor = await requireSessionActor(['supplier_officer', 'administrator']).catch(() => null);
+  const actor = await requireSessionActor([
+    'supplier_officer',
+    'administrator',
+  ]).catch(() => null);
   if (!actor) redirect('/login');
 
   const sitesRes = await query<{ id: string; name: string; code: string }>(
-    `SELECT id, name, code FROM sites ORDER BY name ASC`,
+    `SELECT id, name, code FROM sites WHERE ($1::text IS NULL OR id::text=$1) ORDER BY name ASC`,
+    [actor.membership.siteId],
   );
 
   const listingsRes = await query<{
@@ -37,14 +41,15 @@ export default async function SupplyPage() {
        (SELECT COUNT(*)::int FROM requests r WHERE r.listing_id = l.id AND r.state = 'pending') AS pending_count
      FROM listings l
      JOIN sites s ON s.id = l.site_id
-     ORDER BY l.created_at DESC`,
+     WHERE ($1::text IS NULL OR l.site_id::text=$1) ORDER BY l.created_at DESC`,
+    [actor.membership.siteId],
   );
 
   return (
     <AppShell
       actor={actor}
       title="Monthly supply"
-      subtitle="Draft, preview, and publish site coal availability. Pending buyer requests never reduce available supply."
+      subtitle="Manage supply listings, lifting windows and buyer requests."
     >
       <SupplyClient
         sites={sitesRes.rows}

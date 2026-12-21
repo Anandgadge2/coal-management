@@ -1,13 +1,13 @@
 :root {
-  --canvas: #f5f6fa;
+  --canvas: #f3f6f8;
   --surface: #ffffff;
-  --ink: #191b2d;
-  --muted: #60647a;
-  --accent: #5340c9;
-  --accent-hover: #4533b0;
-  --tint: #efedff;
-  --line: #dde3df;
-  --line-soft: #e5e6ef;
+  --ink: #102934;
+  --muted: #586e79;
+  --accent: #006b69;
+  --accent-hover: #004f50;
+  --tint: #e3f4f0;
+  --line: #d9e2e6;
+  --line-soft: #e6edef;
   --caution-fg: #864500;
   --caution-bg: #fff1d8;
   --blocked-fg: #962f30;

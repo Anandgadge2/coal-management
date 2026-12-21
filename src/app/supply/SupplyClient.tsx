@@ -3,7 +3,20 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Plus, Send } from 'lucide-react';
+import {
+  Plus,
+  Send,
+  Search,
+  Download,
+  ArrowUpRight,
+  Boxes,
+  CircleCheck,
+  Clock3,
+  MapPin,
+  ChevronDown,
+  X,
+  CalendarDays,
+} from 'lucide-react';
 import { QuantityField } from '@/components/QuantityField';
 import { StatusBadge } from '@/components/StatusBadge';
 import { formatTonnes, parseTonnesToKg } from '@/domain/format';
@@ -33,17 +46,30 @@ export function SupplyClient({
   initialListings: ListingItem[];
 }) {
   const router = useRouter();
-  const [listings, setListings] = useState(initialListings);
+  const listings = initialListings;
+  const [search, query] = useState('');
+  const [status, filter] = useState('');
+  const [sort, order] = useState('Latest');
+  const [page, go] = useState(0);
+  const [preview, review] = useState<ListingItem | null>(null);
+  const dialog = React.useRef<HTMLDialogElement>(null);
+  const ist = (offset = 0) =>
+    new Date(Date.now() + 19800000 + offset * 86400000)
+      .toISOString()
+      .slice(0, 16);
+  const [opens, setOpens] = useState(() => ist());
+  const [closes, setCloses] = useState(() => ist(20));
   const [showForm, setShowForm] = useState(false);
   const [siteId, setSiteId] = useState(sites[0]?.id ?? '');
   const [grade, setGrade] = useState('G-11 Thermal Coal');
   const [tonnes, setTonnes] = useState('100000');
-  const [startDay, setStartDay] = useState(() => new Date().toISOString().slice(0, 10));
+  const [startDay, setStartDay] = useState(() => ist().slice(0, 10));
   const [endDay, setEndDay] = useState(() => {
-    const d = new Date(Date.now() + 29 * 86400_000);
-    return d.toISOString().slice(0, 10);
+    return ist(29).slice(0, 10);
   });
-  const [policyVersion, setPolicyVersion] = useState<'rolling_3d_v1' | 'fixed_3d_v1'>('rolling_3d_v1');
+  const [policyVersion, setPolicyVersion] = useState<
+    'rolling_3d_v1' | 'fixed_3d_v1'
+  >('rolling_3d_v1');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -60,8 +86,12 @@ export function SupplyClient({
 
     setSaving(true);
     try {
-      const openAt = new Date().toISOString();
-      const closeAt = new Date(Date.now() + 20 * 86400_000).toISOString();
+      const openAt = new Date(opens + ':00+05:30').toISOString();
+      const closeAt = new Date(closes + ':00+05:30').toISOString();
+      if (closeAt <= openAt || Date.parse(closeAt) <= Date.now()) {
+        setError('Choose a future closing time after opening.');
+        return;
+      }
       const res = await fetch('/api/v1/listings', {
         method: 'POST',
         headers: {
@@ -91,13 +121,10 @@ export function SupplyClient({
       );
       setShowForm(false);
       router.refresh();
-      const listRes = await fetch('/api/v1/listings');
-      if (listRes.ok) {
-        const listData = await listRes.json();
-        setListings(
-          listData.items.map((x: ListingItem) => ({ ...x, pendingCount: x.pendingCount ?? 0 })),
-        );
-      }
+      filter('');
+      query('');
+      go(0);
+      order('Latest');
     } catch {
       setError('Network error saving draft.');
     } finally {
@@ -123,10 +150,11 @@ export function SupplyClient({
         setError(data.message || 'Failed to publish.');
         return;
       }
-      setListings((prev) =>
-        prev.map((l) => (l.id === item.id ? { ...l, status: 'published', version: data.version } : l)),
+      filter('');
+      go(0);
+      setNotice(
+        'Listing published. Requests follow the selected opening and closing times.',
       );
-      setNotice(`Listing published for ${item.siteName}. Buyers can now submit FCFS requests.`);
       router.refresh();
     } catch {
       setError('Network error publishing listing.');
@@ -142,53 +170,116 @@ export function SupplyClient({
     .filter((l) => l.status === 'published')
     .reduce((s, l) => s + l.approvedKg, 0);
 
+  const pending = listings.filter(
+    (l) => l.status === 'published' && l.pendingCount > 0,
+  );
+  const shown = listings.filter(
+    (l) =>
+      (!status || l.status === status) &&
+      [l.siteName, l.grade, l.startDay, l.endDay]
+        .join(' ')
+        .toLowerCase()
+        .includes(search.trim().toLowerCase()),
+  );
+  const remaining = (l: ListingItem) => l.totalKg - l.approvedKg;
+  if (sort === 'Available') shown.sort((a, b) => remaining(b) - remaining(a));
+  if (sort === 'Pending') shown.sort((a, b) => b.pendingCount - a.pendingCount);
+  if (sort === 'Ending') shown.sort((a, b) => a.endDay.localeCompare(b.endDay));
+  const index = Math.min(page, Math.max(0, Math.ceil(shown.length / 10) - 1));
+  const pct = totalPublishedKg
+    ? (100 * (totalPublishedKg - totalApprovedKg)) / totalPublishedKg
+    : 0;
+  const date = (v: string) =>
+    new Date(v).toLocaleDateString('en-GB', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+      timeZone: 'Asia/Kolkata',
+    });
+  const time = (v: string) =>
+    new Date(v).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' });
+  function download() {
+    const csv = [
+      [
+        'Site',
+        'Grade',
+        'Status',
+        'Lifting start',
+        'Lifting end',
+        'Total kg',
+        'Approved kg',
+        'Unallocated kg',
+        'Pending requests',
+      ],
+      ...shown.map((l) => [
+        l.siteName,
+        l.grade,
+        l.status,
+        l.startDay,
+        l.endDay,
+        l.totalKg,
+        l.approvedKg,
+        remaining(l),
+        l.pendingCount,
+      ]),
+    ]
+      .map((row) =>
+        row
+          .map(
+            (cell) =>
+              '"' +
+              String(cell)
+                .replace(/^([\s]*[=+@-])/, "'$1")
+                .replaceAll('"', '""') +
+              '"',
+          )
+          .join(','),
+      )
+      .join('\r\n');
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(
+      new Blob(['\ufeff', csv], { type: 'text/csv;charset=utf-8' }),
+    );
+    link.download = 'supply-' + ist().slice(0, 10) + '.csv';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  }
   return (
-    <div className="space-y-6">
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        <div className="lg:col-span-2 hero-ink-panel rounded-[var(--radius)] p-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-          <div>
-            <p className="text-xs font-medium text-[#C7CADB]">Published supply remaining</p>
-            <p className="mt-2 text-[44px] sm:text-[52px] leading-[56px] font-semibold tabular-nums text-white">
-              {formatTonnes(totalPublishedKg - totalApprovedKg)}
-            </p>
-            <p className="mt-2 text-xs text-[#C7CADB]">
-              Total published: {formatTonnes(totalPublishedKg)} · Approved: {formatTonnes(totalApprovedKg)}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => setShowForm((v) => !v)}
-            className="min-h-[44px] inline-flex items-center justify-center gap-2 rounded-[var(--radius-control)] bg-[var(--accent)] px-4 text-sm font-medium text-white hover:bg-[var(--accent-hover)]"
-          >
-            <Plus className="h-4 w-4" />
-            <span>{showForm ? 'Close form' : 'New supply draft'}</span>
-          </button>
-        </div>
-
-        <div className="rounded-[var(--radius)] border border-[var(--line)] bg-[var(--surface)] p-6 flex flex-col justify-between">
-          <div>
-            <p className="text-xs font-medium text-[var(--muted)]">Next action</p>
-            <p className="mt-1 text-base font-semibold text-[var(--ink)]">Review arrival queue</p>
-            <p className="mt-1 text-xs text-[var(--muted)]">
-              Approve or reject pending requests strictly in receipt sequence order.
-            </p>
-          </div>
-          <Link
-            href="/queue"
-            className="mt-4 min-h-[44px] inline-flex items-center justify-center rounded-[var(--radius-control)] border border-[var(--line)] px-4 text-sm font-medium text-[var(--ink)] hover:bg-[var(--canvas)]"
-          >
-            Open request queue
-          </Link>
-        </div>
+    <div className="supply">
+      <div className="supplyActions">
+        <button
+          className="secondary"
+          disabled={!shown.length}
+          onClick={download}
+        >
+          <Download size={16} />
+          Export CSV
+        </button>
+        <button
+          className="primary"
+          onClick={() => {
+            setShowForm(!showForm);
+            setError(null);
+            setNotice(null);
+          }}
+        >
+          {showForm ? <X size={18} /> : <Plus size={18} />}
+          {showForm ? 'Close form' : 'New supply draft'}
+        </button>
       </div>
-
       {notice ? (
-        <div role="status" className="rounded-[12px] border border-[#BBF7D0] bg-[#DCFCE7] px-4 py-3 text-sm text-[#14532D]">
+        <div
+          role="status"
+          className="rounded-[12px] border border-[#BBF7D0] bg-[#DCFCE7] px-4 py-3 text-sm text-[#14532D]"
+        >
           {notice}
         </div>
       ) : null}
       {error ? (
-        <div role="alert" className="rounded-[12px] border border-[#F8CECC] bg-[var(--blocked-bg)] px-4 py-3 text-sm text-[var(--blocked-fg)]">
+        <div
+          role="alert"
+          className="rounded-[12px] border border-[#F8CECC] bg-[var(--blocked-bg)] px-4 py-3 text-sm text-[var(--blocked-fg)]"
+        >
           {error}
         </div>
       ) : null}
@@ -198,10 +289,15 @@ export function SupplyClient({
           onSubmit={handleCreateDraft}
           className="rounded-[var(--radius)] border border-[var(--line)] bg-[var(--surface)] p-6 space-y-4"
         >
-          <h2 className="text-base font-semibold text-[var(--ink)]">Create monthly supply draft</h2>
+          <h2 className="text-base font-semibold text-[var(--ink)]">
+            Create monthly supply draft
+          </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1.5">
-              <label htmlFor="supply-site" className="block text-xs font-medium text-[var(--ink)]">
+              <label
+                htmlFor="supply-site"
+                className="block text-xs font-medium text-[var(--ink)]"
+              >
                 Site
               </label>
               <select
@@ -218,7 +314,10 @@ export function SupplyClient({
               </select>
             </div>
             <div className="space-y-1.5">
-              <label htmlFor="supply-grade" className="block text-xs font-medium text-[var(--ink)]">
+              <label
+                htmlFor="supply-grade"
+                className="block text-xs font-medium text-[var(--ink)]"
+              >
                 Coal grade
               </label>
               <input
@@ -229,6 +328,24 @@ export function SupplyClient({
                 className="w-full min-h-[44px] rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--surface)] px-3 text-sm"
               />
             </div>
+            <label className="dateField">
+              Requests open (IST)
+              <input
+                type="datetime-local"
+                required
+                value={opens}
+                onChange={(e) => setOpens(e.target.value)}
+              />
+            </label>
+            <label className="dateField">
+              Requests close (IST)
+              <input
+                type="datetime-local"
+                required
+                value={closes}
+                onChange={(e) => setCloses(e.target.value)}
+              />
+            </label>
             <QuantityField
               label="Total supply"
               value={tonnes}
@@ -236,38 +353,53 @@ export function SupplyClient({
               required
             />
             <div className="space-y-1.5">
-              <label htmlFor="supply-policy" className="block text-xs font-medium text-[var(--ink)]">
+              <label
+                htmlFor="supply-policy"
+                className="block text-xs font-medium text-[var(--ink)]"
+              >
                 Lifting policy version
               </label>
               <select
                 id="supply-policy"
                 value={policyVersion}
-                onChange={(e) => setPolicyVersion(e.target.value as 'rolling_3d_v1' | 'fixed_3d_v1')}
+                onChange={(e) =>
+                  setPolicyVersion(
+                    e.target.value as 'rolling_3d_v1' | 'fixed_3d_v1',
+                  )
+                }
                 className="w-full min-h-[44px] rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--surface)] px-3 text-sm"
               >
-                <option value="rolling_3d_v1">Rolling 3-day window (rolling_3d_v1)</option>
-                <option value="fixed_3d_v1">Fixed 3-day blocks (fixed_3d_v1)</option>
+                <option value="rolling_3d_v1">Rolling 3-day window</option>
+                <option value="fixed_3d_v1">Fixed 3-day blocks</option>
               </select>
             </div>
             <div className="space-y-1.5">
-              <label htmlFor="supply-start" className="block text-xs font-medium text-[var(--ink)]">
+              <label
+                htmlFor="supply-start"
+                className="block text-xs font-medium text-[var(--ink)]"
+              >
                 Lifting start day (IST)
               </label>
               <input
                 id="supply-start"
                 type="date"
+                required
                 value={startDay}
                 onChange={(e) => setStartDay(e.target.value)}
                 className="w-full min-h-[44px] rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--surface)] px-3 text-sm"
               />
             </div>
             <div className="space-y-1.5">
-              <label htmlFor="supply-end" className="block text-xs font-medium text-[var(--ink)]">
+              <label
+                htmlFor="supply-end"
+                className="block text-xs font-medium text-[var(--ink)]"
+              >
                 Lifting end day (IST)
               </label>
               <input
                 id="supply-end"
                 type="date"
+                required
                 value={endDay}
                 onChange={(e) => setEndDay(e.target.value)}
                 className="w-full min-h-[44px] rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--surface)] px-3 text-sm"
@@ -294,73 +426,255 @@ export function SupplyClient({
         </form>
       ) : null}
 
-      <div className="rounded-[var(--radius)] border border-[var(--line)] bg-[var(--surface)] overflow-hidden">
-        <div className="px-6 py-4 border-b border-[var(--line-soft)] flex items-center justify-between">
-          <h2 className="text-base font-semibold text-[var(--ink)]">Site listings</h2>
-          <span className="text-xs text-[var(--muted)]">{listings.length} total</span>
+      <div className="panorama">
+        <div>
+          <span>Available supply</span>
+          <h2>
+            {formatTonnes(totalPublishedKg - totalApprovedKg, false)}{' '}
+            <small>t</small>
+          </h2>
+          <progress
+            aria-label="Published supply remaining"
+            value={pct}
+            max={100}
+          />
+          <p>
+            {Number(pct.toFixed(2))}% remaining <span>·</span>{' '}
+            {listings.filter((l) => l.status === 'published').length} published
+          </p>
         </div>
-
-        {listings.length === 0 ? (
-          <div className="p-8 text-center text-sm text-[var(--muted)]">
-            No listings yet. Create a supply draft above to open monthly requests.
+      </div>
+      <div className="stats">
+        <button
+          onClick={() => {
+            filter('published');
+            query('');
+            go(0);
+          }}
+        >
+          <span className="tile">
+            <Boxes />
+          </span>
+          <div>
+            Total published<strong>{formatTonnes(totalPublishedKg)}</strong>
           </div>
-        ) : (
-          <div className="divide-y divide-[var(--line-soft)]">
-            {listings.map((item) => {
-              const remainingKg = item.totalKg - item.approvedKg;
-              return (
-                <div
-                  key={item.id}
-                  className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-                >
-                  <div className="space-y-1 min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-semibold text-[var(--ink)]">{item.siteName}</span>
-                      <StatusBadge
-                        label={item.status}
-                        tone={item.status === 'published' ? 'success' : 'caution'}
-                      />
-                      <span className="text-xs text-[var(--muted)]">{item.policyVersion}</span>
-                    </div>
-                    <p className="text-xs text-[var(--muted)]">
-                      {item.grade} · Period {item.startDay} to {item.endDay} · Pending requests: {item.pendingCount}
-                    </p>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-4 sm:justify-end">
-                    <div className="text-left sm:text-right">
-                      <p className="text-sm font-semibold tabular-nums text-[var(--ink)]">
-                        {formatTonnes(remainingKg)} available
-                      </p>
-                      <p className="text-xs tabular-nums text-[var(--muted)]">
-                        of {formatTonnes(item.totalKg)}
-                      </p>
-                    </div>
-                    {item.status === 'draft' ? (
-                      <button
-                        type="button"
-                        disabled={saving}
-                        onClick={() => void handlePublish(item)}
-                        className="min-h-[44px] inline-flex items-center gap-1.5 rounded-[var(--radius-control)] bg-[var(--accent)] px-4 text-sm font-medium text-white hover:bg-[var(--accent-hover)] disabled:opacity-50"
-                      >
-                        <Send className="h-3.5 w-3.5" />
-                        <span>Publish</span>
-                      </button>
-                    ) : (
-                      <Link
-                        href={`/queue?listingId=${item.id}`}
-                        className="min-h-[44px] inline-flex items-center rounded-[var(--radius-control)] border border-[var(--line)] px-4 text-sm font-medium text-[var(--ink)] hover:bg-[var(--canvas)]"
-                      >
-                        Review queue
-                      </Link>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
+          <ArrowUpRight />
+        </button>
+        <Link href="/reports">
+          <span className="tile">
+            <CircleCheck />
+          </span>
+          <div>
+            Approved supply<strong>{formatTonnes(totalApprovedKg)}</strong>
+          </div>
+          <ArrowUpRight />
+        </Link>
+        <Link
+          href={
+            pending.length ? '/queue?listingId=' + pending[0]!.id : '/queue'
+          }
+        >
+          <span className="tile">
+            <Clock3 />
+          </span>
+          <div>
+            Pending requests
+            <strong>{pending.reduce((n, l) => n + l.pendingCount, 0)}</strong>
+          </div>
+          <ArrowUpRight />
+        </Link>
+      </div>
+      <section className="register">
+        <div className="tools">
+          <h2>
+            Site listings <small>{shown.length}</small>
+          </h2>
+          <label className="field">
+            <Search size={17} />
+            <input
+              aria-label="Search listings"
+              type="search"
+              placeholder="Search site or grade"
+              value={search}
+              onChange={(e) => {
+                query(e.target.value);
+                go(0);
+              }}
+            />
+          </label>
+          <select
+            aria-label="Filter status"
+            value={status}
+            onChange={(e) => {
+              filter(e.target.value);
+              go(0);
+            }}
+          >
+            <option value="">All statuses</option>
+            <option value="published">Published</option>
+            <option value="draft">Draft</option>
+            <option value="closed">Closed</option>
+          </select>
+          <select
+            aria-label="Sort listings"
+            value={sort}
+            onChange={(e) => {
+              order(e.target.value);
+              go(0);
+            }}
+          >
+            <option value="Latest">Newest first</option>
+            <option value="Available">Most available</option>
+            <option value="Pending">Most pending</option>
+            <option value="Ending">Ending soon</option>
+          </select>
+        </div>
+        {!shown.length && (
+          <div className="p-8 text-center">
+            {listings.length ? (
+              <button
+                className="underline"
+                onClick={() => {
+                  query('');
+                  filter('');
+                }}
+              >
+                No matches. Reset filters
+              </button>
+            ) : (
+              'Create your first supply draft to get started.'
+            )}
           </div>
         )}
-      </div>
+        {shown.slice(index * 10, index * 10 + 10).map((l) => (
+          <article key={l.id}>
+            <div className="listing">
+              <div className="flex gap-3 items-center">
+                <span className="tile">
+                  <MapPin size={20} />
+                </span>
+                <div>
+                  <strong>{l.siteName}</strong>
+                  <small>{l.grade}</small>
+                </div>
+              </div>
+              <StatusBadge
+                tone={l.status === 'published' ? 'success' : 'caution'}
+                label={l.status.charAt(0).toUpperCase() + l.status.slice(1)}
+              />
+              <div>
+                <small>Lifting period</small>
+                {date(l.startDay)} – {date(l.endDay)}
+              </div>
+              <div>
+                <small>
+                  {l.status === 'published' ? 'Available' : 'Listing total'}
+                </small>
+                <strong>
+                  {formatTonnes(
+                    l.status === 'published' ? remaining(l) : l.totalKg,
+                  )}
+                </strong>
+              </div>
+              {l.status === 'draft' ? (
+                <button
+                  disabled={saving}
+                  className="secondary"
+                  onClick={() => {
+                    review(l);
+                    dialog.current?.showModal();
+                  }}
+                >
+                  <Send size={14} />
+                  Review draft
+                </button>
+              ) : l.status === 'published' ? (
+                <Link className="secondary" href={'/queue?listingId=' + l.id}>
+                  Review queue <ArrowUpRight size={15} />
+                </Link>
+              ) : null}
+            </div>
+            <details>
+              <summary>
+                <ChevronDown size={15} />
+                Listing details · {l.pendingCount} pending
+              </summary>
+              <div>
+                <p>
+                  <CalendarDays size={16} className="inline" /> Requests from{' '}
+                  {time(l.openAt)} to {time(l.closeAt)} IST
+                </p>
+                <p>
+                  {l.policyVersion.startsWith('rolling')
+                    ? 'Rolling 3-day window'
+                    : 'Fixed 3-day blocks'}{' '}
+                  · {formatTonnes(l.approvedKg)} approved of{' '}
+                  {formatTonnes(l.totalKg)}
+                </p>
+              </div>
+            </details>
+          </article>
+        ))}
+        {shown.length > 10 && (
+          <div className="tools">
+            <button
+              className="secondary"
+              disabled={!index}
+              onClick={() => go(index - 1)}
+            >
+              Previous
+            </button>
+            {index + 1} / {Math.ceil(shown.length / 10)}
+            <button
+              className="secondary"
+              disabled={(index + 1) * 10 >= shown.length}
+              onClick={() => go(index + 1)}
+            >
+              Next
+            </button>
+          </div>
+        )}
+      </section>
+      <dialog className="confirm" ref={dialog} aria-label="Confirm publication">
+        {preview && (
+          <>
+            <h2>Publish supply?</h2>
+            <strong>{preview.siteName}</strong>
+            <p>
+              {preview.grade} · {formatTonnes(preview.totalKg)}
+            </p>
+            <p>
+              Lifting from {date(preview.startDay)} to {date(preview.endDay)}
+            </p>
+            <p>
+              Request window from {time(preview.openAt)} to{' '}
+              {time(preview.closeAt)} IST
+            </p>
+            <p>
+              {preview.policyVersion.startsWith('rolling')
+                ? 'Rolling 3-day window'
+                : 'Fixed 3-day blocks'}
+            </p>
+            <div className="flex gap-2 mt-5">
+              <button
+                className="secondary"
+                onClick={() => dialog.current?.close()}
+              >
+                Cancel
+              </button>
+              <button
+                className="primary"
+                onClick={() => {
+                  dialog.current?.close();
+                  void handlePublish(preview);
+                }}
+              >
+                Publish listing
+              </button>
+            </div>
+          </>
+        )}
+      </dialog>
     </div>
   );
 }

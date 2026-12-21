@@ -15,45 +15,52 @@ export interface DbClient {
   ): Promise<QueryResult<T>>;
 }
 
-let pgPool: Pool | null = null;
-let pgliteInstance: PGlite | null = null;
-let initPromise: Promise<void> | null = null;
+
+// Route handlers and page bundles can evaluate this module separately.
+// Share one pool or embedded database and its migration promise per Node process.
+type Connections = {
+  pgPool?: Pool;
+  pgliteInstance?: PGlite | null;
+  initPromise?: Promise<void> | null;
+};
+const runtime = globalThis as typeof globalThis & { coalFlowConnections?: Connections };
+const connections: Connections = runtime.coalFlowConnections ??= {};
 
 function isTestEnv(): boolean {
   return process.env.NODE_ENV === 'test' || Boolean(process.env.COALFLOW_TEST_DB);
 }
 
 function getPool(): Pool {
-  if (!pgPool) {
-    pgPool = new Pool({
+  if (!connections.pgPool) {
+    connections.pgPool = new Pool({
       connectionString: process.env.DATABASE_URL,
       max: 10,
     });
   }
-  return pgPool;
+  return connections.pgPool;
 }
 
 async function getPglite(): Promise<PGlite> {
-  if (!pgliteInstance) {
+  if (!connections.pgliteInstance) {
     if (isTestEnv() || process.env.COALFLOW_PGLITE_MEMORY === 'true') {
-      pgliteInstance = new PGlite();
+      connections.pgliteInstance = new PGlite();
     } else if (process.env.VERCEL) {
       const tmpDir = '/tmp/.pglite/coalflow';
       fs.mkdirSync(path.dirname(tmpDir), { recursive: true });
-      pgliteInstance = new PGlite(tmpDir);
+      connections.pgliteInstance = new PGlite(tmpDir);
     } else {
       const dataDir = path.join(process.cwd(), '.pglite', 'coalflow');
       fs.mkdirSync(path.dirname(dataDir), { recursive: true });
-      pgliteInstance = new PGlite(dataDir);
+      connections.pgliteInstance = new PGlite(dataDir);
     }
-    await pgliteInstance.waitReady;
+    await connections.pgliteInstance.waitReady;
   }
-  return pgliteInstance;
+  return connections.pgliteInstance;
 }
 
 export function resetTestDb(): void {
-  pgliteInstance = null;
-  initPromise = null;
+  connections.pgliteInstance = null;
+  connections.initPromise = null;
 }
 
 function wrapPoolClient(client: PoolClient): DbClient {
@@ -86,8 +93,8 @@ export async function runMigrations(client: DbClient): Promise<void> {
 }
 
 export async function ensureDbReady(): Promise<void> {
-  if (!initPromise) {
-    initPromise = (async () => {
+  if (!connections.initPromise) {
+    connections.initPromise = (async () => {
       if (process.env.DATABASE_URL) {
         const client = await getPool().connect();
         try {
@@ -122,11 +129,11 @@ export async function ensureDbReady(): Promise<void> {
         }
       }
     })().catch((err) => {
-      initPromise = null;
+      connections.initPromise = null;
       throw err;
     });
   }
-  await initPromise;
+  await connections.initPromise;
 }
 
 export async function query<T = Record<string, unknown>>(
