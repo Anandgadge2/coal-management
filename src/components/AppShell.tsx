@@ -399,6 +399,7 @@ export function AppShell({
           </label>
           <button
             type="button"
+            data-tour="topbar.help"
             className="refresh"
             title={t('action.replayTour', locale)}
             aria-label={t('action.guidedTour', locale)}
@@ -407,6 +408,7 @@ export function AppShell({
             <HelpCircle size={17} />
           </button>
           <button
+            data-tour="topbar.refresh"
             className="refresh"
             title={t('action.refresh', locale)}
             aria-label={t('action.refresh', locale)}
@@ -417,7 +419,7 @@ export function AppShell({
           </button>
         </div>
         <main className="content">
-          <header className="pageTitle">
+          <header className="pageTitle" data-tour="page.header">
             <div>
               <h1>{title}</h1>
               {subtitle && <p>{subtitle}</p>}

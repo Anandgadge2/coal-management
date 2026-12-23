@@ -268,7 +268,7 @@ export function SupplyClient({
   }
   return (
     <div className="supply">
-      <div className="supplyActions">
+      <div className="supplyActions" data-tour="supplier.actions">
         <button
           className="secondary"
           disabled={!shown.length}
@@ -497,6 +497,7 @@ export function SupplyClient({
           <ArrowUpRight />
         </button>
         <button
+          data-tour="supplier.kpi.queue"
           aria-pressed={status === 'pending'}
           onClick={() => inspect('pending')}
         >
@@ -512,6 +513,7 @@ export function SupplyClient({
       </div>
       <section
         id="listings"
+        data-tour="supplier.listings"
         aria-label="Filtered site listings"
         tabIndex={-1}
         className="register"
