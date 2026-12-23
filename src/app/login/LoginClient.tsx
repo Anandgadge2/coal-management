@@ -105,31 +105,49 @@ export function LoginClient({
   const selectedAccount = accounts.find((a) => a.id === selectedAccountId);
 
   return (
-    <main className="min-h-screen grid grid-cols-1 lg:grid-cols-12 bg-slate-50">
-      {/* Left storytelling & trust panel */}
-      <section className="lg:col-span-6 xl:col-span-7 flex flex-col justify-between bg-[#0c2530] text-white px-6 py-8 sm:px-10 sm:py-10 lg:px-14 lg:py-12">
-        <div>
-          <Link href="/" aria-label="CoalFlow home" className="inline-flex">
+    <main className="min-h-screen grid grid-cols-1 lg:grid-cols-12 bg-slate-50 overflow-hidden">
+      {/* Left storytelling & trust panel with visible mine artwork and subtle animations */}
+      <section className="relative overflow-hidden lg:col-span-6 xl:col-span-7 flex flex-col justify-between bg-[#0a202a] text-white px-6 py-8 sm:px-10 sm:py-10 lg:px-14 lg:py-12 min-h-[300px] lg:min-h-screen">
+        {/* Visible mine illustration background */}
+        <img
+          src="/mine.svg"
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none select-none absolute right-0 bottom-0 w-[92%] max-w-[780px] h-auto opacity-85 lg:opacity-90 object-contain object-right-bottom animate-float-slow"
+        />
+        {/* Crisp vignette gradient so text always keeps high contrast while keeping the artwork clear */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#0a202a] via-[#0a202a]/70 to-[#0a202a]/20 lg:bg-gradient-to-r lg:from-[#0a202a] lg:via-[#0a202a]/78 lg:to-transparent"
+        />
+        {/* Soft ambient brand glow */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-24 -left-24 h-72 w-72 rounded-full bg-[var(--accent)]/25 blur-3xl animate-float-slow"
+        />
+
+        <div className="relative z-10">
+          <Link href="/" aria-label="CoalFlow home" className="inline-flex animate-fade-up">
             <Brand />
           </Link>
-          <div className="mt-8 sm:mt-14 lg:mt-24 max-w-xl">
+          <div className="mt-8 sm:mt-14 lg:mt-20 max-w-xl animate-fade-up-delay-1">
             <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#ffbd4a]">
               Coal operations platform
             </p>
-            <h1 className="mt-3 text-3xl sm:text-5xl font-bold tracking-tight leading-[1.08]">
+            <h1 className="mt-3 text-3xl sm:text-5xl xl:text-[54px] font-bold tracking-tight leading-[1.06]">
               From allocation
               <br />
               to <span className="text-[#ffbd4a]">dispatch.</span>
             </h1>
-            <p className="mt-4 text-sm sm:text-base leading-relaxed text-[#d4e4ea] max-w-md">
+            <p className="mt-4 text-sm sm:text-base leading-relaxed text-[#d9e8ee] max-w-md">
               Fair FCFS coal allocation, rolling quota ledger, digital gate passes,
               weighbridge settlement, and dynamic role-based access in one workspace.
             </p>
           </div>
         </div>
 
-        <div className="hidden lg:grid grid-cols-1 gap-3 pt-10 max-w-md">
-          <div className="flex items-center gap-3 rounded-xl border border-white/15 bg-white/5 px-4 py-3">
+        <div className="relative z-10 hidden lg:grid grid-cols-1 gap-2.5 pt-10 max-w-md animate-fade-up-delay-2">
+          <div className="flex items-center gap-3 rounded-xl border border-white/15 bg-[#0a202a]/65 px-4 py-3 backdrop-blur-md transition duration-200 hover:-translate-y-0.5 hover:border-[#ffbd4a]/40 hover:bg-[#0a202a]/80">
             <Shield className="text-[#ffbd4a] shrink-0" size={18} />
             <div className="text-xs">
               <strong className="block text-white font-semibold">Dynamic RBAC & permissions</strong>
@@ -138,7 +156,7 @@ export function LoginClient({
               </span>
             </div>
           </div>
-          <div className="flex items-center gap-3 rounded-xl border border-white/15 bg-white/5 px-4 py-3">
+          <div className="flex items-center gap-3 rounded-xl border border-white/15 bg-[#0a202a]/65 px-4 py-3 backdrop-blur-md transition duration-200 hover:-translate-y-0.5 hover:border-[#ffbd4a]/40 hover:bg-[#0a202a]/80">
             <Layers className="text-[#ffbd4a] shrink-0" size={18} />
             <div className="text-xs">
               <strong className="block text-white font-semibold">Immutable quota ledger</strong>
@@ -147,7 +165,7 @@ export function LoginClient({
               </span>
             </div>
           </div>
-          <div className="flex items-center gap-3 rounded-xl border border-white/15 bg-white/5 px-4 py-3">
+          <div className="flex items-center gap-3 rounded-xl border border-white/15 bg-[#0a202a]/65 px-4 py-3 backdrop-blur-md transition duration-200 hover:-translate-y-0.5 hover:border-[#ffbd4a]/40 hover:bg-[#0a202a]/80">
             <Clock3 className="text-[#ffbd4a] shrink-0" size={18} />
             <div className="text-xs">
               <strong className="block text-white font-semibold">Talcher Lingaraj Siding · IST</strong>
@@ -160,11 +178,11 @@ export function LoginClient({
       </section>
 
       {/* Right centered clean sign-in card */}
-      <section className="lg:col-span-6 xl:col-span-5 flex items-center justify-center p-5 sm:p-8 lg:p-10">
-        <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-xs">
+      <section className="lg:col-span-6 xl:col-span-5 flex items-center justify-center p-5 sm:p-8 lg:p-10 bg-slate-50">
+        <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 sm:p-7 shadow-sm animate-fade-up-delay-2">
           <div className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[var(--accent)]">
-              <span className="h-2 w-2 rounded-full bg-[var(--accent)]" />
+              <span className="h-2 w-2 rounded-full bg-[var(--accent)] animate-pulse" />
               Pilot workspace
             </span>
             {currentUserId && (
