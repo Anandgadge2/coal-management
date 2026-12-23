@@ -1,26 +1,21 @@
 'use client';
 
-import { Brand } from './Brand';
+import React, { useState, useEffect, useRef } from 'react';
+import Link from 'next/link';
+import { usePathname, useRouter } from 'next/navigation';
 import {
   CalendarDays,
   BookOpen,
-  House,
-  PanelLeftOpen,
-  PanelLeftClose,
   CircleUserRound,
   MapPin,
   RefreshCw,
   ArrowLeftRight,
+  ChevronLeft,
   ChevronRight,
   Clock3,
   KeyRound,
   Globe,
   HelpCircle,
-} from 'lucide-react';
-import React, { useState } from 'react';
-import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
-import {
   Boxes,
   ListOrdered,
   ShoppingBag,
@@ -50,16 +45,8 @@ interface NavItem {
   roles?: Role[];
 }
 
+// Note: Marketing Home ('/') intentionally removed from authenticated portal navigation
 const NAV_ITEMS: NavItem[] = [
-  { href: '/', label: 'Home', labelKey: 'nav.home', icon: House },
-  {
-    href: '/schedule',
-    label: 'Lifting calendar',
-    labelKey: 'nav.schedule',
-    icon: CalendarDays,
-    permission: 'schedule.view',
-    roles: ['supplier_officer', 'buyer', 'administrator', 'supervisor'],
-  },
   {
     href: '/supply',
     label: 'Supply',
@@ -70,11 +57,19 @@ const NAV_ITEMS: NavItem[] = [
   },
   {
     href: '/queue',
-    label: 'Queue',
+    label: 'Request queue',
     labelKey: 'nav.queue',
     icon: ListOrdered,
     permission: 'queue.view',
     roles: ['supplier_officer', 'supervisor', 'administrator'],
+  },
+  {
+    href: '/schedule',
+    label: 'Lifting calendar',
+    labelKey: 'nav.schedule',
+    icon: CalendarDays,
+    permission: 'schedule.view',
+    roles: ['supplier_officer', 'buyer', 'administrator', 'supervisor'],
   },
   {
     href: '/offers',
@@ -175,32 +170,26 @@ export function AppShell({
 }) {
   const pathname = usePathname();
   const router = useRouter();
-  const [suppressHover, setSuppressHover] = useState(false);
-  const [pinned, pin] = useState(false);
+  const [pinned, setPinned] = useState(true);
+  const [hovered, setHovered] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const [locale, setLocale] = useState<Locale>(DEFAULT_LOCALE);
   const [tourTrigger, setTourTrigger] = useState(0);
-  React.useEffect(() => {
+  const [now, setNow] = useState('');
+  const [busy, startRefresh] = React.useTransition();
+  const navRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
     try {
-      pin(localStorage.getItem('coalflow-rail') === 'open');
+      const savedRail = localStorage.getItem('coalflow-rail');
+      if (savedRail === 'compact') setPinned(false);
+      else setPinned(true);
       const savedLocale = localStorage.getItem('coalflow-locale');
       if (isSupportedLocale(savedLocale)) setLocale(savedLocale);
     } catch {}
   }, []);
-  function handleLocaleChange(next: Locale) {
-    setLocale(next);
-    try {
-      localStorage.setItem('coalflow-locale', next);
-    } catch {}
-    fetch('/api/v1/preferences', {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ surface: 'web', locale: next }),
-    }).catch(() => {});
-  }
-  const drawer = React.useRef<HTMLDialogElement>(null);
-  const [now, setNow] = useState('');
-  const [busy, refresh] = React.useTransition();
-  React.useEffect(() => {
+
+  useEffect(() => {
     const update = () =>
       setNow(
         new Intl.DateTimeFormat('en-IN', {
@@ -212,16 +201,51 @@ export function AppShell({
         }).format(new Date()),
       );
     update();
-    const timer = setInterval(update, 15000);
+    const timer = setInterval(update, 30000);
     return () => clearInterval(timer);
   }, []);
 
+  // Close mobile drawer on Escape
+  useEffect(() => {
+    if (!drawerOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setDrawerOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [drawerOpen]);
+
+  function togglePin() {
+    const next = !pinned;
+    setPinned(next);
+    setHovered(false);
+    try {
+      localStorage.setItem('coalflow-rail', next ? 'open' : 'compact');
+    } catch {}
+  }
+
+  function handleLocaleChange(next: Locale) {
+    setLocale(next);
+    try {
+      localStorage.setItem('coalflow-locale', next);
+    } catch {}
+    fetch('/api/v1/preferences', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ surface: 'web', locale: next }),
+    }).catch(() => {});
+  }
+
   const actorPerms = actor.membership.permissions ?? [];
   const isAdmin = actor.membership.role === 'administrator';
+  const roleHome = actor.membership.homePath || '/supply';
 
   const visibleNav = NAV_ITEMS.filter((item) => {
     if (!item.permission && !item.roles?.length) return true;
-    if (isAdmin && (item.href === '/roles' || item.href === '/settings' || item.href === '/supply' || item.href === '/queue' || item.href === '/reports' || item.href === '/schedule')) {
+    if (
+      isAdmin &&
+      ['/roles', '/settings', '/supply', '/queue', '/reports', '/schedule'].includes(item.href)
+    ) {
       return true;
     }
     if (item.permission && actorPerms.length > 0) {
@@ -236,198 +260,305 @@ export function AppShell({
     router.refresh();
   }
 
-  const rail = (
-    <div className="rail">
-      <div className="railhead">
-        <Link href="/" aria-label="CoalFlow home">
-          <Brand />
-        </Link>
-        <button
-          aria-label="Close navigation"
-          className="lg:hidden"
-          onClick={() => drawer.current?.close()}
+  const expanded = pinned || hovered;
+  const initials = actor.displayName
+    .split(' ')
+    .map((x) => x[0])
+    .slice(0, 2)
+    .join('')
+    .toUpperCase();
+
+  const renderSidebarBody = (isMobileDrawer: boolean) => {
+    const showLabels = isMobileDrawer || expanded;
+    return (
+      <div className="flex h-full flex-col">
+        {/* Brand Header (links to role home, NOT marketing page) */}
+        <div
+          className={`flex items-center ${showLabels ? 'justify-between px-1' : 'justify-center'} pb-4`}
         >
-          <X />
-        </button>
-      </div>
-      <div className="org">
-        <MapPin className="lg:hidden" size={18} />{' '}
-        <button
-          className="railPin hidden lg:grid"
-          aria-pressed={pinned}
-          aria-label={pinned ? 'Collapse sidebar' : 'Pin sidebar'}
-          title={pinned ? 'Collapse sidebar' : 'Pin sidebar'}
-          onClick={() => {
-            setSuppressHover(pinned);
-            pin(!pinned);
-            try {
-              localStorage.setItem(
-                'coalflow-rail',
-                pinned ? 'compact' : 'open',
-              );
-            } catch {}
-          }}
-        >
-          {pinned ? <PanelLeftClose size={19} /> : <PanelLeftOpen size={19} />}
-        </button>
-        <div>
-          <strong>
-            {actor.membership.siteName || actor.membership.orgName}
-          </strong>
-          <small>
-            {actor.membership.siteName
-              ? actor.membership.orgName
-              : 'Organisation'}
-          </small>
-        </div>
-      </div>
-      <nav aria-label="Workspace navigation" data-tour="sidebar.nav">
-        <p className="eyebrow">Workspace</p>
-        {visibleNav.map(({ href, icon: Icon, label, labelKey }) => {
-          const text = t(labelKey, locale) || label;
-          return (
-            <Link
-              key={href}
-              aria-label={text}
-              href={href}
-              prefetch={true}
-              onMouseEnter={() => router.prefetch(href)}
-              onFocus={() => router.prefetch(href)}
-              onClick={() => drawer.current?.close()}
-              aria-current={
-                pathname === href || (href !== '/' && pathname.startsWith(href + '/'))
-                  ? 'page'
-                  : undefined
-              }
-            >
-              <Icon className="size-5" />
-              <span>{text}</span>
-              <ChevronRight size={15} />
-            </Link>
-          );
-        })}
-      </nav>
-      <footer>
-        <div className="identity">
-          <span className="initials">
-            {actor.displayName
-              .split(' ')
-              .map((x) => x[0])
-              .slice(0, 2)}
-          </span>
-          <div>
-            <strong>{actor.displayName}</strong>
-            <small>{actor.membership.roleName}</small>
-          </div>
-        </div>
-        <div className="railActions flex gap-2">
-          <button aria-label="Sign out" title="Sign out" onClick={handleLogout}>
-            <LogOut size={17} />
-          </button>
-          <Link href="/login" className="flex-1">
-            <ArrowLeftRight size={16} /> Switch role
+          <Link
+            href={roleHome}
+            onClick={() => isMobileDrawer && setDrawerOpen(false)}
+            className="flex items-center gap-2.5 min-w-0"
+            aria-label="CoalFlow workspace"
+          >
+            <span className="inline-grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[var(--accent)] text-white shadow-xs">
+              <Layers size={18} />
+            </span>
+            {showLabels && (
+              <span className="truncate text-[18px] font-bold tracking-tight text-slate-900">
+                CoalFlow
+              </span>
+            )}
           </Link>
+          {isMobileDrawer && (
+            <button
+              type="button"
+              aria-label="Close navigation"
+              onClick={() => setDrawerOpen(false)}
+              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+            >
+              <X size={18} />
+            </button>
+          )}
         </div>
-      </footer>
-    </div>
-  );
+
+        {/* Active Organisation / Site Scope Card */}
+        {showLabels && (
+          <div className="mb-4 rounded-xl border border-slate-200 bg-slate-50/80 px-3 py-2.5">
+            <div className="flex items-start gap-2">
+              <MapPin size={15} className="mt-0.5 shrink-0 text-[var(--accent)]" />
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-[12px] font-semibold text-slate-900">
+                  {actor.membership.siteName || actor.membership.orgName}
+                </p>
+                <p className="truncate text-[11px] text-slate-500">
+                  {actor.membership.siteName ? actor.membership.orgName : 'Organisation'}
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Scrollable Navigation Links */}
+        <nav
+          ref={isMobileDrawer ? undefined : navRef}
+          aria-label="Workspace navigation"
+          data-tour="sidebar.nav"
+          className="flex-1 overflow-y-auto space-y-1 pr-0.5"
+        >
+          {showLabels && (
+            <p className="px-3 pb-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+              Workspace
+            </p>
+          )}
+          {visibleNav.map(({ href, icon: Icon, label, labelKey }) => {
+            const text = t(labelKey, locale) || label;
+            const active =
+              pathname === href || (href !== '/' && pathname.startsWith(href + '/'));
+            return (
+              <Link
+                key={href}
+                href={href}
+                prefetch={true}
+                title={!showLabels ? text : undefined}
+                aria-label={text}
+                onMouseEnter={() => router.prefetch(href)}
+                onFocus={() => router.prefetch(href)}
+                onClick={() => isMobileDrawer && setDrawerOpen(false)}
+                aria-current={active ? 'page' : undefined}
+                className={`flex h-10 items-center rounded-xl text-[13px] font-semibold transition-colors ${
+                  showLabels ? 'gap-2.5 px-3' : 'justify-center px-0'
+                } ${
+                  active
+                    ? 'bg-[var(--tint)] text-[var(--accent-hover)] ring-1 ring-[#d7d1fa]'
+                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                }`}
+              >
+                <Icon className="h-[18px] w-[18px] shrink-0" />
+                {showLabels && <span className="truncate whitespace-nowrap">{text}</span>}
+              </Link>
+            );
+          })}
+        </nav>
+
+        {/* Pinned Footer Profile & Sign Out */}
+        <div className="mt-3 shrink-0 border-t border-slate-200 pt-3.5 space-y-2.5">
+          <div className={`flex items-center ${showLabels ? 'gap-2.5 px-1' : 'justify-center'}`}>
+            <span className="inline-grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[var(--tint)] text-[12px] font-bold text-[var(--accent-hover)] ring-1 ring-[#d7d1fa]">
+              {initials}
+            </span>
+            {showLabels && (
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-[13px] font-semibold text-slate-900">
+                  {actor.displayName}
+                </p>
+                <p className="truncate text-[11px] text-slate-500">
+                  {actor.membership.roleName}
+                </p>
+              </div>
+            )}
+          </div>
+
+          {showLabels ? (
+            <div className="flex items-center gap-2">
+              <Link
+                href="/login"
+                onClick={() => isMobileDrawer && setDrawerOpen(false)}
+                className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 hover:text-slate-900"
+              >
+                <ArrowLeftRight size={14} />
+                <span>{t('action.switchRole', locale)}</span>
+              </Link>
+              <button
+                type="button"
+                onClick={handleLogout}
+                title={t('action.signOut', locale)}
+                aria-label={t('action.signOut', locale)}
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-rose-200 bg-rose-50 text-rose-700 transition hover:bg-rose-100"
+              >
+                <LogOut size={15} />
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={handleLogout}
+              title={t('action.signOut', locale)}
+              aria-label={t('action.signOut', locale)}
+              className="mx-auto flex h-9 w-9 items-center justify-center rounded-xl border border-rose-200 bg-rose-50 text-rose-700 transition hover:bg-rose-100"
+            >
+              <LogOut size={15} />
+            </button>
+          )}
+        </div>
+      </div>
+    );
+  };
 
   return (
-    <div className="workspace flex min-h-screen">
+    <div className="flex min-h-screen bg-[var(--canvas)] text-[var(--ink)]">
+      {/* Desktop Sticky Sidebar (In-flow hover-to-expand, zero overlay clipping) */}
       <aside
-        onMouseLeave={() => setSuppressHover(false)}
-        onKeyDown={() => setSuppressHover(false)}
-        className={
-          'desktopNav hidden lg:block sticky top-0 h-screen shrink-0 ' +
-          (pinned ? 'pinned' : suppressHover ? 'compact' : '')
-        }
+        onMouseEnter={() => !pinned && setHovered(true)}
+        onMouseLeave={() => !pinned && setHovered(false)}
+        className={`relative hidden lg:flex sticky top-0 h-screen shrink-0 flex-col border-r border-slate-200 bg-white py-5 transition-[width,padding] duration-200 ease-out no-print ${
+          expanded ? 'w-[268px] px-4' : 'w-[76px] px-2.5'
+        }`}
       >
-        {rail}
+        <button
+          type="button"
+          onClick={togglePin}
+          aria-pressed={pinned}
+          aria-label={pinned ? 'Collapse sidebar' : 'Expand sidebar'}
+          title={pinned ? 'Collapse sidebar' : 'Expand sidebar'}
+          className="absolute -right-3.5 top-7 z-40 hidden lg:inline-flex h-7 w-7 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 shadow-sm transition hover:bg-slate-50 hover:text-slate-900"
+        >
+          {pinned ? <ChevronLeft size={14} /> : <ChevronRight size={14} />}
+        </button>
+        {renderSidebarBody(false)}
       </aside>
-      <dialog
-        aria-label="Workspace menu"
-        ref={drawer}
-        className="mobileNav"
-        onClick={(e) => {
-          if (e.target === e.currentTarget) drawer.current?.close();
-        }}
-      >
-        {rail}
-      </dialog>
-      <div className="flex-1 min-w-0">
-        <div className="topbar">
-          <button
-            className="lg:hidden"
-            aria-label="Open navigation"
-            onClick={() => drawer.current?.showModal()}
-          >
-            <Menu />
-          </button>
-          <Link href="/" className="hidden sm:inline">
-            CoalFlow
-          </Link>
-          <ChevronRight size={15} className="hidden sm:inline" />
-          <strong className="truncate">{title}</strong>
-          <span className="hidden md:inline-flex items-center rounded-full bg-[var(--tint)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--accent-hover)] ml-2">
-            {actor.membership.roleName}
-          </span>
-          <span className="ml-auto hidden sm:flex items-center gap-2">
-            <Clock3 size={15} />
-            {now} IST
-          </span>
-          <label
-            data-tour="topbar.locale"
-            className="inline-flex items-center gap-1.5 rounded-[10px] border border-[var(--line)] bg-[var(--surface)] px-2.5 py-1.5 text-[12px] font-medium text-[var(--ink)]"
-          >
-            <Globe size={14} className="text-[var(--muted)]" />
-            <span className="sr-only">{t('language.label', locale)}</span>
-            <select
-              aria-label={t('language.label', locale)}
-              value={locale}
-              onChange={(e) => {
-                const next = e.target.value;
-                if (isSupportedLocale(next)) handleLocaleChange(next);
-              }}
-              className="bg-transparent outline-none"
-            >
-              {LOCALES.map((loc) => (
-                <option key={loc.code} value={loc.code}>
-                  {loc.nativeLabel}
-                </option>
-              ))}
-            </select>
-          </label>
+
+      {/* Mobile & Tablet Slide-over Drawer */}
+      {drawerOpen && (
+        <div className="fixed inset-0 z-50 lg:hidden no-print" role="dialog" aria-modal="true">
+          <div
+            className="fixed inset-0 bg-slate-900/45 backdrop-blur-xs"
+            onClick={() => setDrawerOpen(false)}
+          />
+          <aside className="fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col border-r border-slate-200 bg-white px-4 py-5 shadow-2xl">
+            {renderSidebarBody(true)}
+          </aside>
+        </div>
+      )}
+
+      {/* Main Content Area */}
+      <div className="flex min-w-0 flex-1 flex-col">
+        {/* Sticky Translucent Top Header */}
+        <header className="sticky top-0 z-30 flex min-h-[60px] flex-wrap items-center gap-2 border-b border-slate-200 bg-white/95 px-4 py-3 backdrop-blur-md sm:px-6 lg:px-8 no-print">
           <button
             type="button"
-            data-tour="topbar.help"
-            className="refresh"
-            title={t('action.replayTour', locale)}
-            aria-label={t('action.guidedTour', locale)}
-            onClick={() => setTourTrigger((c) => c + 1)}
+            aria-label="Open navigation"
+            onClick={() => setDrawerOpen(true)}
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 lg:hidden"
           >
-            <HelpCircle size={17} />
+            <Menu size={18} />
           </button>
-          <button
-            data-tour="topbar.refresh"
-            className="refresh"
-            title={t('action.refresh', locale)}
-            aria-label={t('action.refresh', locale)}
-            disabled={busy}
-            onClick={() => refresh(() => router.refresh())}
+
+          <Link
+            href={roleHome}
+            className="hidden sm:inline text-xs font-semibold text-slate-500 hover:text-[var(--accent)]"
           >
-            <RefreshCw className={busy ? 'animate-spin' : ''} size={17} />
-          </button>
-        </div>
-        <main className="content">
-          <header className="pageTitle" data-tour="page.header">
-            <div>
-              <h1>{title}</h1>
-              {subtitle && <p>{subtitle}</p>}
+            CoalFlow
+          </Link>
+          <ChevronRight size={14} className="hidden sm:inline text-slate-400" />
+          <strong className="min-w-0 truncate text-[15px] font-bold tracking-tight text-slate-900">
+            {title}
+          </strong>
+
+          <span className="hidden md:inline-flex items-center rounded-full border border-[#d7d1fa] bg-[var(--tint)] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[var(--accent-hover)]">
+            {actor.membership.roleName}
+          </span>
+
+          <div className="ml-auto flex items-center gap-2">
+            <span className="hidden sm:inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 tabular-nums">
+              <Clock3 size={14} />
+              {now} IST
+            </span>
+
+            <label
+              data-tour="topbar.locale"
+              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 shadow-2xs"
+            >
+              <Globe size={14} className="text-slate-500" />
+              <span className="sr-only">{t('language.label', locale)}</span>
+              <select
+                aria-label={t('language.label', locale)}
+                value={locale}
+                onChange={(e) => {
+                  const next = e.target.value;
+                  if (isSupportedLocale(next)) handleLocaleChange(next);
+                }}
+                className="bg-transparent outline-none cursor-pointer"
+              >
+                {LOCALES.map((loc) => (
+                  <option key={loc.code} value={loc.code}>
+                    {loc.nativeLabel}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <button
+              type="button"
+              data-tour="topbar.help"
+              title={t('action.replayTour', locale)}
+              aria-label={t('action.guidedTour', locale)}
+              onClick={() => setTourTrigger((c) => c + 1)}
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-700 transition hover:bg-slate-100"
+            >
+              <HelpCircle size={16} />
+            </button>
+
+            <button
+              type="button"
+              data-tour="topbar.refresh"
+              title={t('action.refresh', locale)}
+              aria-label={t('action.refresh', locale)}
+              disabled={busy}
+              onClick={() => startRefresh(() => router.refresh())}
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-700 transition hover:bg-slate-100 disabled:opacity-50"
+            >
+              <RefreshCw size={16} className={busy ? 'animate-spin' : ''} />
+            </button>
+          </div>
+        </header>
+
+        {/* Responsive Main Container (max-w-7xl when expanded, fluid when collapsed) */}
+        <main
+          className={`w-full flex-1 space-y-4 sm:space-y-5 py-4 sm:py-6 transition-all duration-200 ${
+            expanded
+              ? 'mx-auto max-w-7xl px-4 sm:px-6 lg:px-8'
+              : 'px-4 sm:px-3.5 lg:px-6'
+          }`}
+        >
+          <div
+            data-tour="page.header"
+            className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
+          >
+            <div className="min-w-0">
+              <h1 className="truncate text-lg sm:text-2xl font-bold tracking-tight text-slate-950">
+                {title}
+              </h1>
+              {subtitle && (
+                <p className="mt-0.5 text-sm text-slate-600">{subtitle}</p>
+              )}
             </div>
-            {action}
-          </header>
+            {action && <div className="shrink-0">{action}</div>}
+          </div>
           {children}
         </main>
+
         <SpotlightTour locale={locale} externalTrigger={tourTrigger} />
       </div>
     </div>

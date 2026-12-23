@@ -1,13 +1,19 @@
 import type { Metadata } from 'next';
-import { Geist, Manrope } from 'next/font/google';
+import { IBM_Plex_Sans, IBM_Plex_Mono } from 'next/font/google';
 import './globals.css';
 import './experience.css';
 import { QueryProvider } from '@/components/QueryProvider';
 
-const display = Manrope({ subsets: ['latin'], variable: '--display' });
-const geistSans = Geist({
+const ibmPlexSans = IBM_Plex_Sans({
   subsets: ['latin'],
-  variable: '--font-geist-sans',
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-ibm-plex-sans',
+});
+
+const ibmPlexMono = IBM_Plex_Mono({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-ibm-plex-mono',
 });
 
 export const metadata: Metadata = {
@@ -25,9 +31,9 @@ export default function RootLayout({
     <html
       lang="en"
       data-scroll-behavior="smooth"
-      className={`${geistSans.variable} ${display.variable}`}
+      className={`${ibmPlexSans.variable} ${ibmPlexMono.variable}`}
     >
-      <body className="min-h-screen bg-[var(--canvas)] text-[var(--ink)]">
+      <body className="min-h-screen bg-[var(--canvas)] text-[var(--ink)] antialiased">
         <QueryProvider>{children}</QueryProvider>
       </body>
     </html>
