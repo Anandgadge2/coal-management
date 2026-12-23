@@ -59,14 +59,14 @@
   animation: pageEnter 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-/* Premium Executive KPI Card Variants (Emerald + Slate + Semantic Tints) */
+/* Premium Executive KPI Card Variants (Solid Semantic Tints — no gradients) */
 .kpi-card {
   position: relative;
   overflow: hidden;
   border-radius: 16px;
   border: 1px solid #e2e8f0;
-  background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 12px -4px rgba(15, 23, 42, 0.05);
+  background-color: #ffffff;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
   transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
     box-shadow 180ms cubic-bezier(0.22, 1, 0.36, 1),
     border-color 180ms ease;
@@ -74,44 +74,44 @@
 
 .kpi-card:hover {
   transform: translateY(-2px);
-  box-shadow: 0 8px 22px -8px rgba(15, 23, 42, 0.12), 0 2px 6px rgba(15, 23, 42, 0.04);
+  box-shadow: 0 8px 20px -8px rgba(15, 23, 42, 0.12), 0 2px 6px rgba(15, 23, 42, 0.04);
 }
 
 .kpi-emerald {
-  border-color: #a7f3d0;
-  background: linear-gradient(145deg, #ecfdf5 0%, #ffffff 70%);
+  border-color: #6ee7b7;
+  background-color: #d1fae5;
 }
-.kpi-emerald:hover { border-color: #34d399; }
+.kpi-emerald:hover { border-color: #10b981; }
 
 .kpi-blue {
-  border-color: #bfdbfe;
-  background: linear-gradient(145deg, #eff6ff 0%, #ffffff 70%);
+  border-color: #93c5fd;
+  background-color: #dbeafe;
 }
-.kpi-blue:hover { border-color: #60a5fa; }
+.kpi-blue:hover { border-color: #3b82f6; }
 
 .kpi-amber {
-  border-color: #fde68a;
-  background: linear-gradient(145deg, #fffbeb 0%, #ffffff 70%);
+  border-color: #fcd34d;
+  background-color: #fef3c7;
 }
-.kpi-amber:hover { border-color: #fbbf24; }
+.kpi-amber:hover { border-color: #f59e0b; }
 
 .kpi-rose {
-  border-color: #fecdd3;
-  background: linear-gradient(145deg, #fff1f2 0%, #ffffff 70%);
+  border-color: #fda4af;
+  background-color: #ffe4e6;
 }
-.kpi-rose:hover { border-color: #fb7185; }
+.kpi-rose:hover { border-color: #f43f5e; }
 
 .kpi-slate {
   border-color: #cbd5e1;
-  background: linear-gradient(145deg, #f1f5f9 0%, #ffffff 70%);
+  background-color: #e2e8f0;
 }
-.kpi-slate:hover { border-color: #94a3b8; }
+.kpi-slate:hover { border-color: #64748b; }
 
 .kpi-teal {
-  border-color: #99f6e4;
-  background: linear-gradient(145deg, #f0fdfa 0%, #ffffff 70%);
+  border-color: #5eead4;
+  background-color: #ccfbf1;
 }
-.kpi-teal:hover { border-color: #2dd4bf; }
+.kpi-teal:hover { border-color: #14b8a6; }
 
 /* Staggered login entrance & gentle ambient motion */
 @keyframes floatSlow {
