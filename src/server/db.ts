@@ -52,6 +52,9 @@ export function getPool(): Pool {
     connections.pgPool = new Pool({
       connectionString: requireDatabaseUrl(),
       max: 10,
+      idleTimeoutMillis: 60_000,
+      connectionTimeoutMillis: 15_000,
+      keepAlive: true,
     });
   }
   return connections.pgPool;

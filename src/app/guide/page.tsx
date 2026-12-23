@@ -146,7 +146,7 @@ export default async function Guide() {
   return (
     <div className="min-h-screen bg-[var(--canvas)] text-[var(--ink)] flex flex-col">
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+        <div className="flex h-16 w-full items-center justify-between gap-3 px-4 sm:px-6 lg:px-10">
           <div className="flex items-center gap-3">
             <Link
               href="/"
@@ -180,7 +180,7 @@ export default async function Guide() {
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-8 space-y-5 animate-page-enter">
+      <main className="w-full flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-10 space-y-5 animate-page-enter">
         <div>
           <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--accent)]">
             Operations manual

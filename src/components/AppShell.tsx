@@ -264,7 +264,6 @@ export function AppShell({
         sessionStorage.removeItem('coalflow-tour-active');
       } catch {}
       router.push('/login');
-      router.refresh();
     } catch {
       setSigningOut(false);
     }
@@ -535,13 +534,9 @@ export function AppShell({
           </div>
         </header>
 
-        {/* Responsive Main Container (max-w-7xl when expanded, fluid when collapsed) */}
+        {/* Full-width Responsive Main Container (balanced gutters, zero wasted side margins) */}
         <main
-          className={`w-full flex-1 space-y-4 sm:space-y-5 py-4 sm:py-6 transition-all duration-200 animate-page-enter ${
-            expanded
-              ? 'mx-auto max-w-7xl px-4 sm:px-6 lg:px-8'
-              : 'px-4 sm:px-3.5 lg:px-6'
-          }`}
+          className="w-full flex-1 space-y-4 sm:space-y-5 px-4 py-4 sm:px-6 sm:py-6 lg:px-8 animate-page-enter"
         >
           <div
             data-tour="page.header"
