@@ -24,9 +24,12 @@ export const env = {
   port: Number(process.env.PORT ?? 3000),
   nodeEnv: process.env.NODE_ENV ?? 'development',
   databaseUrl: normalizeDatabaseUrl(rawDbUrl),
-  frontendOrigin: (process.env.FRONTEND_ORIGIN ?? 'http://localhost:3001')
+  frontendOrigin: (
+    process.env.FRONTEND_ORIGIN ??
+    'http://localhost:3001,https://coal-frontend-pugarch.vercel.app'
+  )
     .split(',')
-    .map((s) => s.trim())
+    .map((s) => s.trim().replace(/\/+$/, ''))
     .filter(Boolean),
   demoPassword: process.env.DEMO_PASSWORD ?? 'CoalFlow@2026',
 };

@@ -19,11 +19,14 @@ const corsOptions: CorsOptions = {
       return;
     }
 
-    const isAllowedExact = env.frontendOrigin.includes(origin);
+    const normalizedOrigin = origin.replace(/\/+$/, '');
+    const isAllowedExact =
+      env.frontendOrigin.includes(normalizedOrigin) ||
+      normalizedOrigin === 'https://coal-frontend-pugarch.vercel.app';
     const isLocalhost =
       env.nodeEnv !== 'production' &&
-      /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin);
-    const isVercelPreview = /^https:\/\/[a-z0-9-]+\.vercel\.app$/i.test(origin);
+      /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(normalizedOrigin);
+    const isVercelPreview = /^https:\/\/[a-z0-9-]+\.vercel\.app$/i.test(normalizedOrigin);
 
     if (isAllowedExact || isLocalhost || isVercelPreview) {
       callback(null, true);
