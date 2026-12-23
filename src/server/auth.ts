@@ -12,6 +12,9 @@ export interface ActiveMembership {
   orgName: string;
   orgKind: 'supplier' | 'buyer' | 'transporter' | 'authority';
   role: Role;
+  roleName: string;
+  homePath: string;
+  permissions: string[];
   siteId: string | null;
   siteName: string | null;
 }
@@ -27,8 +30,6 @@ function getSessionSecret(): string {
   const secret = process.env.SESSION_SECRET;
   if (secret && secret.length >= 16) return secret;
   if (process.env.NODE_ENV === 'production') {
-    // Fallback deterministic secret only if env var wasn't configured yet,
-    // though production deployment should always set SESSION_SECRET.
     return process.env.VERCEL_PROJECT_ID || 'coalflow-prod-fallback-secret-key';
   }
   return 'coalflow-local-dev-secret-key-do-not-use-in-prod';
@@ -75,6 +76,11 @@ export function verifySessionToken(token: string): { userId: string; exp: number
   }
 }
 
+export function hasPermission(actor: ActorSession, permission: string): boolean {
+  if (actor.membership.role === 'administrator') return true;
+  return actor.membership.permissions.includes(permission);
+}
+
 export async function loadActorByUserId(userId: string): Promise<ActorSession | null> {
   const res = await query<{
     user_id: string;
@@ -86,6 +92,8 @@ export async function loadActorByUserId(userId: string): Promise<ActorSession | 
     org_name: string;
     org_kind: 'supplier' | 'buyer' | 'transporter' | 'authority';
     role: Role;
+    role_name: string | null;
+    home_path: string | null;
     site_id: string | null;
     site_name: string | null;
   }>(
@@ -99,11 +107,14 @@ export async function loadActorByUserId(userId: string): Promise<ActorSession | 
        o.name AS org_name,
        o.kind AS org_kind,
        m.role,
+       r.name AS role_name,
+       r.home_path AS home_path,
        m.site_id,
        s.name AS site_name
      FROM users u
      JOIN memberships m ON m.user_id = u.id AND m.active = true
      JOIN organisations o ON o.id = m.org_id AND o.status = 'active'
+     LEFT JOIN roles r ON r.key = m.role
      LEFT JOIN sites s ON s.id = m.site_id
      WHERE u.id = $1 AND u.status = 'active'
      ORDER BY m.created_at ASC
@@ -113,6 +124,17 @@ export async function loadActorByUserId(userId: string): Promise<ActorSession | 
 
   const row = res.rows[0];
   if (!row) return null;
+
+  const permRes = await query<{ permission_key: string }>(
+    `SELECT permission_key FROM role_permissions WHERE role_key = $1 ORDER BY permission_key ASC`,
+    [row.role],
+  );
+
+  const roleName =
+    row.role_name ||
+    String(row.role)
+      .replaceAll('_', ' ')
+      .replace(/\b\w/g, (c) => c.toUpperCase());
 
   return {
     userId: row.user_id,
@@ -124,6 +146,9 @@ export async function loadActorByUserId(userId: string): Promise<ActorSession | 
       orgName: row.org_name,
       orgKind: row.org_kind,
       role: row.role,
+      roleName,
+      homePath: row.home_path || '/profile',
+      permissions: permRes.rows.map((p) => p.permission_key),
       siteId: row.site_id,
       siteName: row.site_name,
     },
@@ -148,6 +173,21 @@ export async function requireSessionActor(allowedRoles?: Role[]): Promise<ActorS
     throw new DomainError(
       'FORBIDDEN_ROLE',
       `Role ${actor.membership.role} is not permitted for this operation.`,
+      403,
+    );
+  }
+  return actor;
+}
+
+export async function requirePermission(permission: string): Promise<ActorSession> {
+  const actor = await getSessionActor();
+  if (!actor) {
+    throw new DomainError('UNAUTHENTICATED', 'Authentication required.', 401);
+  }
+  if (!hasPermission(actor, permission)) {
+    throw new DomainError(
+      'FORBIDDEN_PERMISSION',
+      `Permission "${permission}" is required for this operation.`,
       403,
     );
   }

@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import type { DbClient } from '../src/server/db';
 import { computeBucketReleases, getSiteToday, addDays } from '../src/domain/quota';
+import { DEFAULT_ROLES, PERMISSION_CATALOG } from '../src/domain/rbac';
 
 export const SEED_IDS = {
   // Organisations
@@ -125,7 +126,46 @@ export const DEMO_ACCOUNTS = [
   },
 ] as const;
 
+export async function seedRbac(client: DbClient): Promise<void> {
+  for (const perm of PERMISSION_CATALOG) {
+    await client.query(
+      `INSERT INTO permissions (key, module, label, description)
+       VALUES ($1, $2, $3, $4)
+       ON CONFLICT (key) DO UPDATE SET
+         module = EXCLUDED.module,
+         label = EXCLUDED.label,
+         description = EXCLUDED.description`,
+      [perm.key, perm.module, perm.label, perm.description],
+    );
+  }
+
+  for (const role of DEFAULT_ROLES) {
+    await client.query(
+      `INSERT INTO roles (key, name, description, home_path, is_system)
+       VALUES ($1, $2, $3, $4, $5)
+       ON CONFLICT (key) DO NOTHING`,
+      [role.key, role.name, role.description, role.homePath, role.isSystem],
+    );
+
+    const existingPerms = await client.query<{ cnt: number }>(
+      `SELECT COUNT(*)::int AS cnt FROM role_permissions WHERE role_key = $1`,
+      [role.key],
+    );
+    if ((existingPerms.rows[0]?.cnt ?? 0) === 0) {
+      for (const permKey of role.permissions) {
+        await client.query(
+          `INSERT INTO role_permissions (role_key, permission_key)
+           VALUES ($1, $2)
+           ON CONFLICT (role_key, permission_key) DO NOTHING`,
+          [role.key, permKey],
+        );
+      }
+    }
+  }
+}
+
 export async function seedDatabase(client: DbClient): Promise<void> {
+  await seedRbac(client);
   const today = getSiteToday(new Date(), 'Asia/Kolkata');
   const startDay = addDays(today, -3);
   const endDay = addDays(today, 26); // 30-day window so day 4 is today!

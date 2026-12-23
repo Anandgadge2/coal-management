@@ -82,13 +82,19 @@ function wrapPglite(db: PGlite): DbClient {
 }
 
 export async function runMigrations(client: DbClient): Promise<void> {
-  const migrationPath = path.join(process.cwd(), 'db', 'migrations', '001_init.sql');
-  const sql = fs.readFileSync(migrationPath, 'utf8');
-  if (process.env.DATABASE_URL) {
-    await client.query(sql);
-  } else {
-    const db = await getPglite();
-    await db.exec(sql);
+  const migrationsDir = path.join(process.cwd(), 'db', 'migrations');
+  const files = fs
+    .readdirSync(migrationsDir)
+    .filter((f) => f.endsWith('.sql'))
+    .sort();
+  for (const file of files) {
+    const sql = fs.readFileSync(path.join(migrationsDir, file), 'utf8');
+    if (process.env.DATABASE_URL) {
+      await client.query(sql);
+    } else {
+      const db = await getPglite();
+      await db.exec(sql);
+    }
   }
 }
 
@@ -99,33 +105,44 @@ export async function ensureDbReady(): Promise<void> {
         const client = await getPool().connect();
         try {
           const check = await client.query(
-            `SELECT to_regclass('public.organisations') AS exists`,
+            `SELECT to_regclass('public.organisations') AS exists, to_regclass('public.roles') AS roles_exists`,
           );
-          if (!check.rows[0]?.exists) {
+          if (!check.rows[0]?.exists || !check.rows[0]?.roles_exists) {
             await runMigrations(wrapPoolClient(client));
           }
+          const wrapped = wrapPoolClient(client);
           const countRes = await client.query(`SELECT COUNT(*)::int AS cnt FROM organisations`);
           if ((countRes.rows[0]?.cnt ?? 0) === 0 && !isTestEnv()) {
             const { seedDatabase } = await import('../../db/seed-data');
-            await seedDatabase(wrapPoolClient(client));
+            await seedDatabase(wrapped);
+          } else if ((await client.query(`SELECT COUNT(*)::int AS cnt FROM permissions`)).rows[0]?.cnt === 0) {
+            const { seedRbac } = await import('../../db/seed-data');
+            await seedRbac(wrapped);
           }
         } finally {
           client.release();
         }
       } else {
         const db = await getPglite();
-        const check = await db.query<{ exists: string | null }>(
-          `SELECT to_regclass('public.organisations') AS exists`,
+        const wrapped = wrapPglite(db);
+        const check = await db.query<{ exists: string | null; roles_exists: string | null }>(
+          `SELECT to_regclass('public.organisations') AS exists, to_regclass('public.roles') AS roles_exists`,
         );
-        if (!check.rows[0]?.exists) {
-          await runMigrations(wrapPglite(db));
+        if (!check.rows[0]?.exists || !check.rows[0]?.roles_exists) {
+          await runMigrations(wrapped);
         }
         const countRes = await db.query<{ cnt: number }>(
           `SELECT COUNT(*)::int AS cnt FROM organisations`,
         );
         if ((countRes.rows[0]?.cnt ?? 0) === 0 && !isTestEnv()) {
           const { seedDatabase } = await import('../../db/seed-data');
-          await seedDatabase(wrapPglite(db));
+          await seedDatabase(wrapped);
+        } else {
+          const permRes = await db.query<{ cnt: number }>(`SELECT COUNT(*)::int AS cnt FROM permissions`);
+          if ((permRes.rows[0]?.cnt ?? 0) === 0) {
+            const { seedRbac } = await import('../../db/seed-data');
+            await seedRbac(wrapped);
+          }
         }
       }
     })().catch((err) => {

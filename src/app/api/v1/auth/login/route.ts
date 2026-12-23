@@ -1,17 +1,31 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { query } from '@/server/db';
 import { loadActorByUserId, SESSION_COOKIE, signSessionToken } from '@/server/auth';
-import { jsonError, jsonOk } from '@/server/http';
+import { jsonError } from '@/server/http';
 import { DomainError } from '@/domain/quota';
+import { DEMO_PASSWORD } from '@/domain/rbac';
 
 export async function POST(req: NextRequest) {
   try {
-    const body = (await req.json()) as { email?: string; userId?: string };
+    const body = (await req.json()) as {
+      email?: string;
+      userId?: string;
+      password?: string;
+    };
     const email = body.email?.trim().toLowerCase();
     const userId = body.userId?.trim();
+    const password = body.password;
 
     if (!email && !userId) {
       throw new DomainError('INVALID_INPUT', 'Provide email or userId to sign in.', 422);
+    }
+
+    if (typeof password === 'string' && password.length > 0 && password !== DEMO_PASSWORD) {
+      throw new DomainError(
+        'INVALID_CREDENTIALS',
+        `Invalid password. For pilot demo accounts, use ${DEMO_PASSWORD}.`,
+        401,
+      );
     }
 
     const userRes = await query<{ id: string }>(
@@ -21,7 +35,7 @@ export async function POST(req: NextRequest) {
 
     const foundId = userRes.rows[0]?.id;
     if (!foundId) {
-      throw new DomainError('ACCOUNT_NOT_FOUND', 'No active account found.', 404);
+      throw new DomainError('ACCOUNT_NOT_FOUND', 'No active account found for that email.', 404);
     }
 
     const actor = await loadActorByUserId(foundId);

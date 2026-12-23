@@ -13,6 +13,7 @@ import {
   ArrowLeftRight,
   ChevronRight,
   Clock3,
+  KeyRound,
 } from 'lucide-react';
 import React, { useState } from 'react';
 import Link from 'next/link';
@@ -40,85 +41,105 @@ interface NavItem {
   href: string;
   label: string;
   icon: React.ComponentType<{ className?: string }>;
-  roles: Role[];
+  permission?: string;
+  roles?: Role[];
 }
 
 const NAV_ITEMS: NavItem[] = [
-  { href: '/', label: 'Home', icon: House, roles: [] },
+  { href: '/', label: 'Home', icon: House },
   {
     href: '/schedule',
     label: 'Lifting calendar',
     icon: CalendarDays,
+    permission: 'schedule.view',
     roles: ['supplier_officer', 'buyer', 'administrator', 'supervisor'],
   },
   {
     href: '/supply',
     label: 'Supply',
     icon: Boxes,
+    permission: 'supply.view',
     roles: ['supplier_officer', 'administrator'],
   },
   {
     href: '/queue',
     label: 'Queue',
     icon: ListOrdered,
+    permission: 'queue.view',
     roles: ['supplier_officer', 'supervisor', 'administrator'],
   },
   {
     href: '/offers',
     label: 'Offers',
     icon: ShoppingBag,
+    permission: 'offers.view',
     roles: ['buyer'],
   },
   {
     href: '/fleet',
     label: 'Fleet',
     icon: Truck,
+    permission: 'fleet.manage',
     roles: ['dispatcher'],
   },
   {
     href: '/driver',
     label: 'My Trip Pass',
     icon: QrCode,
+    permission: 'driver.pass',
     roles: ['driver'],
   },
   {
     href: '/incidents/new',
     label: 'Report Incident',
     icon: ShieldAlert,
+    permission: 'incidents.report',
     roles: ['driver'],
   },
   {
     href: '/gate',
     label: 'Gate Check',
     icon: Layers,
+    permission: 'gate.admit',
     roles: ['gate_officer', 'supervisor'],
   },
   {
     href: '/weights',
     label: 'Weighbridge',
     icon: Scale,
+    permission: 'weights.settle',
     roles: ['weigh_operator', 'supervisor'],
   },
   {
     href: '/cases',
     label: 'Cases',
     icon: MessageSquareWarning,
+    permission: 'cases.view',
     roles: ['case_worker', 'driver'],
   },
   {
     href: '/reports',
     label: 'Reports',
     icon: FileBarChart2,
+    permission: 'reports.view',
     roles: ['supplier_officer', 'buyer', 'supervisor', 'administrator'],
+  },
+  {
+    href: '/roles',
+    label: 'Roles & RBAC',
+    icon: KeyRound,
+    permission: 'roles.manage',
+    roles: ['administrator'],
   },
   {
     href: '/settings',
     label: 'Settings',
     icon: Settings,
+    permission: 'settings.view',
     roles: ['administrator', 'supervisor', 'supplier_officer'],
   },
-  { href: '/guide', label: 'Field guide', icon: BookOpen, roles: [] },
-  { href: '/profile', label: 'My profile', icon: CircleUserRound, roles: [] },
+  { href: '/guide', label: 'Field guide', icon: BookOpen },
+  { href: '/profile', label: 'My profile', icon: CircleUserRound },
 ];
 
 export function AppShell({
@@ -162,9 +183,19 @@ export function AppShell({
     return () => clearInterval(timer);
   }, []);
 
-  const visibleNav = NAV_ITEMS.filter(
-    (item) => !item.roles.length || item.roles.includes(actor.membership.role),
-  );
+  const actorPerms = actor.membership.permissions ?? [];
+  const isAdmin = actor.membership.role === 'administrator';
+
+  const visibleNav = NAV_ITEMS.filter((item) => {
+    if (!item.permission && !item.roles?.length) return true;
+    if (isAdmin && (item.href === '/roles' || item.href === '/settings' || item.href === '/supply' || item.href === '/queue' || item.href === '/reports' || item.href === '/schedule')) {
+      return true;
+    }
+    if (item.permission && actorPerms.length > 0) {
+      return actorPerms.includes(item.permission);
+    }
+    return !item.roles?.length || item.roles.includes(actor.membership.role);
+  });
 
   async function handleLogout() {
     await fetch('/api/v1/auth/logout', { method: 'POST' });
@@ -226,7 +257,7 @@ export function AppShell({
             href={href}
             onClick={() => drawer.current?.close()}
             aria-current={
-              pathname === href || pathname.startsWith(href + '/')
+              pathname === href || (href !== '/' && pathname.startsWith(href + '/'))
                 ? 'page'
                 : undefined
             }
@@ -247,9 +278,7 @@ export function AppShell({
           </span>
           <div>
             <strong>{actor.displayName}</strong>
-            <small className="capitalize">
-              {actor.membership.role.replaceAll('_', ' ')}
-            </small>
+            <small>{actor.membership.roleName}</small>
           </div>
         </div>
         <div className="railActions flex gap-2">
@@ -263,6 +292,7 @@ export function AppShell({
       </footer>
     </div>
   );
+
   return (
     <div className="workspace flex min-h-screen">
       <aside
@@ -299,6 +329,9 @@ export function AppShell({
           </Link>
           <ChevronRight size={15} className="hidden sm:inline" />
           <strong className="truncate">{title}</strong>
+          <span className="hidden md:inline-flex items-center rounded-full bg-[var(--tint)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--accent-hover)] ml-2">
+            {actor.membership.roleName}
+          </span>
           <span className="ml-auto hidden sm:flex items-center gap-2">
             <Clock3 size={15} />
             {now} IST

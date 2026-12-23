@@ -1,4 +1,4 @@
-export type Role =
+export type BuiltInRole =
   | 'supplier_officer'
   | 'buyer'
   | 'dispatcher'
@@ -8,6 +8,8 @@ export type Role =
   | 'supervisor'
   | 'case_worker'
   | 'administrator';
+
+export type Role = BuiltInRole | (string & {});
 
 export type PolicyVersion = 'rolling_3d_v1' | 'fixed_3d_v1';
 
