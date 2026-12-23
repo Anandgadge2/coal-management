@@ -9,7 +9,6 @@ import {
   CircleUserRound,
   MapPin,
   RefreshCw,
-  ArrowLeftRight,
   ChevronLeft,
   ChevronRight,
   Clock3,
@@ -256,6 +255,9 @@ export function AppShell({
 
   async function handleLogout() {
     await fetch('/api/v1/auth/logout', { method: 'POST' });
+    try {
+      sessionStorage.removeItem('coalflow-tour-active');
+    } catch {}
     router.push('/login');
     router.refresh();
   }
@@ -381,25 +383,14 @@ export function AppShell({
           </div>
 
           {showLabels ? (
-            <div className="flex items-center gap-2">
-              <Link
-                href="/login"
-                onClick={() => isMobileDrawer && setDrawerOpen(false)}
-                className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 hover:text-slate-900"
-              >
-                <ArrowLeftRight size={14} />
-                <span>{t('action.switchRole', locale)}</span>
-              </Link>
-              <button
-                type="button"
-                onClick={handleLogout}
-                title={t('action.signOut', locale)}
-                aria-label={t('action.signOut', locale)}
-                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-rose-200 bg-rose-50 text-rose-700 transition hover:bg-rose-100"
-              >
-                <LogOut size={15} />
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 text-xs font-semibold text-rose-800 transition hover:bg-rose-100"
+            >
+              <LogOut size={15} />
+              <span>{t('action.signOut', locale)}</span>
+            </button>
           ) : (
             <button
               type="button"

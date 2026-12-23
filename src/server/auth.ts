@@ -27,10 +27,11 @@ export interface ActorSession {
 }
 
 function getSessionSecret(): string {
-  const secret = process.env.SESSION_SECRET;
+  const secret = process.env.SESSION_SECRET?.trim();
+  if (secret && secret.length >= 32) return secret;
   if (secret && secret.length >= 16) return secret;
   if (process.env.NODE_ENV === 'production') {
-    return process.env.VERCEL_PROJECT_ID || 'coalflow-prod-fallback-secret-key';
+    throw new Error('SESSION_SECRET (min 32 chars) must be configured in production.');
   }
   return 'coalflow-local-dev-secret-key-do-not-use-in-prod';
 }

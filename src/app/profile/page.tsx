@@ -8,7 +8,6 @@ import {
   MapPin,
   Clock3,
   BookOpen,
-  ArrowLeftRight,
   LayoutDashboard,
 } from 'lucide-react';
 import { requireSessionActor, hasPermission } from '@/server/auth';
@@ -66,11 +65,11 @@ export default async function Profile() {
               Workspace
             </Link>
             <Link
-              href="/login"
+              href="/privacy"
               className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
             >
-              <ArrowLeftRight size={14} />
-              Switch role
+              <ShieldCheck size={14} />
+              Privacy & DPDP
             </Link>
           </div>
         </section>
