@@ -5,16 +5,6 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
   ArrowRight,
-  Search,
-  Boxes,
-  ShoppingBag,
-  Truck,
-  QrCode,
-  Scale,
-  ShieldCheck,
-  ClipboardList,
-  HardHat,
-  Settings,
   Mail,
   Lock,
   Eye,
@@ -49,20 +39,6 @@ const ROLE_HOME: Record<string, string> = {
   administrator: '/settings',
 };
 
-const ROLE_CATEGORY: Record<string, string> = {
-  supplier_officer: 'Operations',
-  supervisor: 'Operations',
-  buyer: 'Commercial',
-  dispatcher: 'Field & Gate',
-  driver: 'Field & Gate',
-  gate_officer: 'Field & Gate',
-  weigh_operator: 'Field & Gate',
-  case_worker: 'Admin',
-  administrator: 'Admin',
-};
-
-const CATEGORIES = ['All', 'Operations', 'Commercial', 'Field & Gate', 'Admin'] as const;
-
 export function LoginClient({
   currentUserId,
   demoPassword,
@@ -73,19 +49,16 @@ export function LoginClient({
   accounts: DemoAccount[];
 }) {
   const router = useRouter();
-  const [selectedAccountId, setSelectedAccountId] = useState<string>(
-    () => accounts.find((a) => a.email === 'supplier@coalflow.demo')?.id ?? accounts[0]?.id ?? '',
-  );
-  const [email, setEmail] = useState(
-    () => accounts.find((a) => a.email === 'supplier@coalflow.demo')?.email ?? accounts[0]?.email ?? 'supplier@coalflow.demo',
-  );
+  const defaultAccount =
+    accounts.find((a) => a.email === 'supplier@coalflow.demo') ?? accounts[0];
+
+  const [selectedAccountId, setSelectedAccountId] = useState<string>(defaultAccount?.id ?? '');
+  const [email, setEmail] = useState(defaultAccount?.email ?? 'supplier@coalflow.demo');
   const [password, setPassword] = useState(demoPassword);
   const [showPassword, setShowPassword] = useState(false);
-  const [loadingId, setLoadingId] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [copiedKey, setCopiedKey] = useState<string | null>(null);
-  const [term, setTerm] = useState('');
-  const [category, setCategory] = useState<(typeof CATEGORIES)[number]>('All');
+  const [copiedPw, setCopiedPw] = useState(false);
 
   function handleRoleSelect(accountId: string) {
     setSelectedAccountId(accountId);
@@ -97,17 +70,15 @@ export function LoginClient({
     }
   }
 
-  async function signIn(
-    payload: { userId?: string; email?: string; password?: string },
-    roleHint?: string,
-  ) {
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
     setError(null);
-    setLoadingId(payload.userId || 'email');
+    setLoading(true);
     try {
       const res = await fetch('/api/v1/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
+        body: JSON.stringify({ email: email.trim(), password }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -115,69 +86,51 @@ export function LoginClient({
         return;
       }
       const homePath = data.actor?.membership?.homePath;
-      const targetRole = data.actor?.membership?.role || roleHint || 'supplier_officer';
-      router.push(homePath || ROLE_HOME[targetRole] || '/profile');
+      const targetRole = data.actor?.membership?.role || 'supplier_officer';
+      router.push(homePath || ROLE_HOME[targetRole] || '/supply');
       router.refresh();
     } catch {
       setError('Network error while signing in.');
     } finally {
-      setLoadingId(null);
+      setLoading(false);
     }
   }
 
-  function copyText(text: string, key: string) {
-    void navigator.clipboard?.writeText(text);
-    setCopiedKey(key);
-    setTimeout(() => setCopiedKey(null), 1500);
+  function copyPassword() {
+    void navigator.clipboard?.writeText(demoPassword);
+    setCopiedPw(true);
+    setTimeout(() => setCopiedPw(false), 1500);
   }
 
-  const matches = accounts.filter((a) => {
-    const cat = ROLE_CATEGORY[a.role] || 'Admin';
-    const catOk = category === 'All' || cat === category;
-    const termOk = [a.name, a.orgName, a.label, a.email, a.role]
-      .join(' ')
-      .toLowerCase()
-      .includes(term.toLowerCase().trim());
-    return catOk && termOk;
-  });
-
-  const icons: Record<string, typeof Boxes> = {
-    supplier_officer: Boxes,
-    buyer: ShoppingBag,
-    dispatcher: Truck,
-    driver: QrCode,
-    gate_officer: ShieldCheck,
-    weigh_operator: Scale,
-    supervisor: HardHat,
-    case_worker: ClipboardList,
-    administrator: Settings,
-  };
+  const selectedAccount = accounts.find((a) => a.id === selectedAccountId);
 
   return (
-    <main className="entry">
+    <main className="min-h-screen grid grid-cols-1 lg:grid-cols-12 bg-slate-50">
       {/* Left storytelling & trust panel */}
-      <section className="story flex flex-col justify-between">
+      <section className="lg:col-span-6 xl:col-span-7 flex flex-col justify-between bg-[#0c2530] text-white px-6 py-8 sm:px-10 sm:py-10 lg:px-14 lg:py-12">
         <div>
-          <Link href="/" aria-label="CoalFlow home">
+          <Link href="/" aria-label="CoalFlow home" className="inline-flex">
             <Brand />
           </Link>
-          <div style={{ marginTop: 'clamp(40px, 8vh, 100px)' }}>
-            <p className="eyebrow">Coal operations platform</p>
-            <h1>
+          <div className="mt-8 sm:mt-14 lg:mt-24 max-w-xl">
+            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#ffbd4a]">
+              Coal operations platform
+            </p>
+            <h1 className="mt-3 text-3xl sm:text-5xl font-bold tracking-tight leading-[1.08]">
               From allocation
               <br />
-              to <em>dispatch.</em>
+              to <span className="text-[#ffbd4a]">dispatch.</span>
             </h1>
-            <p>
-              Fair FIFO coal allocation, rolling quota ledger, digital gate passes,
+            <p className="mt-4 text-sm sm:text-base leading-relaxed text-[#d4e4ea] max-w-md">
+              Fair FCFS coal allocation, rolling quota ledger, digital gate passes,
               weighbridge settlement, and dynamic role-based access in one workspace.
             </p>
           </div>
         </div>
 
         <div className="hidden lg:grid grid-cols-1 gap-3 pt-10 max-w-md">
-          <div className="flex items-center gap-3 rounded-[12px] border border-white/15 bg-white/5 px-4 py-3 backdrop-blur-sm">
-            <Shield className="text-[var(--gold)] shrink-0" size={18} />
+          <div className="flex items-center gap-3 rounded-xl border border-white/15 bg-white/5 px-4 py-3">
+            <Shield className="text-[#ffbd4a] shrink-0" size={18} />
             <div className="text-xs">
               <strong className="block text-white font-semibold">Dynamic RBAC & permissions</strong>
               <span className="text-[#c5d7de]">
@@ -185,8 +138,8 @@ export function LoginClient({
               </span>
             </div>
           </div>
-          <div className="flex items-center gap-3 rounded-[12px] border border-white/15 bg-white/5 px-4 py-3 backdrop-blur-sm">
-            <Layers className="text-[var(--gold)] shrink-0" size={18} />
+          <div className="flex items-center gap-3 rounded-xl border border-white/15 bg-white/5 px-4 py-3">
+            <Layers className="text-[#ffbd4a] shrink-0" size={18} />
             <div className="text-xs">
               <strong className="block text-white font-semibold">Immutable quota ledger</strong>
               <span className="text-[#c5d7de]">
@@ -194,8 +147,8 @@ export function LoginClient({
               </span>
             </div>
           </div>
-          <div className="flex items-center gap-3 rounded-[12px] border border-white/15 bg-white/5 px-4 py-3 backdrop-blur-sm">
-            <Clock3 className="text-[var(--gold)] shrink-0" size={18} />
+          <div className="flex items-center gap-3 rounded-xl border border-white/15 bg-white/5 px-4 py-3">
+            <Clock3 className="text-[#ffbd4a] shrink-0" size={18} />
             <div className="text-xs">
               <strong className="block text-white font-semibold">Talcher Lingaraj Siding · IST</strong>
               <span className="text-[#c5d7de]">
@@ -206,230 +159,136 @@ export function LoginClient({
         </div>
       </section>
 
-      {/* Right sign-in & demo credentials panel */}
-      <section className="signin">
-        <div>
-          <div className="flex items-center justify-between gap-2 flex-wrap">
-            <div className="pilotTag">Pilot workspace</div>
-            <Link
-              href="/"
-              className="text-xs font-semibold text-[var(--muted)] hover:text-[var(--accent)]"
-            >
-              ← Back to home
-            </Link>
+      {/* Right centered clean sign-in card */}
+      <section className="lg:col-span-6 xl:col-span-5 flex items-center justify-center p-5 sm:p-8 lg:p-10">
+        <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-xs">
+          <div className="flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[var(--accent)]">
+              <span className="h-2 w-2 rounded-full bg-[var(--accent)]" />
+              Pilot workspace
+            </span>
+            {currentUserId && (
+              <span className="rounded-full bg-[var(--tint)] px-2.5 py-0.5 text-[10px] font-bold uppercase text-[var(--accent-hover)]">
+                Signed in
+              </span>
+            )}
           </div>
 
-          <h2>{currentUserId ? 'Switch account' : 'Sign in to CoalFlow'}</h2>
-          <p>Select a role to auto-fill credentials, or enter your work email below.</p>
+          <h2 className="mt-3 text-2xl font-bold tracking-tight text-slate-950">
+            {currentUserId ? 'Switch role' : 'Sign in to CoalFlow'}
+          </h2>
+          <p className="mt-1 text-sm text-slate-600">
+            Pick a role to auto-fill credentials, then click Sign in.
+          </p>
 
-          <form
-            className="flex flex-col gap-3 mt-5"
-            style={{ display: 'flex', flexDirection: 'column' }}
-            onSubmit={(e) => {
-              e.preventDefault();
-              void signIn({ email: email.trim(), password });
-            }}
-          >
-            <label className="field" htmlFor="role-select">
-              <Shield size={18} />
-              <select
-                id="role-select"
-                aria-label="Select role to auto-fill credentials"
-                value={selectedAccountId}
-                onChange={(e) => handleRoleSelect(e.target.value)}
-                className="w-full min-h-[44px] bg-transparent text-[var(--ink)] font-medium outline-none cursor-pointer"
-              >
-                {accounts.map((a) => (
-                  <option key={a.id} value={a.id}>
-                    {a.label} — {a.name} ({a.orgName})
-                  </option>
-                ))}
-              </select>
-            </label>
+          <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+            <div className="space-y-1.5">
+              <label htmlFor="role-select" className="block text-xs font-semibold text-slate-700">
+                Select role
+              </label>
+              <div className="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50 px-3 focus-within:border-[var(--accent)] focus-within:bg-white focus-within:ring-2 focus-within:ring-[var(--accent)]/15">
+                <Shield size={16} className="shrink-0 text-slate-500" />
+                <select
+                  id="role-select"
+                  value={selectedAccountId}
+                  onChange={(e) => handleRoleSelect(e.target.value)}
+                  className="h-11 w-full bg-transparent text-sm font-medium text-slate-900 outline-none cursor-pointer"
+                >
+                  {accounts.map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {a.label} — {a.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              {selectedAccount && (
+                <p className="text-[11px] text-slate-500 truncate">
+                  {selectedAccount.orgName}
+                </p>
+              )}
+            </div>
 
-            <label className="field">
-              <Mail size={18} />
-              <input
-                required
-                type="email"
-                aria-label="Work email"
-                placeholder="Work email address"
-                value={email}
-                autoComplete="email"
-                onChange={(e) => setEmail(e.target.value)}
-              />
-            </label>
-
-            <div className="flex flex-col sm:flex-row gap-2.5">
-              <label className="field flex-1">
-                <Lock size={18} />
+            <div className="space-y-1.5">
+              <label htmlFor="login-email" className="block text-xs font-semibold text-slate-700">
+                Work email
+              </label>
+              <div className="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-white px-3 focus-within:border-[var(--accent)] focus-within:ring-2 focus-within:ring-[var(--accent)]/15">
+                <Mail size={16} className="shrink-0 text-slate-400" />
                 <input
+                  id="login-email"
+                  required
+                  type="email"
+                  placeholder="Work email address"
+                  value={email}
+                  autoComplete="email"
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="h-11 w-full bg-transparent text-sm text-slate-900 outline-none"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <label htmlFor="login-password" className="block text-xs font-semibold text-slate-700">
+                Password
+              </label>
+              <div className="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-white px-3 focus-within:border-[var(--accent)] focus-within:ring-2 focus-within:ring-[var(--accent)]/15">
+                <Lock size={16} className="shrink-0 text-slate-400" />
+                <input
+                  id="login-password"
                   type={showPassword ? 'text' : 'password'}
-                  aria-label="Password"
                   placeholder="Password"
                   value={password}
                   autoComplete="current-password"
                   onChange={(e) => setPassword(e.target.value)}
+                  className="h-11 w-full bg-transparent text-sm font-mono text-slate-900 outline-none"
                 />
                 <button
                   type="button"
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
                   onClick={() => setShowPassword((v) => !v)}
-                  className="text-[var(--muted)] hover:text-[var(--ink)] p-1"
+                  className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
                 >
                   {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                 </button>
-              </label>
-
-              <button className="primary sm:px-7" disabled={!!loadingId}>
-                {loadingId === 'email' ? 'Signing in…' : 'Sign in'}
-                <ArrowRight size={17} />
-              </button>
+              </div>
             </div>
+
+            {error && (
+              <p
+                role="alert"
+                className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-800"
+              >
+                {error}
+              </p>
+            )}
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[var(--accent)] px-4 text-sm font-semibold text-white shadow-xs transition hover:bg-[var(--accent-hover)] disabled:opacity-60"
+            >
+              {loading ? 'Signing in…' : 'Sign in'}
+              <ArrowRight size={16} />
+            </button>
           </form>
 
-          {error && (
-            <p
-              role="alert"
-              className="mt-3 rounded-[10px] border border-[#f8cecc] bg-[var(--blocked-bg)] px-3.5 py-2.5 text-sm text-[var(--blocked-fg)]"
-            >
-              {error}
-            </p>
-          )}
-
-          {/* Shared Demo Credentials Banner */}
-          <div className="mt-5 rounded-[12px] border border-[#bfe2dc] bg-[var(--tint)]/55 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5 text-xs text-[var(--ink)]">
-              <KeyRound size={16} className="text-[var(--accent)] shrink-0" />
-              <span>
-                Demo password for all accounts:{' '}
-                <code className="rounded bg-white px-2 py-0.5 font-mono font-semibold text-[var(--accent-hover)] border border-[var(--line)]">
-                  {demoPassword}
-                </code>
+          <div className="mt-5 flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs text-slate-600">
+            <span className="inline-flex items-center gap-1.5 min-w-0">
+              <KeyRound size={14} className="shrink-0 text-[var(--accent)]" />
+              <span className="truncate">
+                Demo password:{' '}
+                <code className="font-mono font-semibold text-slate-900">{demoPassword}</code>
               </span>
-            </div>
+            </span>
             <button
               type="button"
-              onClick={() => copyText(demoPassword, 'pw')}
-              className="inline-flex items-center gap-1 rounded-[7px] border border-[var(--line)] bg-white px-2.5 py-1 text-xs font-semibold text-[var(--ink)] hover:bg-[var(--canvas)]"
+              onClick={copyPassword}
+              className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100"
             >
-              {copiedKey === 'pw' ? <Check size={13} className="text-emerald-700" /> : <Copy size={13} />}
-              {copiedKey === 'pw' ? 'Copied' : 'Copy'}
+              {copiedPw ? <Check size={12} className="text-emerald-700" /> : <Copy size={12} />}
+              {copiedPw ? 'Copied' : 'Copy'}
             </button>
           </div>
-
-          {/* Demo Accounts Header & Search */}
-          <div className="roleHead flex-wrap gap-3">
-            <h3>Demo credentials ({matches.length})</h3>
-            <label className="field">
-              <Search size={16} />
-              <input
-                type="search"
-                aria-label="Find a role or person"
-                placeholder="Search role or email"
-                value={term}
-                onChange={(e) => setTerm(e.target.value)}
-              />
-            </label>
-          </div>
-
-          {/* Category filter pills */}
-          <div className="flex flex-wrap gap-1.5 mb-3">
-            {CATEGORIES.map((cat) => (
-              <button
-                key={cat}
-                type="button"
-                onClick={() => setCategory(cat)}
-                className={`rounded-full px-3 py-1 text-xs font-semibold border transition ${
-                  category === cat
-                    ? 'bg-[var(--accent)] text-white border-[var(--accent)]'
-                    : 'bg-white text-[var(--muted)] border-[var(--line)] hover:border-[var(--accent)]'
-                }`}
-              >
-                {cat}
-              </button>
-            ))}
-          </div>
-
-          <div className="roles">
-            {matches.map((a) => {
-              const Icon = icons[a.role] || ShieldCheck;
-              const isCurrent = a.id === currentUserId;
-              return (
-                <div
-                  key={a.id}
-                  className={`rounded-[14px] border p-3.5 transition bg-white shadow-[var(--shadow)] flex flex-col justify-between gap-2.5 ${
-                    isCurrent
-                      ? 'border-[var(--accent)] bg-[var(--tint)]/25'
-                      : 'border-[var(--line)] hover:border-[#82b5b1]'
-                  }`}
-                >
-                  <div className="flex items-start gap-3">
-                    <span className="tile">
-                      <Icon size={18} />
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center justify-between gap-1">
-                        <strong className="text-sm font-semibold text-[var(--ink)] truncate">
-                          {a.label}
-                        </strong>
-                        {isCurrent && (
-                          <span className="text-[10px] font-bold uppercase text-[var(--accent)]">
-                            Active
-                          </span>
-                        )}
-                      </div>
-                      <p className="text-xs text-[var(--muted)] truncate">{a.name}</p>
-                      <p className="text-[11px] font-mono text-[var(--muted)] truncate mt-0.5">
-                        {a.email}
-                      </p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-1.5 pt-1 border-t border-[var(--line-soft)]">
-                    <button
-                      type="button"
-                      disabled={!!loadingId}
-                      onClick={() => void signIn({ userId: a.id }, a.role)}
-                      className="flex-1 min-h-[34px] inline-flex items-center justify-center gap-1.5 rounded-[8px] bg-[var(--canvas)] hover:bg-[var(--accent)] hover:text-white text-xs font-semibold text-[var(--ink)] transition"
-                    >
-                      {loadingId === a.id ? 'Opening…' : 'Sign in'}
-                      <ArrowRight size={13} />
-                    </button>
-                    <button
-                      type="button"
-                      title="Copy email to login form"
-                      onClick={() => {
-                        setSelectedAccountId(a.id);
-                        setEmail(a.email);
-                        setPassword(demoPassword);
-                        copyText(a.email, a.id);
-                      }}
-                      className="min-h-[34px] px-2.5 inline-flex items-center justify-center rounded-[8px] border border-[var(--line)] bg-white hover:bg-[var(--canvas)] text-[var(--muted)]"
-                    >
-                      {copiedKey === a.id ? (
-                        <Check size={13} className="text-emerald-700" />
-                      ) : (
-                        <Copy size={13} />
-                      )}
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-
-          {!matches.length && (
-            <button
-              type="button"
-              onClick={() => {
-                setTerm('');
-                setCategory('All');
-              }}
-              className="mt-3 text-sm underline text-[var(--accent)]"
-            >
-              No matches. Clear search and filters
-            </button>
-          )}
         </div>
       </section>
     </main>
