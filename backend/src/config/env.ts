@@ -21,10 +21,10 @@ if (!rawDbUrl) {
 }
 
 export const env = {
-  port: Number(process.env.PORT ?? 4000),
+  port: Number(process.env.PORT ?? 3000),
   nodeEnv: process.env.NODE_ENV ?? 'development',
   databaseUrl: normalizeDatabaseUrl(rawDbUrl),
-  frontendOrigin: (process.env.FRONTEND_ORIGIN ?? 'http://localhost:3000')
+  frontendOrigin: (process.env.FRONTEND_ORIGIN ?? 'http://localhost:3001')
     .split(',')
     .map((s) => s.trim())
     .filter(Boolean),
