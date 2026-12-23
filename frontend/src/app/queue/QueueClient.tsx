@@ -127,65 +127,65 @@ export function QueueClient({
 
   return (
     <div className="space-y-4 sm:space-y-5">
-      {/* 4-Card Clickable Queue KPI Strip */}
+      {/* 4-Card Premium Tinted Queue KPI Strip */}
       <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <button
           type="button"
           onClick={() => filter('')}
-          className="rounded-2xl border border-slate-200 bg-white p-3.5 text-left shadow-xs transition hover:border-blue-300 hover:bg-blue-50/30 sm:p-5"
+          className="kpi-card kpi-blue p-3.5 text-left sm:p-5"
         >
-          <p className="text-[11px] font-bold uppercase tracking-wider text-slate-600">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-blue-900/80">
             Total receipts
           </p>
-          <p className="mt-1.5 font-mono text-xl font-bold text-slate-950 tabular-nums sm:text-2xl">
+          <p className="mt-2 font-mono text-xl font-bold text-slate-950 tabular-nums sm:text-2xl">
             {queue.length}
           </p>
-          <p className="mt-1 text-[11px] text-slate-600 sm:text-xs">
+          <p className="mt-1 text-[11px] font-medium text-blue-900/70 sm:text-xs">
             Strict FCFS order
           </p>
         </button>
         <button
           type="button"
           onClick={() => filter(state === 'pending' ? '' : 'pending')}
-          className="rounded-2xl border border-amber-200 bg-amber-50/50 p-3.5 text-left shadow-xs transition hover:border-amber-400 hover:bg-amber-50 sm:p-5"
+          className="kpi-card kpi-amber p-3.5 text-left sm:p-5"
         >
           <p className="text-[11px] font-bold uppercase tracking-wider text-amber-900">
             Pending review
           </p>
-          <p className="mt-1.5 font-mono text-xl font-bold text-amber-950 tabular-nums sm:text-2xl">
+          <p className="mt-2 font-mono text-xl font-bold text-amber-950 tabular-nums sm:text-2xl">
             {pendingCount}
           </p>
-          <p className="mt-1 text-[11px] text-amber-800 sm:text-xs">
+          <p className="mt-1 text-[11px] font-medium text-amber-800 sm:text-xs">
             {headPendingSeq !== null ? `Next eligible: #${headPendingSeq}` : 'All decided'}
           </p>
         </button>
         <button
           type="button"
           onClick={() => filter(state === 'approved' ? '' : 'approved')}
-          className="rounded-2xl border border-slate-200 bg-white p-3.5 text-left shadow-xs transition hover:border-emerald-300 hover:bg-emerald-50/30 sm:p-5"
+          className="kpi-card kpi-emerald p-3.5 text-left sm:p-5"
         >
-          <p className="text-[11px] font-bold uppercase tracking-wider text-slate-600">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-900">
             Approved
           </p>
-          <p className="mt-1.5 font-mono text-xl font-bold text-slate-950 tabular-nums sm:text-2xl">
+          <p className="mt-2 font-mono text-xl font-bold text-emerald-950 tabular-nums sm:text-2xl">
             {approvedCount}
           </p>
-          <p className="mt-1 text-[11px] text-slate-600 sm:text-xs">
+          <p className="mt-1 text-[11px] font-medium text-emerald-800 sm:text-xs">
             {formatTonnes(approvedKg)} granted
           </p>
         </button>
         <button
           type="button"
           onClick={() => filter(state === 'rejected' ? '' : 'rejected')}
-          className="rounded-2xl border border-slate-200 bg-white p-3.5 text-left shadow-xs transition hover:border-rose-300 hover:bg-rose-50/30 sm:p-5"
+          className="kpi-card kpi-rose p-3.5 text-left sm:p-5"
         >
-          <p className="text-[11px] font-bold uppercase tracking-wider text-slate-600">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-rose-900">
             Rejected
           </p>
-          <p className="mt-1.5 font-mono text-xl font-bold text-slate-950 tabular-nums sm:text-2xl">
+          <p className="mt-2 font-mono text-xl font-bold text-rose-950 tabular-nums sm:text-2xl">
             {rejectedCount}
           </p>
-          <p className="mt-1 text-[11px] text-slate-600 sm:text-xs">
+          <p className="mt-1 text-[11px] font-medium text-rose-800 sm:text-xs">
             {formatTonnes(remainingKg)} remaining
           </p>
         </button>

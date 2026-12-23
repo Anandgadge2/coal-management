@@ -267,63 +267,75 @@ export function SettingsClient({
 
   return (
     <div className="space-y-4 sm:space-y-5">
-      {/* 4-Card Summary KPI Strip */}
+      {/* 4-Card Premium Tinted Summary KPI Strip */}
       <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-        <div className="rounded-2xl border border-slate-200 bg-white p-3.5 sm:p-5 shadow-xs">
+        <div className="kpi-card kpi-blue p-3.5 sm:p-5">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-600">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-blue-900/80">
               Active grants
             </p>
-            <Users className="h-4 w-4 text-blue-600 shrink-0" />
+            <span className="inline-grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-blue-100 text-blue-700">
+              <Users className="h-4 w-4" />
+            </span>
           </div>
-          <p className="mt-1.5 font-mono text-xl sm:text-2xl font-bold text-slate-950 tabular-nums">
+          <p className="mt-2 font-mono text-xl sm:text-2xl font-bold text-slate-950 tabular-nums">
             {activeCount} / {memberships.length}
           </p>
-          <p className="mt-1 text-[11px] sm:text-xs text-slate-600">Scoped memberships</p>
+          <p className="mt-1 text-[11px] sm:text-xs font-medium text-blue-900/70">
+            Scoped memberships
+          </p>
         </div>
 
         <Link
           href={isAdmin ? '/roles' : '/profile'}
-          className="rounded-2xl border border-slate-200 bg-white p-3.5 sm:p-5 shadow-xs transition hover:border-[var(--accent)] hover:bg-[var(--tint)]/30"
+          className="kpi-card kpi-teal block p-3.5 sm:p-5"
         >
           <div className="flex items-center justify-between gap-2">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-600">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-teal-900/80">
               Configured roles
             </p>
-            <KeyRound className="h-4 w-4 text-[var(--accent)] shrink-0" />
+            <span className="inline-grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-teal-100 text-teal-700">
+              <KeyRound className="h-4 w-4" />
+            </span>
           </div>
-          <p className="mt-1.5 font-mono text-xl sm:text-2xl font-bold text-slate-950 tabular-nums">
+          <p className="mt-2 font-mono text-xl sm:text-2xl font-bold text-slate-950 tabular-nums">
             {roles.length}
           </p>
-          <p className="mt-1 text-[11px] sm:text-xs text-slate-600">
+          <p className="mt-1 text-[11px] sm:text-xs font-medium text-teal-900/70">
             {roles.filter((r) => !r.isSystem).length} custom roles
           </p>
         </Link>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-3.5 sm:p-5 shadow-xs">
+        <div className="kpi-card kpi-amber p-3.5 sm:p-5">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-600">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-amber-900">
               Optional GPS
             </p>
-            <Radio className="h-4 w-4 text-slate-500 shrink-0" />
+            <span className="inline-grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-amber-100 text-amber-700">
+              <Radio className="h-4 w-4" />
+            </span>
           </div>
-          <p className="mt-1.5 font-mono text-xl sm:text-2xl font-bold text-slate-950">
+          <p className="mt-2 font-mono text-xl sm:text-2xl font-bold text-amber-950">
             {orgSettings.gpsEnabled ? 'On' : 'Off'}
           </p>
-          <p className="mt-1 text-[11px] sm:text-xs text-slate-600">Default off per v3</p>
+          <p className="mt-1 text-[11px] sm:text-xs font-medium text-amber-800">
+            Default off per v3
+          </p>
         </div>
 
-        <div className="rounded-2xl border border-[#a7f3d0] bg-[var(--tint)]/60 p-3.5 sm:p-5 shadow-xs">
+        <div className="kpi-card kpi-emerald p-3.5 sm:p-5">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--accent-hover)]">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-900">
               Optional Finance
             </p>
-            <CreditCard className="h-4 w-4 text-[var(--accent)] shrink-0" />
+            <span className="inline-grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-emerald-100 text-emerald-700">
+              <CreditCard className="h-4 w-4" />
+            </span>
           </div>
-          <p className="mt-1.5 font-mono text-xl sm:text-2xl font-bold text-slate-950">
+          <p className="mt-2 font-mono text-xl sm:text-2xl font-bold text-emerald-950">
             {orgSettings.financeEnabled ? 'On' : 'Off'}
           </p>
-          <p className="mt-1 text-[11px] sm:text-xs text-[var(--accent-hover)]">
+          <p className="mt-1 text-[11px] sm:text-xs font-medium text-emerald-800">
             Rev {orgSettings.revision} · {orgSettings.quotaTimezone}
           </p>
         </div>

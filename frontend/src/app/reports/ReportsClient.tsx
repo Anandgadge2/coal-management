@@ -182,36 +182,41 @@ export function ReportsClient({
 
       {tab === 'lifting' ? (
         <div className="space-y-4">
-          {/* 6-Card Balanced KPI Strip (minimum 4 or 6 per design spec) */}
+          {/* 6-Card Premium Tinted KPI Strip */}
           <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-6">
             {(Object.keys(metrics) as Metric[]).map((key) => {
               const active = metric === key;
+              const toneMap: Record<Metric, string> = {
+                releasedKg: 'kpi-blue',
+                heldKg: 'kpi-amber',
+                liftedKg: 'kpi-teal',
+                expiredKg: 'kpi-rose',
+                freeKg: 'kpi-slate',
+              };
               return (
                 <button
                   key={key}
                   type="button"
                   aria-pressed={active}
                   onClick={() => pick(active ? null : key)}
-                  className={`rounded-2xl border p-3.5 sm:p-4 text-left shadow-xs transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] ${
-                    active
-                      ? 'border-[var(--accent)] bg-[var(--tint)]/70'
-                      : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/70'
+                  className={`kpi-card ${toneMap[key]} p-3.5 sm:p-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 ${
+                    active ? 'ring-2 ring-emerald-600' : ''
                   }`}
                 >
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-slate-600">
                     {metrics[key]}
                   </p>
-                  <p className="mt-1.5 font-mono text-lg sm:text-xl font-bold text-slate-950 tabular-nums">
+                  <p className="mt-2 font-mono text-lg sm:text-xl font-bold text-slate-950 tabular-nums">
                     {formatTonnesFixed(totals[key])}
                   </p>
                 </button>
               );
             })}
-            <div className="rounded-2xl border border-[#a7f3d0] bg-[var(--tint)]/60 p-3.5 sm:p-4 text-left shadow-xs">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--accent-hover)]">
+            <div className="kpi-card kpi-emerald p-3.5 sm:p-4 text-left">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-900">
                 Fulfillment
               </p>
-              <p className="mt-1.5 font-mono text-lg sm:text-xl font-bold text-slate-950 tabular-nums">
+              <p className="mt-2 font-mono text-lg sm:text-xl font-bold text-emerald-950 tabular-nums">
                 {totals.releasedKg > 0
                   ? `${((totals.liftedKg / totals.releasedKg) * 100).toFixed(1)}%`
                   : '0.0%'}

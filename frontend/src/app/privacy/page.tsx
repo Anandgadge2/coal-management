@@ -28,35 +28,35 @@ export default async function PrivacyPage() {
       }
     >
       <div className="space-y-5">
-        {/* 4-Card Compliance Summary Strip */}
+        {/* 4-Card Premium Tinted Compliance Summary Strip */}
         <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+          <div className="kpi-card kpi-blue p-4 sm:p-5">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-blue-900/80">
               Framework
             </p>
-            <p className="mt-1.5 text-base font-bold text-slate-950">DPDP Act 2023</p>
-            <p className="mt-0.5 text-[11px] text-slate-500">India digital privacy</p>
+            <p className="mt-2 text-base font-bold text-slate-950">DPDP Act 2023</p>
+            <p className="mt-0.5 text-[11px] font-medium text-blue-900/70">India digital privacy</p>
           </div>
-          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+          <div className="kpi-card kpi-teal p-4 sm:p-5">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-teal-900/80">
               Transport security
             </p>
-            <p className="mt-1.5 font-mono text-base font-bold text-emerald-700">TLS + HSTS</p>
-            <p className="mt-0.5 text-[11px] text-slate-500">Strict verify-full DB</p>
+            <p className="mt-2 font-mono text-base font-bold text-teal-800">TLS + HSTS</p>
+            <p className="mt-0.5 text-[11px] font-medium text-teal-900/70">Strict verify-full DB</p>
           </div>
-          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+          <div className="kpi-card kpi-amber p-4 sm:p-5">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-amber-900">
               Session cookies
             </p>
-            <p className="mt-1.5 font-mono text-base font-bold text-slate-950">HttpOnly</p>
-            <p className="mt-0.5 text-[11px] text-slate-500">SameSite=Lax + Secure</p>
+            <p className="mt-2 font-mono text-base font-bold text-amber-950">HttpOnly</p>
+            <p className="mt-0.5 text-[11px] font-medium text-amber-800">SameSite=Lax + Secure</p>
           </div>
-          <div className="rounded-2xl border border-[#a7f3d0] bg-[var(--tint)]/60 p-4 shadow-xs">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--accent-hover)]">
+          <div className="kpi-card kpi-emerald p-4 sm:p-5">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-900">
               Optional GPS
             </p>
-            <p className="mt-1.5 text-base font-bold text-slate-950">Disabled by default</p>
-            <p className="mt-0.5 text-[11px] text-[var(--accent-hover)]">Data minimization</p>
+            <p className="mt-2 text-base font-bold text-emerald-950">Disabled by default</p>
+            <p className="mt-0.5 text-[11px] font-medium text-emerald-800">Data minimization</p>
           </div>
         </div>
 

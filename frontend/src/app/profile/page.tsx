@@ -74,43 +74,43 @@ export default async function Profile() {
           </div>
         </section>
 
-        {/* 4-Card Summary Strip */}
+        {/* 4-Card Premium Tinted Summary Strip */}
         <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+          <div className="kpi-card kpi-blue p-4 sm:p-5">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-blue-900/80">
               Active role
             </p>
-            <p className="mt-1.5 truncate text-base font-bold text-slate-950">
+            <p className="mt-2 truncate text-base font-bold text-slate-950">
               {m.roleName}
             </p>
-            <p className="mt-0.5 font-mono text-[11px] text-slate-500 truncate">{m.role}</p>
+            <p className="mt-0.5 font-mono text-[11px] text-blue-900/70 truncate">{m.role}</p>
           </div>
-          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+          <div className="kpi-card kpi-teal p-4 sm:p-5">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-teal-900/80">
               Permissions
             </p>
-            <p className="mt-1.5 font-mono text-xl font-bold text-slate-950 tabular-nums">
+            <p className="mt-2 font-mono text-xl font-bold text-slate-950 tabular-nums">
               {m.permissions.length}
             </p>
-            <p className="mt-0.5 text-[11px] text-slate-500">Granted dynamically</p>
+            <p className="mt-0.5 text-[11px] font-medium text-teal-900/70">Granted dynamically</p>
           </div>
-          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+          <div className="kpi-card kpi-amber p-4 sm:p-5">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-amber-900">
               Org type
             </p>
-            <p className="mt-1.5 text-base font-bold capitalize text-slate-950">
+            <p className="mt-2 text-base font-bold capitalize text-amber-950">
               {m.orgKind}
             </p>
-            <p className="mt-0.5 truncate text-[11px] text-slate-500">{m.orgName}</p>
+            <p className="mt-0.5 truncate text-[11px] font-medium text-amber-800">{m.orgName}</p>
           </div>
-          <div className="rounded-2xl border border-[#a7f3d0] bg-[var(--tint)]/60 p-4 shadow-xs">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--accent-hover)]">
+          <div className="kpi-card kpi-emerald p-4 sm:p-5">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-900">
               Timezone
             </p>
-            <p className="mt-1.5 font-mono text-base font-bold text-slate-950">
+            <p className="mt-2 font-mono text-base font-bold text-emerald-950">
               IST +05:30
             </p>
-            <p className="mt-0.5 text-[11px] text-[var(--accent-hover)]">Asia/Kolkata</p>
+            <p className="mt-0.5 text-[11px] font-medium text-emerald-800">Asia/Kolkata</p>
           </div>
         </div>
 
