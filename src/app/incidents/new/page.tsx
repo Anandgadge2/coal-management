@@ -15,6 +15,7 @@ export default async function NewIncidentPage({
   if (!actor) redirect('/login');
 
   const sp = await searchParams;
+  const isAdmin = actor.membership.role === 'administrator';
   const tripsRes = await query<{
     id: string;
     plate: string;
@@ -26,9 +27,9 @@ export default async function NewIncidentPage({
      JOIN drivers d ON d.id = t.driver_id
      JOIN vehicles v ON v.id = t.vehicle_id
      JOIN sites s ON s.id = t.site_id
-     WHERE d.user_id = $1
+     ${isAdmin ? '' : 'WHERE d.user_id = $1'}
      ORDER BY t.created_at DESC`,
-    [actor.userId],
+    isAdmin ? [] : [actor.userId],
   );
 
   return (

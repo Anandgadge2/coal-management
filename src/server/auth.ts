@@ -194,7 +194,11 @@ export async function requireSessionActor(allowedRoles?: Role[]): Promise<ActorS
   if (!actor) {
     throw new DomainError('UNAUTHENTICATED', 'Authentication required.', 401);
   }
-  if (allowedRoles && !allowedRoles.includes(actor.membership.role)) {
+  if (
+    allowedRoles &&
+    actor.membership.role !== 'administrator' &&
+    !allowedRoles.includes(actor.membership.role)
+  ) {
     throw new DomainError(
       'FORBIDDEN_ROLE',
       `Role ${actor.membership.role} is not permitted for this operation.`,

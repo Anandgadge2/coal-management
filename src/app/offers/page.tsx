@@ -29,6 +29,7 @@ export default async function OffersPage() {
      ORDER BY l.created_at DESC`,
   );
 
+  const isAdmin = actor.membership.role === 'administrator';
   const myReqRes = await query<{
     id: string;
     listing_id: string;
@@ -46,9 +47,9 @@ export default async function OffersPage() {
      JOIN listings l ON l.id = r.listing_id
      JOIN sites s ON s.id = l.site_id
      LEFT JOIN allocations a ON a.request_id = r.id
-     WHERE r.buyer_id = $1
+     ${isAdmin ? '' : 'WHERE r.buyer_id = $1'}
      ORDER BY r.received_at DESC`,
-    [actor.membership.orgId],
+    isAdmin ? [] : [actor.membership.orgId],
   );
 
   return (

@@ -11,6 +11,7 @@ export default async function DriverPage() {
   const actor = await requireSessionActor(['driver']).catch(() => null);
   if (!actor) redirect('/login');
 
+  const isAdmin = actor.membership.role === 'administrator';
   const tripsRes = await query<{
     id: string;
     plate: string;
@@ -38,9 +39,9 @@ export default async function DriverPage() {
        SELECT short_ref, expires_at, revoked_at, revoke_reason, consumed_at
        FROM passes WHERE trip_id = t.id ORDER BY created_at DESC LIMIT 1
      ) p ON true
-     WHERE d.user_id = $1
+     ${isAdmin ? '' : 'WHERE d.user_id = $1'}
      ORDER BY t.created_at DESC`,
-    [actor.userId],
+    isAdmin ? [] : [actor.userId],
   );
 
   const activeTrip = tripsRes.rows[0] ?? null;
@@ -68,8 +69,8 @@ export default async function DriverPage() {
     created_at: string;
   }>(
     `SELECT id, ticket_code, category, status, owner_queue, created_at
-     FROM cases WHERE reporter_id = $1 ORDER BY created_at DESC`,
-    [actor.userId],
+     FROM cases ${isAdmin ? '' : 'WHERE reporter_id = $1'} ORDER BY created_at DESC`,
+    isAdmin ? [] : [actor.userId],
   );
 
   return (
