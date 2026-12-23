@@ -13,6 +13,24 @@ interface SpotlightTourProps {
 
 const ACTIVE_TOUR_STORAGE_KEY = 'coalflow-tour-active';
 
+// Deduplicate tour fetch across React Strict Mode double-mount & rapid route transitions
+let tourFetchPromise: Promise<{ activeTour?: TourDef; progress?: { state?: string } } | null> | null = null;
+let tourFetchCachedAt = 0;
+
+function fetchTourOnce() {
+  if (tourFetchPromise && Date.now() - tourFetchCachedAt < 30_000) {
+    return tourFetchPromise;
+  }
+  tourFetchCachedAt = Date.now();
+  tourFetchPromise = fetch('/api/v1/me/tours?surface=web')
+    .then((r) => (r.ok ? r.json() : null))
+    .catch(() => {
+      tourFetchPromise = null;
+      return null;
+    });
+  return tourFetchPromise;
+}
+
 export function SpotlightTour({ locale, externalTrigger = 0 }: SpotlightTourProps) {
   const router = useRouter();
   const pathname = usePathname();
@@ -58,8 +76,7 @@ export function SpotlightTour({ locale, externalTrigger = 0 }: SpotlightTourProp
   // Load tour state for active membership & resume active cross-route tours seamlessly
   useEffect(() => {
     let active = true;
-    fetch('/api/v1/me/tours?surface=web')
-      .then((r) => (r.ok ? r.json() : null))
+    fetchTourOnce()
       .then((data) => {
         if (!active || !data?.activeTour) return;
         const loaded = data.activeTour as TourDef;
