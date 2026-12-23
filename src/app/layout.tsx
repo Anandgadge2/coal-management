@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Geist, Manrope } from 'next/font/google';
 import './globals.css';
 import './experience.css';
+import { QueryProvider } from '@/components/QueryProvider';
 
 const display = Manrope({ subsets: ['latin'], variable: '--display' });
 const geistSans = Geist({
@@ -27,7 +28,7 @@ export default function RootLayout({
       className={`${geistSans.variable} ${display.variable}`}
     >
       <body className="min-h-screen bg-[var(--canvas)] text-[var(--ink)]">
-        {children}
+        <QueryProvider>{children}</QueryProvider>
       </body>
     </html>
   );

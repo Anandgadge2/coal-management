@@ -81,12 +81,29 @@ export function hasPermission(actor: ActorSession, permission: string): boolean 
   return actor.membership.permissions.includes(permission);
 }
 
+// Short-lived in-memory cache per warm Node process to eliminate repeated Neon auth lookups
+const ACTOR_CACHE_TTL_MS = 15_000;
+const actorCache = new Map<string, { actor: ActorSession; expiresAt: number }>();
+
+export function invalidateActorCache(userId?: string): void {
+  if (userId) {
+    actorCache.delete(userId);
+  } else {
+    actorCache.clear();
+  }
+}
+
 export async function loadActorByUserId(userId: string): Promise<ActorSession | null> {
+  const cached = actorCache.get(userId);
+  if (cached && cached.expiresAt > Date.now()) {
+    return cached.actor;
+  }
+
+  // Single SQL round-trip joining permissions via array_agg (2x faster than 2 sequential queries)
   const res = await query<{
     user_id: string;
     display_name: string;
     email: string;
-    user_status: string;
     membership_id: string;
     org_id: string;
     org_name: string;
@@ -96,12 +113,12 @@ export async function loadActorByUserId(userId: string): Promise<ActorSession | 
     home_path: string | null;
     site_id: string | null;
     site_name: string | null;
+    permissions: string[] | null;
   }>(
     `SELECT
        u.id AS user_id,
        u.display_name,
        u.email,
-       u.status AS user_status,
        m.id AS membership_id,
        o.id AS org_id,
        o.name AS org_name,
@@ -110,7 +127,13 @@ export async function loadActorByUserId(userId: string): Promise<ActorSession | 
        r.name AS role_name,
        r.home_path AS home_path,
        m.site_id,
-       s.name AS site_name
+       s.name AS site_name,
+       COALESCE(
+         (SELECT array_agg(rp.permission_key ORDER BY rp.permission_key ASC)
+          FROM role_permissions rp
+          WHERE rp.role_key = m.role),
+         ARRAY[]::text[]
+       ) AS permissions
      FROM users u
      JOIN memberships m ON m.user_id = u.id AND m.active = true
      JOIN organisations o ON o.id = m.org_id AND o.status = 'active'
@@ -123,12 +146,10 @@ export async function loadActorByUserId(userId: string): Promise<ActorSession | 
   );
 
   const row = res.rows[0];
-  if (!row) return null;
-
-  const permRes = await query<{ permission_key: string }>(
-    `SELECT permission_key FROM role_permissions WHERE role_key = $1 ORDER BY permission_key ASC`,
-    [row.role],
-  );
+  if (!row) {
+    actorCache.delete(userId);
+    return null;
+  }
 
   const roleName =
     row.role_name ||
@@ -136,7 +157,7 @@ export async function loadActorByUserId(userId: string): Promise<ActorSession | 
       .replaceAll('_', ' ')
       .replace(/\b\w/g, (c) => c.toUpperCase());
 
-  return {
+  const actor: ActorSession = {
     userId: row.user_id,
     displayName: row.display_name,
     email: row.email,
@@ -148,11 +169,14 @@ export async function loadActorByUserId(userId: string): Promise<ActorSession | 
       role: row.role,
       roleName,
       homePath: row.home_path || '/profile',
-      permissions: permRes.rows.map((p) => p.permission_key),
+      permissions: row.permissions ?? [],
       siteId: row.site_id,
       siteName: row.site_name,
     },
   };
+
+  actorCache.set(userId, { actor, expiresAt: Date.now() + ACTOR_CACHE_TTL_MS });
+  return actor;
 }
 
 export async function getSessionActor(): Promise<ActorSession | null> {

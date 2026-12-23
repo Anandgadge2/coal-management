@@ -35,7 +35,9 @@ export async function GET(
         [role === 'administrator' ? null : actor.membership.siteId],
       );
       const totalKg = res.rows.reduce((sum, r) => sum + Number(r.unallocated_kg), 0);
-      return jsonOk({ metric, unit: 'kg', total: String(totalKg), items: res.rows, asOf: new Date().toISOString() });
+      const out = jsonOk({ metric, unit: 'kg', total: String(totalKg), items: res.rows, asOf: new Date().toISOString() });
+      out.headers.set('Cache-Control', 'private, max-age=15, stale-while-revalidate=60');
+      return out;
     }
 
     if (metric === 'waiting_approval') {

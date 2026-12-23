@@ -290,6 +290,9 @@ export function AppShell({
               key={href}
               aria-label={text}
               href={href}
+              prefetch={true}
+              onMouseEnter={() => router.prefetch(href)}
+              onFocus={() => router.prefetch(href)}
               onClick={() => drawer.current?.close()}
               aria-current={
                 pathname === href || (href !== '/' && pathname.startsWith(href + '/'))

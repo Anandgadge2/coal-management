@@ -73,7 +73,12 @@ export function LoginClient({
   accounts: DemoAccount[];
 }) {
   const router = useRouter();
-  const [email, setEmail] = useState('supplier@coalflow.demo');
+  const [selectedAccountId, setSelectedAccountId] = useState<string>(
+    () => accounts.find((a) => a.email === 'supplier@coalflow.demo')?.id ?? accounts[0]?.id ?? '',
+  );
+  const [email, setEmail] = useState(
+    () => accounts.find((a) => a.email === 'supplier@coalflow.demo')?.email ?? accounts[0]?.email ?? 'supplier@coalflow.demo',
+  );
   const [password, setPassword] = useState(demoPassword);
   const [showPassword, setShowPassword] = useState(false);
   const [loadingId, setLoadingId] = useState<string | null>(null);
@@ -81,6 +86,16 @@ export function LoginClient({
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [term, setTerm] = useState('');
   const [category, setCategory] = useState<(typeof CATEGORIES)[number]>('All');
+
+  function handleRoleSelect(accountId: string) {
+    setSelectedAccountId(accountId);
+    const match = accounts.find((a) => a.id === accountId);
+    if (match) {
+      setEmail(match.email);
+      setPassword(demoPassword);
+      setError(null);
+    }
+  }
 
   async function signIn(
     payload: { userId?: string; email?: string; password?: string },
@@ -205,7 +220,7 @@ export function LoginClient({
           </div>
 
           <h2>{currentUserId ? 'Switch account' : 'Sign in to CoalFlow'}</h2>
-          <p>Use your registered work email or pick a one-click demo account below.</p>
+          <p>Select a role to auto-fill credentials, or enter your work email below.</p>
 
           <form
             className="flex flex-col gap-3 mt-5"
@@ -215,6 +230,23 @@ export function LoginClient({
               void signIn({ email: email.trim(), password });
             }}
           >
+            <label className="field" htmlFor="role-select">
+              <Shield size={18} />
+              <select
+                id="role-select"
+                aria-label="Select role to auto-fill credentials"
+                value={selectedAccountId}
+                onChange={(e) => handleRoleSelect(e.target.value)}
+                className="w-full min-h-[44px] bg-transparent text-[var(--ink)] font-medium outline-none cursor-pointer"
+              >
+                {accounts.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.label} — {a.name} ({a.orgName})
+                  </option>
+                ))}
+              </select>
+            </label>
+
             <label className="field">
               <Mail size={18} />
               <input
@@ -367,6 +399,7 @@ export function LoginClient({
                       type="button"
                       title="Copy email to login form"
                       onClick={() => {
+                        setSelectedAccountId(a.id);
                         setEmail(a.email);
                         setPassword(demoPassword);
                         copyText(a.email, a.id);

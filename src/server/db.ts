@@ -76,22 +76,31 @@ export async function ensureDbReady(): Promise<void> {
     connections.initPromise = (async () => {
       const client = await getPool().connect();
       try {
-        const check = await client.query(
-          `SELECT to_regclass('public.organisations') AS exists, to_regclass('public.roles') AS roles_exists, to_regclass('public.onboarding_progress') AS v3_exists`,
+        // Single round-trip readiness check instead of 3 sequential queries
+        const check = await client.query<{
+          orgs_exists: string | null;
+          roles_exists: string | null;
+          v3_exists: string | null;
+        }>(
+          `SELECT
+             to_regclass('public.organisations') AS orgs_exists,
+             to_regclass('public.roles') AS roles_exists,
+             to_regclass('public.onboarding_progress') AS v3_exists`,
         );
-        const wrapped = wrapPoolClient(client);
-        if (!check.rows[0]?.exists || !check.rows[0]?.roles_exists || !check.rows[0]?.v3_exists) {
+        const row = check.rows[0];
+        if (!row?.orgs_exists || !row?.roles_exists || !row?.v3_exists) {
+          const wrapped = wrapPoolClient(client);
           await runMigrations(wrapped);
-        }
-        const countRes = await client.query(`SELECT COUNT(*)::int AS cnt FROM organisations`);
-        if ((countRes.rows[0]?.cnt ?? 0) === 0 && process.env.NODE_ENV !== 'test') {
-          const { seedDatabase } = await import('../../db/seed-data');
-          await seedDatabase(wrapped);
-        } else {
-          const permRes = await client.query(`SELECT COUNT(*)::int AS cnt FROM permissions`);
-          if ((permRes.rows[0]?.cnt ?? 0) === 0) {
-            const { seedRbac } = await import('../../db/seed-data');
-            await seedRbac(wrapped);
+          const countRes = await client.query(`SELECT COUNT(*)::int AS cnt FROM organisations`);
+          if ((countRes.rows[0]?.cnt ?? 0) === 0 && process.env.NODE_ENV !== 'test') {
+            const { seedDatabase } = await import('../../db/seed-data');
+            await seedDatabase(wrapped);
+          } else {
+            const permRes = await client.query(`SELECT COUNT(*)::int AS cnt FROM permissions`);
+            if ((permRes.rows[0]?.cnt ?? 0) === 0) {
+              const { seedRbac } = await import('../../db/seed-data');
+              await seedRbac(wrapped);
+            }
           }
         }
       } finally {
