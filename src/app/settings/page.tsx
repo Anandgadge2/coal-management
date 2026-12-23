@@ -18,43 +18,76 @@ export default async function SettingsPage() {
 
   const canManageRoles = hasPermission(actor, 'roles.manage');
 
-  const memRes = await query<{
-    id: string;
-    display_name: string;
-    email: string;
-    org_name: string;
-    role: string;
-    role_name: string | null;
-    active: boolean;
-  }>(
-    `SELECT m.id, u.display_name, u.email, o.name AS org_name, m.role, r.name AS role_name, m.active
-     FROM memberships m
-     JOIN users u ON u.id = m.user_id
-     JOIN organisations o ON o.id = m.org_id
-     LEFT JOIN roles r ON r.key = m.role
-     ORDER BY o.name ASC, m.role ASC`,
-  );
+  const [memRes, rolesRes, orgSetRes, siteRes] = await Promise.all([
+    query<{
+      id: string;
+      display_name: string;
+      email: string;
+      org_name: string;
+      role: string;
+      role_name: string | null;
+      active: boolean;
+    }>(
+      `SELECT m.id, u.display_name, u.email, o.name AS org_name, m.role, r.name AS role_name, m.active
+       FROM memberships m
+       JOIN users u ON u.id = m.user_id
+       JOIN organisations o ON o.id = m.org_id
+       LEFT JOIN roles r ON r.key = m.role
+       ORDER BY o.name ASC, m.role ASC, u.display_name ASC`,
+    ),
+    query<{ key: string; name: string; is_system: boolean }>(
+      `SELECT key, name, is_system FROM roles ORDER BY is_system DESC, name ASC`,
+    ),
+    query<{
+      gps_enabled: boolean;
+      finance_enabled: boolean;
+      max_vehicles: number | null;
+      max_drivers: number | null;
+      max_trips_daily: number | null;
+      quota_timezone: string;
+      revision: number;
+    }>(
+      `SELECT gps_enabled, finance_enabled, max_vehicles, max_drivers, max_trips_daily, quota_timezone, revision
+       FROM org_settings WHERE org_id = $1`,
+      [actor.membership.orgId],
+    ),
+    query<{ id: string; name: string }>(
+      `SELECT id, name FROM sites ORDER BY name ASC LIMIT 1`,
+    ),
+  ]);
 
-  const rolesRes = await query<{ key: string; name: string; is_system: boolean }>(
-    `SELECT key, name, is_system FROM roles ORDER BY is_system DESC, name ASC`,
-  );
+  const orgRow = orgSetRes.rows[0];
 
   return (
     <AppShell
       actor={actor}
-      title="Settings & stakeholder decisions"
-      subtitle="Manage memberships, assign dynamic roles, and review active policy assumptions."
+      title="Settings & governance"
+      subtitle="Manage scoped memberships, optional feature flags, volume limits, and policy previews."
       action={
         canManageRoles ? (
-          <Link href="/roles" className="primary">
-            <KeyRound size={16} />
-            Manage roles & permissions
+          <Link
+            href="/roles"
+            className="inline-flex h-10 items-center gap-2 rounded-xl bg-[var(--accent)] px-4 text-xs font-semibold text-white shadow-xs transition hover:bg-[var(--accent-hover)]"
+          >
+            <KeyRound size={15} />
+            Manage roles & RBAC
           </Link>
         ) : undefined
       }
     >
       <SettingsClient
         isAdmin={actor.membership.role === 'administrator' || canManageRoles}
+        defaultSiteId={siteRes.rows[0]?.id ?? 'default'}
+        defaultSiteName={siteRes.rows[0]?.name ?? 'Talcher Lingaraj Siding'}
+        initialOrgSettings={{
+          gpsEnabled: orgRow?.gps_enabled ?? false,
+          financeEnabled: orgRow?.finance_enabled ?? false,
+          maxVehicles: orgRow?.max_vehicles ?? null,
+          maxDrivers: orgRow?.max_drivers ?? null,
+          maxTripsDaily: orgRow?.max_trips_daily ?? null,
+          quotaTimezone: orgRow?.quota_timezone ?? 'Asia/Kolkata',
+          revision: orgRow?.revision ?? 1,
+        }}
         roles={rolesRes.rows.map((r) => ({
           key: r.key,
           name: r.name,
