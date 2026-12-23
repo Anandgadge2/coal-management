@@ -29,6 +29,7 @@ import {
   LogOut,
   MessageSquareWarning,
   Layers,
+  Loader2,
 } from 'lucide-react';
 import type { ActorSession } from '@/server/auth';
 import type { Role } from '@/domain/types';
@@ -175,6 +176,7 @@ export function AppShell({
   const [locale, setLocale] = useState<Locale>(DEFAULT_LOCALE);
   const [tourTrigger, setTourTrigger] = useState(0);
   const [now, setNow] = useState('');
+  const [signingOut, setSigningOut] = useState(false);
   const [busy, startRefresh] = React.useTransition();
   const navRef = useRef<HTMLElement>(null);
 
@@ -254,12 +256,18 @@ export function AppShell({
   });
 
   async function handleLogout() {
-    await fetch('/api/v1/auth/logout', { method: 'POST' });
+    if (signingOut) return;
+    setSigningOut(true);
     try {
-      sessionStorage.removeItem('coalflow-tour-active');
-    } catch {}
-    router.push('/login');
-    router.refresh();
+      await fetch('/api/v1/auth/logout', { method: 'POST' });
+      try {
+        sessionStorage.removeItem('coalflow-tour-active');
+      } catch {}
+      router.push('/login');
+      router.refresh();
+    } catch {
+      setSigningOut(false);
+    }
   }
 
   const expanded = pinned || hovered;
@@ -385,21 +393,23 @@ export function AppShell({
           {showLabels ? (
             <button
               type="button"
+              disabled={signingOut}
               onClick={handleLogout}
-              className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 text-xs font-semibold text-rose-800 transition hover:bg-rose-100"
+              className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 text-xs font-semibold text-rose-800 transition hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-65"
             >
-              <LogOut size={15} />
-              <span>{t('action.signOut', locale)}</span>
+              {signingOut ? <Loader2 size={15} className="animate-spin" /> : <LogOut size={15} />}
+              <span>{signingOut ? 'Signing out…' : t('action.signOut', locale)}</span>
             </button>
           ) : (
             <button
               type="button"
+              disabled={signingOut}
               onClick={handleLogout}
-              title={t('action.signOut', locale)}
+              title={signingOut ? 'Signing out…' : t('action.signOut', locale)}
               aria-label={t('action.signOut', locale)}
-              className="mx-auto flex h-9 w-9 items-center justify-center rounded-xl border border-rose-200 bg-rose-50 text-rose-700 transition hover:bg-rose-100"
+              className="mx-auto flex h-9 w-9 items-center justify-center rounded-xl border border-rose-200 bg-rose-50 text-rose-700 transition hover:bg-rose-100 disabled:opacity-65"
             >
-              <LogOut size={15} />
+              {signingOut ? <Loader2 size={15} className="animate-spin" /> : <LogOut size={15} />}
             </button>
           )}
         </div>

@@ -15,6 +15,7 @@ import {
   Clock3,
   Layers,
   Shield,
+  Loader2,
 } from 'lucide-react';
 import { Brand } from '@/components/Brand';
 
@@ -283,10 +284,11 @@ export function LoginClient({
             <button
               type="submit"
               disabled={loading}
-              className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[var(--accent)] px-4 text-sm font-semibold text-white shadow-xs transition hover:bg-[var(--accent-hover)] disabled:opacity-60"
+              className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[var(--accent)] px-4 text-sm font-semibold text-white shadow-xs transition hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:opacity-70"
             >
+              {loading && <Loader2 size={16} className="animate-spin" />}
               {loading ? 'Signing in…' : 'Sign in'}
-              <ArrowRight size={16} />
+              {!loading && <ArrowRight size={16} />}
             </button>
           </form>
 
