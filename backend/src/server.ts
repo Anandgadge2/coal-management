@@ -8,7 +8,8 @@ import { listingsRouter } from './routes/listings.js';
 
 const app = express();
 app.disable('x-powered-by');
-app.use(helmet());
+const helmetMiddleware = (typeof helmet === 'function' ? helmet : (helmet as unknown as { default: typeof helmet }).default) as unknown as () => express.RequestHandler;
+app.use(helmetMiddleware());
 
 const corsOptions: CorsOptions = {
   origin(origin, callback) {
