@@ -107,73 +107,72 @@ export function LoginClient({
 
   return (
     <main className="min-h-screen grid grid-cols-1 lg:grid-cols-12 bg-slate-50 overflow-hidden">
-      {/* Left storytelling & trust panel with visible mine artwork and subtle animations */}
-      <section className="relative overflow-hidden lg:col-span-6 xl:col-span-7 flex flex-col justify-between bg-[#0a202a] text-white px-6 py-8 sm:px-10 sm:py-10 lg:px-14 lg:py-12 min-h-[300px] lg:min-h-screen">
-        {/* Visible mine illustration background */}
+      {/* Left storytelling & trust panel with full-bleed high-contrast artwork */}
+      <section className="relative overflow-hidden lg:col-span-6 xl:col-span-7 flex flex-col justify-between bg-[#0a1d26] text-white px-6 py-8 sm:px-10 sm:py-10 lg:px-14 lg:py-12 min-h-[300px] lg:min-h-screen">
+        {/* Full-bleed edge-to-edge mine haul background photo (zero hard seam/box edges) */}
         <img
-          src="/mine.svg"
+          src="/haul.webp"
           alt=""
           aria-hidden="true"
-          className="pointer-events-none select-none absolute right-0 bottom-0 w-[92%] max-w-[780px] h-auto opacity-85 lg:opacity-90 object-contain object-right-bottom animate-float-slow"
+          className="pointer-events-none select-none absolute inset-0 h-full w-full object-cover object-center scale-[1.03] opacity-55 transition-transform duration-1000"
         />
-        {/* Crisp vignette gradient so text always keeps high contrast while keeping the artwork clear */}
+        {/* Smooth multi-stop gradient scrim for razor-sharp text legibility */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#0a202a] via-[#0a202a]/70 to-[#0a202a]/20 lg:bg-gradient-to-r lg:from-[#0a202a] lg:via-[#0a202a]/78 lg:to-transparent"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#07151c] via-[#0a1d26]/65 to-[#07151c]/85"
         />
-        {/* Soft ambient brand glow */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-24 -left-24 h-72 w-72 rounded-full bg-[var(--accent)]/25 blur-3xl animate-float-slow"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#07151c]/90 via-[#0a1d26]/45 to-transparent"
+        />
+        {/* Subtle ambient brand glow */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-28 -left-28 h-80 w-80 rounded-full bg-[var(--accent)]/30 blur-3xl animate-float-slow"
         />
 
         <div className="relative z-10">
           <Link href="/" aria-label="CoalFlow home" className="inline-flex animate-fade-up">
             <Brand />
           </Link>
-          <div className="mt-8 sm:mt-14 lg:mt-20 max-w-xl animate-fade-up-delay-1">
-            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#ffbd4a]">
-              Coal operations platform
-            </p>
-            <h1 className="mt-3 text-3xl sm:text-5xl xl:text-[54px] font-bold tracking-tight leading-[1.06]">
-              From allocation
-              <br />
-              to <span className="text-[#ffbd4a]">dispatch.</span>
-            </h1>
-            <p className="mt-4 text-sm sm:text-base leading-relaxed text-[#d9e8ee] max-w-md">
-              Fair FCFS coal allocation, rolling quota ledger, digital gate passes,
-              weighbridge settlement, and dynamic role-based access in one workspace.
-            </p>
-          </div>
         </div>
 
-        <div className="relative z-10 hidden lg:grid grid-cols-1 gap-2.5 pt-10 max-w-md animate-fade-up-delay-2">
-          <div className="flex items-center gap-3 rounded-xl border border-white/15 bg-[#0a202a]/65 px-4 py-3 backdrop-blur-md transition duration-200 hover:-translate-y-0.5 hover:border-[#ffbd4a]/40 hover:bg-[#0a202a]/80">
-            <Shield className="text-[#ffbd4a] shrink-0" size={18} />
-            <div className="text-xs">
-              <strong className="block text-white font-semibold">Dynamic RBAC & permissions</strong>
-              <span className="text-[#c5d7de]">
-                Create custom roles and toggle module permissions live.
-              </span>
-            </div>
+        <div className="relative z-10 my-10 lg:my-auto max-w-xl animate-fade-up-delay-1">
+          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#ffbd4a]">
+            Coal operations platform
+          </p>
+          <h1 className="mt-3 text-3xl sm:text-5xl xl:text-[56px] font-bold tracking-tight leading-[1.06]">
+            From allocation
+            <br />
+            to <span className="text-[#ffbd4a]">dispatch.</span>
+          </h1>
+          <p className="mt-4 text-sm sm:text-base leading-relaxed text-[#e2eef3] max-w-md">
+            Fair FCFS coal allocation, rolling quota ledger, digital gate passes,
+            weighbridge settlement, and dynamic role-based access in one workspace.
+          </p>
+        </div>
+
+        <div className="relative z-10 hidden lg:grid grid-cols-3 gap-3 pt-6 animate-fade-up-delay-2">
+          <div className="rounded-xl border border-white/15 bg-black/35 p-3.5 backdrop-blur-md transition duration-200 hover:-translate-y-0.5 hover:border-[#ffbd4a]/45">
+            <Shield className="text-[#ffbd4a] mb-2" size={17} />
+            <strong className="block text-xs font-semibold text-white">Dynamic RBAC</strong>
+            <span className="mt-0.5 block text-[11px] leading-snug text-[#cadbe2]">
+              Role-scoped access &amp; live permissions.
+            </span>
           </div>
-          <div className="flex items-center gap-3 rounded-xl border border-white/15 bg-[#0a202a]/65 px-4 py-3 backdrop-blur-md transition duration-200 hover:-translate-y-0.5 hover:border-[#ffbd4a]/40 hover:bg-[#0a202a]/80">
-            <Layers className="text-[#ffbd4a] shrink-0" size={18} />
-            <div className="text-xs">
-              <strong className="block text-white font-semibold">Immutable quota ledger</strong>
-              <span className="text-[#c5d7de]">
-                Every release, gate hold, lift and expiry reconciled in kg.
-              </span>
-            </div>
+          <div className="rounded-xl border border-white/15 bg-black/35 p-3.5 backdrop-blur-md transition duration-200 hover:-translate-y-0.5 hover:border-[#ffbd4a]/45">
+            <Layers className="text-[#ffbd4a] mb-2" size={17} />
+            <strong className="block text-xs font-semibold text-white">Immutable ledger</strong>
+            <span className="mt-0.5 block text-[11px] leading-snug text-[#cadbe2]">
+              Holds, lifts &amp; expiries reconciled in kg.
+            </span>
           </div>
-          <div className="flex items-center gap-3 rounded-xl border border-white/15 bg-[#0a202a]/65 px-4 py-3 backdrop-blur-md transition duration-200 hover:-translate-y-0.5 hover:border-[#ffbd4a]/40 hover:bg-[#0a202a]/80">
-            <Clock3 className="text-[#ffbd4a] shrink-0" size={18} />
-            <div className="text-xs">
-              <strong className="block text-white font-semibold">Talcher Lingaraj Siding · IST</strong>
-              <span className="text-[#c5d7de]">
-                All lifting windows and weigh slips recorded in Asia/Kolkata time.
-              </span>
-            </div>
+          <div className="rounded-xl border border-white/15 bg-black/35 p-3.5 backdrop-blur-md transition duration-200 hover:-translate-y-0.5 hover:border-[#ffbd4a]/45">
+            <Clock3 className="text-[#ffbd4a] mb-2" size={17} />
+            <strong className="block text-xs font-semibold text-white">IST Precision</strong>
+            <span className="mt-0.5 block text-[11px] leading-snug text-[#cadbe2]">
+              Talcher siding synced in Asia/Kolkata.
+            </span>
           </div>
         </div>
       </section>
