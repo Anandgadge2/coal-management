@@ -1,5 +1,5 @@
 import express from 'express';
-import cors from 'cors';
+import cors, { type CorsOptions } from 'cors';
 import helmet from 'helmet';
 import { env } from './config/env.js';
 import { healthRouter } from './routes/health.js';
@@ -9,12 +9,42 @@ import { listingsRouter } from './routes/listings.js';
 const app = express();
 app.disable('x-powered-by');
 app.use(helmet());
-app.use(
-  cors({
-    origin: env.frontendOrigin,
-    credentials: true,
-  }),
-);
+
+const corsOptions: CorsOptions = {
+  origin(origin, callback) {
+    // Allow non-browser clients (curl, server-to-server health checks)
+    if (!origin) {
+      callback(null, true);
+      return;
+    }
+
+    const isAllowedExact = env.frontendOrigin.includes(origin);
+    const isLocalhost =
+      env.nodeEnv !== 'production' &&
+      /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin);
+    const isVercelPreview = /^https:\/\/[a-z0-9-]+\.vercel\.app$/i.test(origin);
+
+    if (isAllowedExact || isLocalhost || isVercelPreview) {
+      callback(null, true);
+      return;
+    }
+
+    callback(new Error(`CORS blocked origin: ${origin}`));
+  },
+  credentials: true,
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+  allowedHeaders: [
+    'Content-Type',
+    'Authorization',
+    'Idempotency-Key',
+    'X-Requested-With',
+  ],
+  exposedHeaders: ['X-Correlation-Id'],
+  maxAge: 86400,
+};
+
+app.use(cors(corsOptions));
+app.options('/{*splat}', cors(corsOptions));
 app.use(express.json({ limit: '1mb' }));
 
 app.use('/health', healthRouter);
@@ -23,4 +53,5 @@ app.use('/api/v1/listings', listingsRouter);
 
 app.listen(env.port, () => {
   console.log(`CoalFlow Express API listening on http://localhost:${env.port}`);
+  console.log(`Allowed CORS origins: ${env.frontendOrigin.join(', ')}`);
 });
