@@ -22,6 +22,7 @@ import {
   ShieldAlert,
   Scale,
   FileBarChart2,
+  BarChart3,
   Settings,
   Menu,
   X,
@@ -125,6 +126,14 @@ const NAV_ITEMS: NavItem[] = [
     icon: MessageSquareWarning,
     permission: 'cases.view',
     roles: ['case_worker', 'driver'],
+  },
+  {
+    href: '/analytics',
+    label: 'Analytics',
+    labelKey: 'nav.analytics',
+    icon: BarChart3,
+    permission: 'reports.view',
+    roles: ['supplier_officer', 'buyer', 'supervisor', 'administrator'],
   },
   {
     href: '/reports',

@@ -19,6 +19,7 @@
     "nav.gate": { "en-IN": "Gate Check", "hi-IN": "गेट जांच", "or-IN": "ଗେଟ୍ ଯାଞ୍ଚ" },
     "nav.weights": { "en-IN": "Weighbridge", "hi-IN": "वेब्रिज", "or-IN": "ଓଜନ କଣ୍ଟା" },
     "nav.cases": { "en-IN": "Cases", "hi-IN": "मामले", "or-IN": "ମାମଲା" },
+    "nav.analytics": { "en-IN": "Analytics", "hi-IN": "विश्लेषण", "or-IN": "ବିଶ୍ଳେଷଣ" },
     "nav.reports": { "en-IN": "Reports", "hi-IN": "रिपोर्ट", "or-IN": "ରିପୋର୍ଟ" },
     "nav.roles": { "en-IN": "Roles & RBAC", "hi-IN": "भूमिकाएं और अधिकार", "or-IN": "ଭୂମିକା ଏବଂ ଅଧିକାର" },
     "nav.settings": { "en-IN": "Settings", "hi-IN": "सेटिंग्स", "or-IN": "ସେଟିଂସ୍" },
