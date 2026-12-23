@@ -1,57 +1,65 @@
-# CoalFlow · Multi-Supplier Coal Allocation, Dispatch & Gate Operations (v3)
+# CoalFlow · Coal Allocation, Dispatch & Gate Operations (v3)
 
-Full-stack portal for fair monthly coal supply allocation, rolling/fixed quota buckets, multi-carrier sublimit caps, fleet dispatch & dual-mode QR passes, gate verification, manual weighbridge settlement, exit verification, destination receipt confirmation, private driver incident routing, offline sync contracts, three-language UI (`en-IN`, `hi-IN`, `or-IN`), and role-specific spotlight onboarding.
+Separated two-folder architecture with a **Next.js 16 App Router** portal in `frontend/` and a standalone **Express 5 + Node.js + PostgreSQL** API in `backend/`.
 
-## Stack
+## Folder Structure
 
-- **Web & API**: Next.js 16 (App Router), React 19, strict TypeScript, Tailwind CSS 4
-- **Database**: PostgreSQL strictly (`pg` pool, `DATABASE_URL` required — no embedded/fallback database)
-- **Design Tokens**: `packages/design/tokens.json` → `src/app/tokens.css`
-- **Localization**: `packages/i18n/messages.json` → `src/i18n/index.ts` (`en-IN`, `hi-IN`, `or-IN`)
-- **API Contract**: `packages/contracts/openapi.json` (OpenAPI 3.1)
+```text
+coal-management/
+├── frontend/              # Next.js 16 App Router portal (React 19, Tailwind CSS 4, React Query, Framer Motion)
+│   ├── src/               # App routes, components, domain logic, i18n, server helpers
+│   ├── public/            # Static media (/haul.webp, /mine.svg, etc.)
+│   ├── db/                # SQL migrations (001–004) & synthetic seed scripts
+│   ├── packages/          # Shared design tokens, i18n catalog & OpenAPI 3.1 contract
+│   ├── tests/             # Unit, PostgreSQL integration & v3 acceptance tests
+│   └── .env.example
+├── backend/               # Standalone Express 5 + Node.js + TypeScript + PostgreSQL API
+│   ├── src/
+│   │   ├── config/env.ts  # Environment loader & sslmode=verify-full normalizer
+│   │   ├── db/pool.ts     # Keep-alive PostgreSQL connection pool
+│   │   ├── routes/        # health, auth, listings
+│   │   └── server.ts      # Express app with Helmet, CORS & JSON limits
+│   └── .env.example
+├── docs/                  # Architecture separation plan, DPDP/VAPT plan, ERD, decisions, test report
+├── STATUS.md              # Milestone tracker (M0–M5)
+└── README.md
+```
 
-## Quick Start (Local)
+## Quick Start
 
+### 1. Frontend (`frontend/`)
 ```bash
+cd frontend
 npm install
 npm run typecheck
 npm test
-npm run build
 npm run dev
 ```
+Open `http://localhost:3000/login`.
 
-Open `http://localhost:3000` and select any seeded pilot role on `/login`.
+> **Vercel Deployment Note:** Set **Project Settings → General → Root Directory** to `frontend`.
 
-## Database Migration & Seed
-
-Migrations run automatically on first startup. To run explicitly:
-
+### 2. Backend (`backend/`)
 ```bash
+cd backend
+npm install
+# Copy .env.example -> .env and set DATABASE_URL, SESSION_SECRET, FRONTEND_ORIGIN
+npm run dev
+```
+Health check: `GET http://localhost:4000/health`
+
+## Database Migration & Seed (PostgreSQL Only)
+```bash
+cd frontend
 npm run db:migrate
 npm run db:seed
 ```
+CoalFlow strictly uses PostgreSQL (`pg` pool with `sslmode=verify-full` and `keepAlive: true`). No embedded fallback database is configured.
 
-## Seeded Synthetic Demo Identities (`/login`)
-
-| Role | Email | Organisation |
-|---|---|---|
-| Supplier Officer | `supplier@coalflow.demo` | Mahanadi Coalfields Ltd (MCL) |
-| Buyer (Vedanta) | `vedanta@coalflow.demo` | Vedanta Aluminium Ltd |
-| Buyer (Hindalco) | `hindalco@coalflow.demo` | Hindalco Industries Ltd |
-| Dispatcher | `dispatch@coalflow.demo` | Kalinga Fleet Logistics |
-| Driver | `driver@coalflow.demo` | Kalinga Fleet Logistics |
-| Gate Officer | `gate@coalflow.demo` | Mahanadi Coalfields Ltd (MCL) |
-| Weigh Operator | `weigh@coalflow.demo` | Mahanadi Coalfields Ltd (MCL) |
-| Site Supervisor | `supervisor@coalflow.demo` | Mahanadi Coalfields Ltd (MCL) |
-| Case Worker | `cases@coalflow.demo` | District Liaison & Case Desk |
-| Administrator | `admin@coalflow.demo` | Mahanadi Coalfields Ltd (MCL) |
-
-## Key Documentation & Artifacts
-
-- `STATUS.md` — Milestone progress (M0–M5), verified items, and blocked toolchain items
-- `docs/decisions.md` — Architecture & schema refinement log
-- `docs/erd.md` — Mermaid Entity-Relationship Diagram
-- `packages/contracts/openapi.json` — OpenAPI 3.1 API specification
-- `packages/design/tokens.json` — Shared CoalFlow v3 design tokens
-- `packages/i18n/messages.json` — English, Hindi, and Odia translation catalog
-- `.env.example` — Environment variable template
+## Key Documentation
+- [`STATUS.md`](./STATUS.md) — Milestone progress (M0–M5)
+- [`docs/architecture-separation-plan.md`](./docs/architecture-separation-plan.md) — Frontend/backend separation plan & critic review
+- [`docs/dpdpa-vapt-plan.md`](./docs/dpdpa-vapt-plan.md) — DPDP Act 2023 & VAPT security controls
+- [`docs/decisions.md`](./docs/decisions.md) — Architecture & schema refinements
+- [`docs/erd.md`](./docs/erd.md) — Mermaid ERD
+- [`docs/test-report.md`](./docs/test-report.md) — Test execution report
