@@ -260,185 +260,133 @@ export function Landing({
         </header>
 
         <main className="flex-1">
-          {/* Full-Bleed Relatable Hero Carousel */}
-          <section className="relative overflow-hidden bg-[#0a1d26] text-white">
+          {/* Full-Bleed Vivid Hero Carousel (KPI cards removed, photos unobstructed) */}
+          <section className="relative overflow-hidden bg-[#0a1d26] text-white min-h-[540px] sm:min-h-[600px] lg:min-h-[640px] flex items-center">
             <AnimatePresence mode="wait">
               <motion.img
                 key={currentSlide.image}
                 src={currentSlide.image}
                 alt={currentSlide.alt}
-                initial={{ opacity: 0, scale: 1.07 }}
-                animate={{ opacity: 0.56, scale: 1.02 }}
+                initial={{ opacity: 0, scale: 1.05 }}
+                animate={{ opacity: 0.92, scale: 1.01 }}
                 exit={{ opacity: 0, scale: 1.0 }}
-                transition={{ duration: 0.9, ease: EASE }}
+                transition={{ duration: 0.8, ease: EASE }}
                 className="pointer-events-none select-none absolute inset-0 h-full w-full object-cover object-center"
               />
             </AnimatePresence>
+            {/* Clean left-only scrim so text is crisp while the right side shows the full vivid photo */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#07151c]/95 via-[#0a1d26]/78 to-[#07151c]/45"
+              className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#07151c]/92 via-[#07151c]/55 to-transparent"
             />
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#07151c]/90 via-transparent to-[#07151c]/45"
-            />
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute -top-24 -left-24 h-80 w-80 rounded-full bg-emerald-600/25 blur-3xl"
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#07151c]/70 to-transparent"
             />
 
-            <div className="relative z-10 w-full px-4 py-16 sm:px-6 sm:py-22 lg:px-10 lg:py-26">
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-                <div className="lg:col-span-7 max-w-2xl">
-                  <AnimatePresence mode="wait">
-                    <motion.div
-                      key={slideIdx}
-                      initial={{ opacity: 0, y: 12 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -8 }}
-                      transition={{ duration: 0.35, ease: EASE }}
-                    >
-                      <span className="inline-flex items-center gap-2 rounded-full border border-emerald-400/35 bg-emerald-950/60 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-emerald-300">
-                        <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
-                        {currentSlide.badge}
-                      </span>
-
-                      <h1 className="mt-5 text-3xl sm:text-5xl xl:text-6xl font-bold tracking-tight leading-[1.06]">
-                        {currentSlide.titleLine1}
-                        <br />
-                        <span className="text-emerald-400">{currentSlide.titleAccent}</span>
-                      </h1>
-
-                      <p className="mt-5 text-sm sm:text-base leading-relaxed text-slate-200 max-w-xl">
-                        {currentSlide.body}
-                      </p>
-                    </motion.div>
-                  </AnimatePresence>
-
-                  <div className="mt-8 flex flex-wrap items-center gap-3">
-                    <Link
-                      href={destination}
-                      className="inline-flex h-11 items-center gap-2 rounded-xl bg-emerald-600 px-6 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-500"
-                    >
-                      {actorName ? 'Go to workspace' : 'Launch pilot portal'}
-                      <ArrowRight size={16} />
-                    </Link>
-                    <Link
-                      href="/guide"
-                      className="inline-flex h-11 items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-5 text-sm font-semibold text-white backdrop-blur-sm transition hover:bg-white/20"
-                    >
-                      Read field guide
-                    </Link>
-                  </div>
-
-                  {/* Carousel Controls */}
-                  <div className="mt-8 flex flex-wrap items-center gap-2">
-                    {HERO_SLIDES.map((s, idx) => (
-                      <button
-                        key={s.label}
-                        type="button"
-                        onClick={() => setSlideIdx(idx)}
-                        className={`h-8 rounded-full px-3.5 text-xs font-semibold transition border ${
-                          idx === slideIdx
-                            ? 'border-emerald-400 bg-emerald-500/25 text-emerald-200'
-                            : 'border-white/15 bg-black/25 text-slate-300 hover:border-white/35 hover:text-white'
-                        }`}
-                      >
-                        {s.label}
-                      </button>
-                    ))}
-                    <div className="ml-auto sm:ml-2 inline-flex items-center gap-1">
-                      <button
-                        type="button"
-                        aria-label="Previous slide"
-                        onClick={() =>
-                          setSlideIdx((i) => (i - 1 + HERO_SLIDES.length) % HERO_SLIDES.length)
-                        }
-                        className="inline-grid h-8 w-8 place-items-center rounded-full border border-white/20 bg-black/25 text-white hover:bg-white/15"
-                      >
-                        <ChevronLeft size={15} />
-                      </button>
-                      <button
-                        type="button"
-                        aria-label={playing ? 'Pause slideshow' : 'Play slideshow'}
-                        onClick={() => setPlaying((p) => !p)}
-                        className="inline-grid h-8 w-8 place-items-center rounded-full border border-white/20 bg-black/25 text-white hover:bg-white/15"
-                      >
-                        {playing ? <Pause size={13} /> : <Play size={13} />}
-                      </button>
-                      <button
-                        type="button"
-                        aria-label="Next slide"
-                        onClick={() => setSlideIdx((i) => (i + 1) % HERO_SLIDES.length)}
-                        className="inline-grid h-8 w-8 place-items-center rounded-full border border-white/20 bg-black/25 text-white hover:bg-white/15"
-                      >
-                        <ChevronRight size={15} />
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-slate-300">
-                    <span className="inline-flex items-center gap-1.5">
-                      <Globe size={14} className="text-emerald-400" />
-                      English · हिन्दी · ଓଡ଼ିଆ
+            <div className="relative z-10 w-full px-4 py-14 sm:px-6 sm:py-20 lg:px-12">
+              <div className="max-w-2xl">
+                <AnimatePresence mode="wait">
+                  <motion.div
+                    key={slideIdx}
+                    initial={{ opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -8 }}
+                    transition={{ duration: 0.35, ease: EASE }}
+                  >
+                    <span className="inline-flex items-center gap-2 rounded-full border border-emerald-400/40 bg-emerald-950/70 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-emerald-300 backdrop-blur-xs">
+                      <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
+                      {currentSlide.badge}
                     </span>
-                    <span className="inline-flex items-center gap-1.5">
-                      <Clock3 size={14} className="text-emerald-400" />
-                      Asia/Kolkata (IST)
-                    </span>
-                    <span className="inline-flex items-center gap-1.5">
-                      <Lock size={14} className="text-emerald-400" />
-                      DPDP Act 2023 &amp; TLS
-                    </span>
+
+                    <h1 className="mt-5 text-3xl sm:text-5xl xl:text-6xl font-bold tracking-tight leading-[1.06] drop-shadow-sm">
+                      {currentSlide.titleLine1}
+                      <br />
+                      <span className="text-emerald-400">{currentSlide.titleAccent}</span>
+                    </h1>
+
+                    <p className="mt-5 text-sm sm:text-base leading-relaxed text-slate-100 max-w-xl drop-shadow-xs">
+                      {currentSlide.body}
+                    </p>
+                  </motion.div>
+                </AnimatePresence>
+
+                <div className="mt-8 flex flex-wrap items-center gap-3">
+                  <Link
+                    href={destination}
+                    className="inline-flex h-11 items-center gap-2 rounded-xl bg-emerald-600 px-6 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-500"
+                  >
+                    {actorName ? 'Go to workspace' : 'Launch pilot portal'}
+                    <ArrowRight size={16} />
+                  </Link>
+                  <Link
+                    href="/guide"
+                    className="inline-flex h-11 items-center gap-2 rounded-xl border border-white/30 bg-black/30 px-5 text-sm font-semibold text-white backdrop-blur-sm transition hover:bg-black/45"
+                  >
+                    Read field guide
+                  </Link>
+                </div>
+
+                {/* Carousel Controls */}
+                <div className="mt-8 flex flex-wrap items-center gap-2">
+                  {HERO_SLIDES.map((s, idx) => (
+                    <button
+                      key={s.label}
+                      type="button"
+                      onClick={() => setSlideIdx(idx)}
+                      className={`h-8 rounded-full px-3.5 text-xs font-semibold transition border backdrop-blur-xs ${
+                        idx === slideIdx
+                          ? 'border-emerald-400 bg-emerald-600/80 text-white'
+                          : 'border-white/25 bg-black/35 text-slate-100 hover:border-white/50 hover:text-white'
+                      }`}
+                    >
+                      {s.label}
+                    </button>
+                  ))}
+                  <div className="ml-auto sm:ml-2 inline-flex items-center gap-1">
+                    <button
+                      type="button"
+                      aria-label="Previous slide"
+                      onClick={() =>
+                        setSlideIdx((i) => (i - 1 + HERO_SLIDES.length) % HERO_SLIDES.length)
+                      }
+                      className="inline-grid h-8 w-8 place-items-center rounded-full border border-white/30 bg-black/35 text-white backdrop-blur-xs hover:bg-black/55"
+                    >
+                      <ChevronLeft size={15} />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={playing ? 'Pause slideshow' : 'Play slideshow'}
+                      onClick={() => setPlaying((p) => !p)}
+                      className="inline-grid h-8 w-8 place-items-center rounded-full border border-white/30 bg-black/35 text-white backdrop-blur-xs hover:bg-black/55"
+                    >
+                      {playing ? <Pause size={13} /> : <Play size={13} />}
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="Next slide"
+                      onClick={() => setSlideIdx((i) => (i + 1) % HERO_SLIDES.length)}
+                      className="inline-grid h-8 w-8 place-items-center rounded-full border border-white/30 bg-black/35 text-white backdrop-blur-xs hover:bg-black/55"
+                    >
+                      <ChevronRight size={15} />
+                    </button>
                   </div>
                 </div>
 
-                {/* Live Snapshot KPI Panel (Solid High-Contrast Cards) */}
-                <motion.div
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.55, delay: 0.12, ease: EASE }}
-                  className="lg:col-span-5 grid grid-cols-2 gap-3 sm:gap-4"
-                >
-                  <div className="rounded-2xl border border-emerald-400/25 bg-emerald-950/75 p-4 sm:p-5 backdrop-blur-md">
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-300">
-                      Published supply
-                    </p>
-                    <p className="mt-2 font-mono text-2xl sm:text-3xl font-bold text-white tabular-nums">
-                      {formatNum(stats.publishedTonnes)} t
-                    </p>
-                    <p className="mt-1 text-[11px] text-emerald-200/80">
-                      {stats.activeSites} active site{stats.activeSites === 1 ? '' : 's'}
-                    </p>
-                  </div>
-                  <div className="rounded-2xl border border-white/15 bg-slate-900/75 p-4 sm:p-5 backdrop-blur-md">
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-amber-300">
-                      Pending queue
-                    </p>
-                    <p className="mt-2 font-mono text-2xl sm:text-3xl font-bold text-white tabular-nums">
-                      {formatNum(stats.pendingRequests)}
-                    </p>
-                    <p className="mt-1 text-[11px] text-slate-300">Strict FCFS order</p>
-                  </div>
-                  <div className="rounded-2xl border border-white/15 bg-slate-900/75 p-4 sm:p-5 backdrop-blur-md">
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-sky-300">
-                      Active trips
-                    </p>
-                    <p className="mt-2 font-mono text-2xl sm:text-3xl font-bold text-white tabular-nums">
-                      {formatNum(stats.activeTrips)}
-                    </p>
-                    <p className="mt-1 text-[11px] text-slate-300">QR pass verified</p>
-                  </div>
-                  <div className="rounded-2xl border border-white/15 bg-slate-900/75 p-4 sm:p-5 backdrop-blur-md">
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-teal-300">
-                      RBAC roles
-                    </p>
-                    <p className="mt-2 font-mono text-2xl sm:text-3xl font-bold text-white tabular-nums">
-                      {formatNum(stats.activeRoles)}
-                    </p>
-                    <p className="mt-1 text-[11px] text-slate-300">Scoped permissions</p>
-                  </div>
-                </motion.div>
+                <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-slate-100/90">
+                  <span className="inline-flex items-center gap-1.5">
+                    <Globe size={14} className="text-emerald-400" />
+                    English · हिन्दी · ଓଡ଼ିଆ
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <Clock3 size={14} className="text-emerald-400" />
+                    Asia/Kolkata (IST)
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <Lock size={14} className="text-emerald-400" />
+                    DPDP Act 2023 &amp; TLS
+                  </span>
+                </div>
               </div>
             </div>
           </section>
