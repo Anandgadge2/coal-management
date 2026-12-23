@@ -422,7 +422,7 @@ export function AppShell({
       <aside
         onMouseEnter={() => !pinned && setHovered(true)}
         onMouseLeave={() => !pinned && setHovered(false)}
-        className={`relative hidden lg:flex sticky top-0 h-screen shrink-0 flex-col border-r border-slate-200 bg-white py-5 transition-[width,padding] duration-200 ease-out no-print ${
+        className={`relative z-40 hidden lg:flex sticky top-0 h-screen shrink-0 flex-col border-r border-slate-200 bg-white py-5 transition-[width,padding] duration-200 ease-out no-print ${
           expanded ? 'w-[268px] px-4' : 'w-[76px] px-2.5'
         }`}
       >
@@ -536,7 +536,7 @@ export function AppShell({
 
         {/* Responsive Main Container (max-w-7xl when expanded, fluid when collapsed) */}
         <main
-          className={`w-full flex-1 space-y-4 sm:space-y-5 py-4 sm:py-6 transition-all duration-200 ${
+          className={`w-full flex-1 space-y-4 sm:space-y-5 py-4 sm:py-6 transition-all duration-200 animate-page-enter ${
             expanded
               ? 'mx-auto max-w-7xl px-4 sm:px-6 lg:px-8'
               : 'px-4 sm:px-3.5 lg:px-6'

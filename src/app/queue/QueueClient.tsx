@@ -70,6 +70,9 @@ export function QueueClient({
 
   const remainingKg = listing.totalKg - approvedKg;
   const headPendingSeq = queue.find((r) => r.state === 'pending')?.seq ?? null;
+  const pendingCount = queue.filter((r) => r.state === 'pending').length;
+  const approvedCount = queue.filter((r) => r.state === 'approved').length;
+  const rejectedCount = queue.filter((r) => r.state === 'rejected').length;
 
   async function submitDecision() {
     if (!dialogTarget) return;
@@ -123,31 +126,95 @@ export function QueueClient({
   }
 
   return (
-    <div className="space-y-6">
-      <div className="rounded-[var(--radius)] border border-[var(--line)] bg-[var(--surface)] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div className="space-y-4 sm:space-y-5">
+      {/* 4-Card Clickable Queue KPI Strip */}
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+        <button
+          type="button"
+          onClick={() => filter('')}
+          className="rounded-2xl border border-slate-200 bg-white p-3.5 text-left shadow-xs transition hover:border-blue-300 hover:bg-blue-50/30 sm:p-5"
+        >
+          <p className="text-[11px] font-bold uppercase tracking-wider text-slate-600">
+            Total receipts
+          </p>
+          <p className="mt-1.5 font-mono text-xl font-bold text-slate-950 tabular-nums sm:text-2xl">
+            {queue.length}
+          </p>
+          <p className="mt-1 text-[11px] text-slate-600 sm:text-xs">
+            Strict FCFS order
+          </p>
+        </button>
+        <button
+          type="button"
+          onClick={() => filter(state === 'pending' ? '' : 'pending')}
+          className="rounded-2xl border border-amber-200 bg-amber-50/50 p-3.5 text-left shadow-xs transition hover:border-amber-400 hover:bg-amber-50 sm:p-5"
+        >
+          <p className="text-[11px] font-bold uppercase tracking-wider text-amber-900">
+            Pending review
+          </p>
+          <p className="mt-1.5 font-mono text-xl font-bold text-amber-950 tabular-nums sm:text-2xl">
+            {pendingCount}
+          </p>
+          <p className="mt-1 text-[11px] text-amber-800 sm:text-xs">
+            {headPendingSeq !== null ? `Next eligible: #${headPendingSeq}` : 'All decided'}
+          </p>
+        </button>
+        <button
+          type="button"
+          onClick={() => filter(state === 'approved' ? '' : 'approved')}
+          className="rounded-2xl border border-slate-200 bg-white p-3.5 text-left shadow-xs transition hover:border-emerald-300 hover:bg-emerald-50/30 sm:p-5"
+        >
+          <p className="text-[11px] font-bold uppercase tracking-wider text-slate-600">
+            Approved
+          </p>
+          <p className="mt-1.5 font-mono text-xl font-bold text-slate-950 tabular-nums sm:text-2xl">
+            {approvedCount}
+          </p>
+          <p className="mt-1 text-[11px] text-slate-600 sm:text-xs">
+            {formatTonnes(approvedKg)} granted
+          </p>
+        </button>
+        <button
+          type="button"
+          onClick={() => filter(state === 'rejected' ? '' : 'rejected')}
+          className="rounded-2xl border border-slate-200 bg-white p-3.5 text-left shadow-xs transition hover:border-rose-300 hover:bg-rose-50/30 sm:p-5"
+        >
+          <p className="text-[11px] font-bold uppercase tracking-wider text-slate-600">
+            Rejected
+          </p>
+          <p className="mt-1.5 font-mono text-xl font-bold text-slate-950 tabular-nums sm:text-2xl">
+            {rejectedCount}
+          </p>
+          <p className="mt-1 text-[11px] text-slate-600 sm:text-xs">
+            {formatTonnes(remainingKg)} remaining
+          </p>
+        </button>
+      </div>
+
+      <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
         <div>
-          <p className="text-xs text-[var(--muted)]">
+          <p className="text-xs text-slate-500">
             {listing.siteName} · {listing.startDay} to {listing.endDay} ·{' '}
             {listing.policyVersion.startsWith('rolling')
               ? 'Rolling 3-day window'
               : 'Fixed 3-day blocks'}
           </p>
-          <p className="mt-1 text-lg font-semibold tabular-nums text-[var(--ink)]">
+          <p className="mt-1 font-mono text-base sm:text-lg font-bold tabular-nums text-slate-950">
             {formatTonnes(remainingKg)} remaining of{' '}
             {formatTonnes(listing.totalKg)}
           </p>
         </div>
-        <div className="text-xs text-[var(--muted)]">
+        <div className="text-xs font-semibold text-[var(--accent-hover)] rounded-full bg-[var(--tint)] px-3 py-1.5 self-start sm:self-auto">
           {headPendingSeq !== null
             ? `Next eligible receipt: #${headPendingSeq}`
             : 'All requests decided'}
         </div>
       </div>
 
-      <div className="rounded-[var(--radius)] border border-[var(--line)] bg-[var(--surface)] overflow-hidden">
-        <div className="tools">
-          <h2>
-            Receipts <small>{visible.length}</small>
+      <div className="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-xs">
+        <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 border-b border-slate-100 p-3.5 sm:p-4">
+          <h2 className="text-sm font-bold text-slate-900 shrink-0 mr-auto">
+            Receipts <span className="ml-1 rounded-md bg-slate-100 px-2 py-0.5 text-xs font-mono text-slate-600">{visible.length}</span>
           </h2>
           {choices.length > 1 && (
             <select
@@ -156,6 +223,7 @@ export function QueueClient({
               onChange={(e) =>
                 router.push('/queue?listingId=' + e.target.value)
               }
+              className="h-9 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-medium text-slate-700"
             >
               {choices.map((l) => (
                 <option key={l.id} value={l.id}>
@@ -164,13 +232,14 @@ export function QueueClient({
               ))}
             </select>
           )}
-          <label className="field">
+          <label className="flex h-9 flex-1 min-w-[200px] sm:max-w-xs items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 focus-within:border-[var(--accent)] focus-within:bg-white">
             <input
               aria-label="Filter receipts"
               placeholder="Buyer or receipt number"
               type="search"
               value={term}
               onChange={(e) => search(e.target.value)}
+              className="w-full bg-transparent text-xs text-slate-900 outline-none"
             />
           </label>
           <select

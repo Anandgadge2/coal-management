@@ -471,44 +471,87 @@ export function SupplyClient({
           </p>
         </div>
       </div>
-      <div className="stats">
+      {/* 4-Card Clickable KPI Strip (per UI_DOCUMENTATION.md §8.1) */}
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <button
+          type="button"
           aria-pressed={status === 'published'}
           onClick={() => inspect('published')}
+          className="group rounded-2xl border border-slate-200 bg-white p-3.5 text-left shadow-xs transition hover:border-blue-300 hover:bg-blue-50/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] sm:p-5"
         >
-          <span className="tile">
-            <Boxes />
-          </span>
-          <div>
-            Total published<strong>{formatTonnes(totalPublishedKg)}</strong>
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-600">
+              Total published
+            </p>
+            <Boxes className="h-4 w-4 text-blue-600 shrink-0" />
           </div>
-          <ArrowUpRight />
+          <p className="mt-1.5 font-mono text-xl font-bold text-slate-950 tabular-nums sm:text-2xl">
+            {formatTonnes(totalPublishedKg)}
+          </p>
+          <p className="mt-1 text-[11px] text-slate-600 sm:text-xs">
+            {listings.length} listing{listings.length === 1 ? '' : 's'} total
+          </p>
         </button>
+
         <button
+          type="button"
           aria-pressed={status === 'approved'}
           onClick={() => inspect('approved')}
+          className="group rounded-2xl border border-slate-200 bg-white p-3.5 text-left shadow-xs transition hover:border-emerald-300 hover:bg-emerald-50/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] sm:p-5"
         >
-          <span className="tile">
-            <CircleCheck />
-          </span>
-          <div>
-            Approved supply<strong>{formatTonnes(totalApprovedKg)}</strong>
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-600">
+              Approved supply
+            </p>
+            <CircleCheck className="h-4 w-4 text-emerald-600 shrink-0" />
           </div>
-          <ArrowUpRight />
+          <p className="mt-1.5 font-mono text-xl font-bold text-slate-950 tabular-nums sm:text-2xl">
+            {formatTonnes(totalApprovedKg)}
+          </p>
+          <p className="mt-1 text-[11px] text-slate-600 sm:text-xs">
+            {totalPublishedKg > 0 ? ((totalApprovedKg / totalPublishedKg) * 100).toFixed(1) : '0.0'}% allocated
+          </p>
         </button>
+
         <button
+          type="button"
+          aria-pressed={status === 'available'}
+          onClick={() => inspect('available')}
+          className="group rounded-2xl border border-[#d7d1fa] bg-[var(--tint)]/65 p-3.5 text-left shadow-xs transition hover:border-[var(--accent)] hover:bg-[var(--tint)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] sm:p-5"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--accent-hover)]">
+              Available balance
+            </p>
+            <ArrowUpRight className="h-4 w-4 text-[var(--accent)] shrink-0" />
+          </div>
+          <p className="mt-1.5 font-mono text-xl font-bold text-slate-950 tabular-nums sm:text-2xl">
+            {formatTonnes(totalPublishedKg - totalApprovedKg)}
+          </p>
+          <p className="mt-1 text-[11px] text-[var(--accent-hover)] sm:text-xs">
+            {Number(pct.toFixed(1))}% open to request
+          </p>
+        </button>
+
+        <button
+          type="button"
           data-tour="supplier.kpi.queue"
           aria-pressed={status === 'pending'}
           onClick={() => inspect('pending')}
+          className="group rounded-2xl border border-slate-200 bg-white p-3.5 text-left shadow-xs transition hover:border-amber-300 hover:bg-amber-50/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] sm:p-5"
         >
-          <span className="tile">
-            <Clock3 />
-          </span>
-          <div>
-            Pending requests
-            <strong>{pending.reduce((n, l) => n + l.pendingCount, 0)}</strong>
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-600">
+              Pending requests
+            </p>
+            <Clock3 className="h-4 w-4 text-amber-600 shrink-0" />
           </div>
-          <ArrowUpRight />
+          <p className="mt-1.5 font-mono text-xl font-bold text-slate-950 tabular-nums sm:text-2xl">
+            {pending.reduce((n, l) => n + l.pendingCount, 0)}
+          </p>
+          <p className="mt-1 text-[11px] text-slate-600 sm:text-xs">
+            Waiting FCFS review
+          </p>
         </button>
       </div>
       <section
