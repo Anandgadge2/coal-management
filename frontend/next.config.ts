@@ -43,17 +43,21 @@ const nextConfig: NextConfig = {
     ];
   },
   async rewrites() {
-    if (!API_BASE) return [];
-    return [
-      {
-        source: "/api/v1/auth/:path*",
-        destination: `${API_BASE}/api/v1/auth/:path*`,
-      },
-      {
-        source: "/api/v1/pages/:path*",
-        destination: `${API_BASE}/api/v1/pages/:path*`,
-      },
-    ];
+    if (!API_BASE) return { beforeFiles: [], afterFiles: [], fallback: [] };
+    return {
+      beforeFiles: [
+        {
+          source: "/api/v1/auth/:path*",
+          destination: `${API_BASE}/api/v1/auth/:path*`,
+        },
+        {
+          source: "/api/v1/pages/:path*",
+          destination: `${API_BASE}/api/v1/pages/:path*`,
+        },
+      ],
+      afterFiles: [],
+      fallback: [],
+    };
   },
 };
 
