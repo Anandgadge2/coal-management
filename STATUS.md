@@ -9,7 +9,7 @@ Runtime verified: Node `v24.22.1`, npm `11.19.1` (Windows PowerShell)
 | Tool | Status | Impact |
 |---|---|---|
 | Node.js / npm | ✅ Installed (`v24.22.1` / `11.19.1`) | Next.js portal, API routes, domain & PGlite tests run locally |
-| PostgreSQL (`psql`) / Docker | ⚠️ Not installed locally | Using zero-config `@electric-sql/pglite` fallback for local dev/tests; `DATABASE_URL` + `pg` ready for production PostgreSQL |
+| PostgreSQL (Neon) | ✅ Connected & migrated (`DATABASE_URL` in `.env.local`) | Strictly PostgreSQL via `pg`; embedded PGlite fallback completely removed |
 | Redis / BullMQ | ⚠️ Not installed locally | Outbox table & idempotency tables exist in schema; async relay worker deferred until Redis/Docker available |
 | Flutter SDK / Xcode / Android SDK | ⚠️ Not installed locally | Flutter native app (`apps/mobile`) cannot be compiled or device-tested in this environment |
 | NestJS / Prisma monorepo | ⚠️ Preserved existing Next.js 16 modular app | Existing working repo (`src/app/api/v1/**`, `db/migrations/*.sql`, `tests/`) preserved and upgraded to v3 contracts |

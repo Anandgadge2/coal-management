@@ -1,7 +1,7 @@
 # CoalFlow v3 · Test Report
 
 Date: 2026-12-23  
-Environment: Windows PowerShell, Node `v24.22.1`, npm `11.19.1`, embedded PostgreSQL (`@electric-sql/pglite`)
+Environment: Windows PowerShell, Node `v24.22.1`, npm `11.19.1`, **live Neon PostgreSQL** (`pg` pool; PGlite removed)
 
 ## Commands Run & Results
 
@@ -9,7 +9,7 @@ Environment: Windows PowerShell, Node `v24.22.1`, npm `11.19.1`, embedded Postgr
 |---|---|---|
 | TypeScript | `npm run typecheck` (`tsc --noEmit`) | ✅ PASS (0 errors) |
 | Reference Quota Tests | `node --test quota.test.mjs` | ✅ PASS (6 / 6) |
-| Domain & PGlite Integration + v3 Acceptance Tests | `npx tsx --test tests/*.test.ts` | ✅ PASS (12 / 12) |
+| Domain & Live PostgreSQL Integration + v3 Acceptance Tests | `node --env-file-if-exists=.env.local --import tsx --test tests/*.test.ts` | ✅ PASS (12 / 12) |
 | Production Build | `npm run build` (Next.js 16.5.3 Turbopack) | ✅ PASS (all routes compiled) |
 
 ## Passing Test Summary (18 / 18)

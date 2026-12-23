@@ -1,27 +1,32 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-process.env.COALFLOW_TEST_DB = '1';
-process.env.COALFLOW_PGLITE_MEMORY = 'true';
-
-import { resetTestDb, ensureDbReady, withTransaction, query } from '../src/server/db';
+import { ensureDbReady, withTransaction, query, closePool } from '../src/server/db';
 import { seedDatabase, SEED_IDS } from '../db/seed-data';
 import { runIdempotentCommand } from '../src/server/idempotency';
 import { allocateHoldFromBuckets, settleWeightAgainstHolds, getSiteToday } from '../src/domain/quota';
 import type { BucketInput } from '../src/domain/types';
 
+test.after(async () => {
+  await closePool();
+});
+
 test('PostgreSQL end-to-end: idempotency, gate hold, weighbridge settlement & excess guard', async () => {
-  resetTestDb();
+  assert.ok(process.env.DATABASE_URL, 'DATABASE_URL must be set to run PostgreSQL integration tests');
+
   await ensureDbReady();
   await withTransaction(async (tx) => {
     await seedDatabase(tx);
   });
 
+  // Use a unique key per run so repeated test runs against PostgreSQL stay clean
+  const testKey = `key-pg-${Date.now()}`;
+
   // 1. Idempotency replay & conflict check
   const first = await runIdempotentCommand({
     actorId: SEED_IDS.userBuyerVedanta,
     route: 'POST /api/v1/test-cmd',
-    idempotencyKey: 'key-001',
+    idempotencyKey: testKey,
     body: { amount: 10000 },
     execute: async () => ({ status: 201, payload: { ok: true, seq: 99 } }),
   });
@@ -31,7 +36,7 @@ test('PostgreSQL end-to-end: idempotency, gate hold, weighbridge settlement & ex
   const replay = await runIdempotentCommand<{ ok: boolean; seq?: number }>({
     actorId: SEED_IDS.userBuyerVedanta,
     route: 'POST /api/v1/test-cmd',
-    idempotencyKey: 'key-001',
+    idempotencyKey: testKey,
     body: { amount: 10000 },
     execute: async () => {
       throw new Error('Should not re-execute');
@@ -45,12 +50,18 @@ test('PostgreSQL end-to-end: idempotency, gate hold, weighbridge settlement & ex
       runIdempotentCommand({
         actorId: SEED_IDS.userBuyerVedanta,
         route: 'POST /api/v1/test-cmd',
-        idempotencyKey: 'key-001',
+        idempotencyKey: testKey,
         body: { amount: 20000 },
         execute: async () => ({ status: 201, payload: { ok: true } }),
       }),
     (err: { status?: number; code?: string }) =>
       err.status === 409 && err.code === 'IDEMPOTENCY_CONFLICT',
+  );
+
+  // Clean up test idempotency row
+  await query(
+    `DELETE FROM commands WHERE actor_id = $1 AND route = 'POST /api/v1/test-cmd' AND idempotency_key = $2`,
+    [SEED_IDS.userBuyerVedanta, testKey],
   );
 
   // 2. Verify seeded allocation buckets exist and can hold 10,000 kg on today's date

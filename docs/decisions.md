@@ -5,10 +5,9 @@
 - **Decision:** Preserve existing user work and evolve the repository in-place to meet CoalFlow v3 contracts (design tokens, 3 locales, OpenAPI 3.1 contract, additive SQL migration `003_v3_foundation.sql`, spotlight tour, linked KPI API, carrier sublimits, exit/delivery confirmation, org feature flags, and offline sync endpoints). Do **not** scaffold fake/unrunnable NestJS or Flutter binaries when their toolchains are absent.
 - **Consequence:** Every route, migration, and test added in this session is genuinely runnable and verified with `npm run typecheck`, `npm test`, and `npm run build`.
 
-## 2. Zero-Config PGlite Fallback + Production PostgreSQL Parity
-- **Context:** `psql` and Docker are absent locally.
-- **Decision:** Keep `@electric-sql/pglite` (embedded PostgreSQL WASM) for local dev and automated tests, and `pg` (`DATABASE_URL`) for production PostgreSQL. `src/server/db.ts` checks for `onboarding_progress` (migration `003`) to apply additive migrations automatically.
-- **Caveat:** PGlite runs single-process in-memory/file storage; real multi-connection lock contention tests must still be re-run against a live PostgreSQL server before production pilot.
+## 2. Strict PostgreSQL Only (No Embedded Database Fallback)
+- **Context:** CoalFlow must operate strictly on PostgreSQL for real transactional locking, constraints, and environment parity.
+- **Decision:** Removed `@electric-sql/pglite` and the `.pglite/` directory completely. `src/server/db.ts` requires `DATABASE_URL` and connects exclusively through `pg` (`Pool`) to PostgreSQL (Neon). All CLI scripts (`db:migrate`, `db:seed`) and integration tests (`npm test`) load `.env.local` and run directly against PostgreSQL.
 
 ## 3. Additive Schema Refinements (`db/migrations/003_v3_foundation.sql`)
 Added tables:

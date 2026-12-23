@@ -5,7 +5,7 @@ Full-stack portal for fair monthly coal supply allocation, rolling/fixed quota b
 ## Stack
 
 - **Web & API**: Next.js 16 (App Router), React 19, strict TypeScript, Tailwind CSS 4
-- **Database**: PostgreSQL (`pg` when `DATABASE_URL` is set; zero-config `@electric-sql/pglite` fallback for local dev/tests)
+- **Database**: PostgreSQL strictly (`pg` pool, `DATABASE_URL` required — no embedded/fallback database)
 - **Design Tokens**: `packages/design/tokens.json` → `src/app/tokens.css`
 - **Localization**: `packages/i18n/messages.json` → `src/i18n/index.ts` (`en-IN`, `hi-IN`, `or-IN`)
 - **API Contract**: `packages/contracts/openapi.json` (OpenAPI 3.1)
