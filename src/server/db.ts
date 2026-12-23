@@ -105,9 +105,9 @@ export async function ensureDbReady(): Promise<void> {
         const client = await getPool().connect();
         try {
           const check = await client.query(
-            `SELECT to_regclass('public.organisations') AS exists, to_regclass('public.roles') AS roles_exists`,
+            `SELECT to_regclass('public.organisations') AS exists, to_regclass('public.roles') AS roles_exists, to_regclass('public.onboarding_progress') AS v3_exists`,
           );
-          if (!check.rows[0]?.exists || !check.rows[0]?.roles_exists) {
+          if (!check.rows[0]?.exists || !check.rows[0]?.roles_exists || !check.rows[0]?.v3_exists) {
             await runMigrations(wrapPoolClient(client));
           }
           const wrapped = wrapPoolClient(client);
@@ -125,10 +125,10 @@ export async function ensureDbReady(): Promise<void> {
       } else {
         const db = await getPglite();
         const wrapped = wrapPglite(db);
-        const check = await db.query<{ exists: string | null; roles_exists: string | null }>(
-          `SELECT to_regclass('public.organisations') AS exists, to_regclass('public.roles') AS roles_exists`,
+        const check = await db.query<{ exists: string | null; roles_exists: string | null; v3_exists: string | null }>(
+          `SELECT to_regclass('public.organisations') AS exists, to_regclass('public.roles') AS roles_exists, to_regclass('public.onboarding_progress') AS v3_exists`,
         );
-        if (!check.rows[0]?.exists || !check.rows[0]?.roles_exists) {
+        if (!check.rows[0]?.exists || !check.rows[0]?.roles_exists || !check.rows[0]?.v3_exists) {
           await runMigrations(wrapped);
         }
         const countRes = await db.query<{ cnt: number }>(

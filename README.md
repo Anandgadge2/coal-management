@@ -1,12 +1,14 @@
-# CoalFlow · Coal Allocation, Dispatch & Gate Operations
+# CoalFlow · Multi-Supplier Coal Allocation, Dispatch & Gate Operations (v3)
 
-Full-stack portal for fair monthly coal supply allocation, rolling/fixed quota buckets, fleet dispatch & QR trip passes, gate verification, weighbridge settlement, private driver incident routing, and operations reporting.
+Full-stack portal for fair monthly coal supply allocation, rolling/fixed quota buckets, multi-carrier sublimit caps, fleet dispatch & dual-mode QR passes, gate verification, manual weighbridge settlement, exit verification, destination receipt confirmation, private driver incident routing, offline sync contracts, three-language UI (`en-IN`, `hi-IN`, `or-IN`), and role-specific spotlight onboarding.
 
 ## Stack
 
-- **Framework**: Next.js (App Router), strict TypeScript
+- **Web & API**: Next.js 16 (App Router), React 19, strict TypeScript, Tailwind CSS 4
 - **Database**: PostgreSQL (`pg` when `DATABASE_URL` is set; zero-config `@electric-sql/pglite` fallback for local dev/tests)
-- **Styling**: Tailwind CSS + `tokens.css` (Modern SaaS design system, `Asia/Kolkata` site timezone, `en-IN` tabular numbers)
+- **Design Tokens**: `packages/design/tokens.json` → `src/app/tokens.css`
+- **Localization**: `packages/i18n/messages.json` → `src/i18n/index.ts` (`en-IN`, `hi-IN`, `or-IN`)
+- **API Contract**: `packages/contracts/openapi.json` (OpenAPI 3.1)
 
 ## Quick Start (Local)
 
@@ -14,22 +16,42 @@ Full-stack portal for fair monthly coal supply allocation, rolling/fixed quota b
 npm install
 npm run typecheck
 npm test
+npm run build
 npm run dev
 ```
 
 Open `http://localhost:3000` and select any seeded pilot role on `/login`.
 
-## Routes
+## Database Migration & Seed
 
-- `/login` — Role & organisation sign-in
-- `/supply` — Supplier monthly supply drafts & publishing
-- `/queue` — Strict FCFS request queue with shortfall & reason dialog
-- `/offers` — Buyer published offers & numbered request receipts
-- `/allocations/[id]` — Daily quota balance ("How much can I lift today?"), buckets & carrier nomination
-- `/fleet` — Dispatcher truck/driver assignment & QR trip pass issuance/revocation
-- `/driver` — Mobile-first driver trip pass QR & private incident reporting
-- `/gate` — Mobile-first gate pass verification & physical admission
-- `/weights` — Weighbridge slip posting & excess-load exception guard
-- `/incidents/new` & `/cases/[id]` — Private driver complaint submission & case worker queue timeline
-- `/reports` — Operations reports, ledger reconciliation & formula-safe CSV export
-- `/settings` — Scoped memberships & open stakeholder decisions
+Migrations run automatically on first startup. To run explicitly:
+
+```bash
+npm run db:migrate
+npm run db:seed
+```
+
+## Seeded Synthetic Demo Identities (`/login`)
+
+| Role | Email | Organisation |
+|---|---|---|
+| Supplier Officer | `supplier@coalflow.demo` | Mahanadi Coalfields Ltd (MCL) |
+| Buyer (Vedanta) | `vedanta@coalflow.demo` | Vedanta Aluminium Ltd |
+| Buyer (Hindalco) | `hindalco@coalflow.demo` | Hindalco Industries Ltd |
+| Dispatcher | `dispatch@coalflow.demo` | Kalinga Fleet Logistics |
+| Driver | `driver@coalflow.demo` | Kalinga Fleet Logistics |
+| Gate Officer | `gate@coalflow.demo` | Mahanadi Coalfields Ltd (MCL) |
+| Weigh Operator | `weigh@coalflow.demo` | Mahanadi Coalfields Ltd (MCL) |
+| Site Supervisor | `supervisor@coalflow.demo` | Mahanadi Coalfields Ltd (MCL) |
+| Case Worker | `cases@coalflow.demo` | District Liaison & Case Desk |
+| Administrator | `admin@coalflow.demo` | Mahanadi Coalfields Ltd (MCL) |
+
+## Key Documentation & Artifacts
+
+- `STATUS.md` — Milestone progress (M0–M5), verified items, and blocked toolchain items
+- `docs/decisions.md` — Architecture & schema refinement log
+- `docs/erd.md` — Mermaid Entity-Relationship Diagram
+- `packages/contracts/openapi.json` — OpenAPI 3.1 API specification
+- `packages/design/tokens.json` — Shared CoalFlow v3 design tokens
+- `packages/i18n/messages.json` — English, Hindi, and Odia translation catalog
+- `.env.example` — Environment variable template

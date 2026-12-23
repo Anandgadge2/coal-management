@@ -9,8 +9,8 @@
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
     "test": "node --test quota.test.mjs && npx tsx --test tests/*.test.ts",
-    "db:migrate": "npx tsx db/migrate.ts",
-    "db:seed": "npx tsx db/seed.ts"
+    "db:migrate": "node --env-file-if-exists=.env.local --import tsx db/migrate.ts",
+    "db:seed": "node --env-file-if-exists=.env.local --import tsx db/seed.ts"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.3.14",

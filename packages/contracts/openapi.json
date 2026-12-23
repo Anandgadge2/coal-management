@@ -1,0 +1,128 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "CoalFlow API",
+    "version": "3.0.0",
+    "description": "CoalFlow v3 multi-supplier coal allocation, quota ledger, dispatch, gate, delivery, grievance, sync and analytics API. All quantities ending in Kg are decimal integer strings. Timestamps are ISO 8601 UTC; service days are YYYY-MM-DD in site timezone (default Asia/Kolkata)."
+  },
+  "servers": [{ "url": "/api/v1" }],
+  "components": {
+    "securitySchemes": {
+      "sessionCookie": { "type": "apiKey", "in": "cookie", "name": "coalflow_session" }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "required": ["code", "retryable", "correlationId"],
+        "properties": {
+          "code": { "type": "string", "example": "QUOTA_EXCEEDED" },
+          "message": { "type": "string" },
+          "params": { "type": "object", "additionalProperties": { "type": "string" } },
+          "retryable": { "type": "boolean" },
+          "correlationId": { "type": "string" }
+        }
+      },
+      "KpiCard": {
+        "type": "object",
+        "required": ["metric", "value", "unit", "asOf", "snapshotId", "routeKey", "filters"],
+        "properties": {
+          "metric": { "type": "string" },
+          "value": { "type": "string" },
+          "unit": { "type": "string", "enum": ["kg", "count"] },
+          "context": { "type": "object", "additionalProperties": true },
+          "asOf": { "type": "string", "format": "date-time" },
+          "snapshotId": { "type": "string" },
+          "routeKey": { "type": "string" },
+          "filters": { "type": "object", "additionalProperties": { "type": "string" } }
+        }
+      },
+      "TourProgress": {
+        "type": "object",
+        "required": ["tourKey", "tourVersion", "surface", "state"],
+        "properties": {
+          "tourKey": { "type": "string" },
+          "tourVersion": { "type": "integer" },
+          "surface": { "type": "string", "enum": ["web", "mobile"] },
+          "stepKey": { "type": ["string", "null"] },
+          "state": { "type": "string", "enum": ["unseen", "active", "completed", "skipped"] }
+        }
+      }
+    }
+  },
+  "security": [{ "sessionCookie": [] }],
+  "paths": {
+    "/auth/me": { "get": { "summary": "Current session identity, active membership, permissions and flags", "responses": { "200": { "description": "Active actor session" }, "401": { "description": "Unauthenticated" } } } },
+    "/auth/login": { "post": { "summary": "Authenticate local pilot identity", "responses": { "200": { "description": "Session cookie issued" } } } },
+    "/auth/logout": { "post": { "summary": "Clear active session cookie", "responses": { "200": { "description": "Signed out" } } } },
+    "/dashboard": {
+      "get": {
+        "summary": "Scoped KPI cards linked to detail views",
+        "parameters": [
+          { "name": "siteId", "in": "query", "schema": { "type": "string" } },
+          { "name": "serviceDay", "in": "query", "schema": { "type": "string" } }
+        ],
+        "responses": { "200": { "description": "KPI cards and snapshot metadata" } }
+      }
+    },
+    "/insights/{metric}/rows": {
+      "get": {
+        "summary": "Matching detail records reconciling to KPI total",
+        "parameters": [{ "name": "metric", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Scoped detail rows" }, "404": { "description": "Unknown or unauthorised metric" } }
+      }
+    },
+    "/me/tours": { "get": { "summary": "List role-specific onboarding tour states", "responses": { "200": { "description": "Tour states" } } } },
+    "/me/tours/{key}": {
+      "put": {
+        "summary": "Persist onboarding tour state (never triggers business writes)",
+        "parameters": [{ "name": "key", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Updated tour state" } }
+      }
+    },
+    "/preferences": {
+      "get": { "summary": "Get user surface preferences (locale, reducedMotion, savedFilters)", "responses": { "200": { "description": "Preferences" } } },
+      "put": { "summary": "Update user surface preferences", "responses": { "200": { "description": "Updated preferences" } } }
+    },
+    "/sites/{id}/policies/preview": {
+      "post": {
+        "summary": "Preview rolling vs fixed quota schedule before activation",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Rolling and fixed schedule comparison" } }
+      }
+    },
+    "/listings": {
+      "get": { "summary": "List scoped supply listings", "responses": { "200": { "description": "Listings" } } },
+      "post": { "summary": "Create draft listing", "responses": { "201": { "description": "Draft created" } } }
+    },
+    "/listings/{id}/publish": { "post": { "summary": "Publish supply listing", "responses": { "200": { "description": "Published" } } } },
+    "/listings/{id}/requests": { "post": { "summary": "Submit FCFS buyer request under listing lock", "responses": { "201": { "description": "Numbered receipt" } } } },
+    "/listings/{id}/queue": { "get": { "summary": "Ordered FCFS request queue", "responses": { "200": { "description": "Queue rows" } } } },
+    "/requests/{id}/decision": { "post": { "summary": "Approve oldest pending request or reject with reason", "responses": { "200": { "description": "Decision committed" }, "409": { "description": "FCFS violation or insufficient stock" } } } },
+    "/allocations/{id}": { "get": { "summary": "Allocation balance and daily quota buckets", "responses": { "200": { "description": "Balance summary" } } } },
+    "/allocations/{id}/nominations": {
+      "post": { "summary": "Nominate carrier with optional capKg sublimit under allocation lock", "responses": { "201": { "description": "Nomination created" }, "409": { "description": "Carrier cap exceeded" } } },
+      "patch": { "summary": "Adjust carrier capKg (rejects below held + lifted)", "responses": { "200": { "description": "Nomination updated" }, "409": { "description": "Cap below committed usage" } } }
+    },
+    "/trips": { "post": { "summary": "Assign vehicle and driver to nomination", "responses": { "201": { "description": "Trip created" } } } },
+    "/trips/{id}/pass": { "post": { "summary": "Issue trip or vehicle QR pass", "responses": { "201": { "description": "Opaque pass issued" } } } },
+    "/trips/{id}/arrival": { "post": { "summary": "Driver records arrival with proof and receivedKg", "responses": { "200": { "description": "Pending receiver confirmation" } } } },
+    "/deliveries/{id}/decision": { "post": { "summary": "Authorised receiver accepts or disputes delivery", "responses": { "200": { "description": "Accepted or disputed" }, "403": { "description": "Driver cannot self-accept" } } } },
+    "/gate/verify": { "post": { "summary": "Verify pass online without consuming hold", "responses": { "200": { "description": "Verification result" } } } },
+    "/gate/admit": { "post": { "summary": "Lock buckets and admit vehicle atomically", "responses": { "200": { "description": "Visit and hold created" }, "409": { "description": "Quota exceeded or duplicate admission" } } } },
+    "/visits/{id}/weight": { "post": { "summary": "Record manual tare/gross/net weighbridge slip and settle holds", "responses": { "200": { "description": "Settled or excess_exception" } } } },
+    "/visits/{id}/exit": { "post": { "summary": "Confirm loaded exit (blocked if weight missing or exception)", "responses": { "200": { "description": "Exit logged" }, "409": { "description": "Weight required before exit" } } } },
+    "/cases": {
+      "get": { "summary": "Scoped grievance inbox", "responses": { "200": { "description": "Cases" } } },
+      "post": { "summary": "Submit private driver grievance", "responses": { "201": { "description": "Ticket created" } } }
+    },
+    "/cases/{id}": { "get": { "summary": "Private grievance detail and event timeline", "responses": { "200": { "description": "Case detail" } } } },
+    "/cases/{id}/events": { "post": { "summary": "Add status transition, acknowledgement, transfer or note", "responses": { "200": { "description": "Event logged" } } } },
+    "/settings/org": {
+      "get": { "summary": "Read organisation feature flags (gps/finance) and volume limits", "responses": { "200": { "description": "Org settings" } } },
+      "put": { "summary": "Update feature flags and limits with revision audit", "responses": { "200": { "description": "Settings updated" } } }
+    },
+    "/sync/push": { "post": { "summary": "Push idempotent offline mobile commands with conflict detection", "responses": { "200": { "description": "Per-command outcomes" } } } },
+    "/sync/pull": { "get": { "summary": "Pull scoped changes since opaque cursor", "responses": { "200": { "description": "Changed items and nextCursor" } } } },
+    "/reports/lifting": { "get": { "summary": "Reconciled lifting report (JSON or formula-safe CSV)", "responses": { "200": { "description": "Report payload" } } } }
+  }
+}

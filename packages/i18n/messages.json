@@ -1,0 +1,153 @@
+{
+  "locales": ["en-IN", "hi-IN", "or-IN"],
+  "messages": {
+    "app.name": { "en-IN": "CoalFlow", "hi-IN": "कोलफ़्लो", "or-IN": "କୋଲଫ୍ଲୋ" },
+    "app.tagline": {
+      "en-IN": "Multi-supplier coal allocation, dispatch & gate operations",
+      "hi-IN": "बहु-आपूर्तिकर्ता कोयला आवंटन, प्रेषण और गेट संचालन",
+      "or-IN": "ବହୁ-ଯୋଗାଣକାରୀ କୋଇଲା ଆବଣ୍ଟନ, ପ୍ରେରଣ ଏବଂ ଗେଟ୍ ପରିଚାଳନା"
+    },
+    "nav.home": { "en-IN": "Home", "hi-IN": "होम", "or-IN": "ମୂଳ ପୃଷ୍ଠା" },
+    "nav.schedule": { "en-IN": "Lifting calendar", "hi-IN": "उठाव कैलेंडर", "or-IN": "ଉଠାଣ କ୍ୟାଲେଣ୍ଡର" },
+    "nav.supply": { "en-IN": "Supply", "hi-IN": "आपूर्ति", "or-IN": "ଯୋଗାଣ" },
+    "nav.queue": { "en-IN": "Request queue", "hi-IN": "अनुरोध कतार", "or-IN": "ଅନୁରୋଧ ଧାଡ଼ି" },
+    "nav.offers": { "en-IN": "Offers", "hi-IN": "प्रस्ताव", "or-IN": "ପ୍ରସ୍ତାବ" },
+    "nav.allocations": { "en-IN": "Allocations", "hi-IN": "आवंटन", "or-IN": "ଆବଣ୍ଟନ" },
+    "nav.fleet": { "en-IN": "Fleet", "hi-IN": "वाहन बेड़ा", "or-IN": "ଯାନବାହନ" },
+    "nav.driver": { "en-IN": "My Trip Pass", "hi-IN": "मेरा ट्रिप पास", "or-IN": "ମୋ ଟ୍ରିପ୍ ପାସ୍" },
+    "nav.incidents": { "en-IN": "Report Incident", "hi-IN": "शिकायत दर्ज करें", "or-IN": "ଅଭିଯୋଗ ଦାଖଲ" },
+    "nav.gate": { "en-IN": "Gate Check", "hi-IN": "गेट जांच", "or-IN": "ଗେଟ୍ ଯାଞ୍ଚ" },
+    "nav.weights": { "en-IN": "Weighbridge", "hi-IN": "वेब्रिज", "or-IN": "ଓଜନ କଣ୍ଟା" },
+    "nav.cases": { "en-IN": "Cases", "hi-IN": "मामले", "or-IN": "ମାମଲା" },
+    "nav.reports": { "en-IN": "Reports", "hi-IN": "रिपोर्ट", "or-IN": "ରିପୋର୍ଟ" },
+    "nav.roles": { "en-IN": "Roles & RBAC", "hi-IN": "भूमिकाएं और अधिकार", "or-IN": "ଭୂମିକା ଏବଂ ଅଧିକାର" },
+    "nav.settings": { "en-IN": "Settings", "hi-IN": "सेटिंग्स", "or-IN": "ସେଟିଂସ୍" },
+    "nav.guide": { "en-IN": "Field guide", "hi-IN": "मार्गदर्शिका", "or-IN": "ମାର୍ଗଦର୍ଶିକା" },
+    "nav.profile": { "en-IN": "My profile", "hi-IN": "मेरी प्रोफ़ाइल", "or-IN": "ମୋ ପ୍ରୋଫାଇଲ୍" },
+    "action.switchRole": { "en-IN": "Switch role", "hi-IN": "भूमिका बदलें", "or-IN": "ଭୂମିକା ବଦଳାନ୍ତୁ" },
+    "action.signOut": { "en-IN": "Sign out", "hi-IN": "साइन आउट", "or-IN": "ସାଇନ୍ ଆଉଟ୍" },
+    "action.refresh": { "en-IN": "Refresh workspace", "hi-IN": "रीफ़्रेश करें", "or-IN": "ରିଫ୍ରେସ୍ କରନ୍ତୁ" },
+    "action.help": { "en-IN": "Help", "hi-IN": "सहायता", "or-IN": "ସହାୟତା" },
+    "action.guidedTour": { "en-IN": "Guided tour", "hi-IN": "मार्गदर्शित परिचय", "or-IN": "ମାର୍ଗଦର୍ଶିତ ପରିଚୟ" },
+    "action.replayTour": { "en-IN": "Replay tutorial", "hi-IN": "ट्यूटोरियल फिर चलाएं", "or-IN": "ଟ୍ୟୁଟୋରିଆଲ୍ ପୁଣି ଦେଖନ୍ତୁ" },
+    "action.openDetails": { "en-IN": "Open records", "hi-IN": "रिकॉर्ड खोलें", "or-IN": "ରେକର୍ଡ ଖୋଲନ୍ତୁ" },
+    "action.save": { "en-IN": "Save", "hi-IN": "सहेजें", "or-IN": "ସଂରକ୍ଷଣ କରନ୍ତୁ" },
+    "action.cancel": { "en-IN": "Cancel", "hi-IN": "रद्द करें", "or-IN": "ବାତିଲ୍ କରନ୍ତୁ" },
+    "language.label": { "en-IN": "Language", "hi-IN": "भाषा", "or-IN": "ଭାଷା" },
+    "tour.welcomeTitle": {
+      "en-IN": "Welcome to CoalFlow",
+      "hi-IN": "कोलफ़्लो में आपका स्वागत है",
+      "or-IN": "କୋଲଫ୍ଲୋକୁ ସ୍ୱାଗତ"
+    },
+    "tour.welcomeBody": {
+      "en-IN": "Take a quick role-specific walkthrough of your key actions. No real changes are made during the tour.",
+      "hi-IN": "अपने मुख्य कार्यों का संक्षिप्त परिचय देखें। इस दौरान कोई वास्तविक बदलाव नहीं होता।",
+      "or-IN": "ଆପଣଙ୍କ ମୁଖ୍ୟ କାମଗୁଡ଼ିକର ସଂକ୍ଷିପ୍ତ ପରିଚୟ ଦେଖନ୍ତୁ। ଏହି ସମୟରେ କୌଣସି ପ୍ରକୃତ ପରିବର୍ତ୍ତନ ହୁଏ ନାହିଁ।"
+    },
+    "tour.estimatedTime": {
+      "en-IN": "Takes about 1 minute",
+      "hi-IN": "लगभग 1 मिनट",
+      "or-IN": "ପ୍ରାୟ ୧ ମିନିଟ୍"
+    },
+    "tour.start": { "en-IN": "Start tour", "hi-IN": "परिचय शुरू करें", "or-IN": "ପରିଚୟ ଆରମ୍ଭ କରନ୍ତୁ" },
+    "tour.skip": { "en-IN": "Skip for now", "hi-IN": "अभी छोड़ें", "or-IN": "ଏବେ ଛାଡ଼ନ୍ତୁ" },
+    "tour.next": { "en-IN": "Next", "hi-IN": "आगे", "or-IN": "ପରବର୍ତ୍ତୀ" },
+    "tour.back": { "en-IN": "Back", "hi-IN": "पीछे", "or-IN": "ପଛକୁ" },
+    "tour.finish": { "en-IN": "Finish", "hi-IN": "समाप्त करें", "or-IN": "ଶେଷ କରନ୍ତୁ" },
+    "tour.stepOf": {
+      "en-IN": "Step {n} of {m}",
+      "hi-IN": "चरण {n} / {m}",
+      "or-IN": "ପଦକ୍ଷେପ {n} / {m}"
+    },
+    "tour.buyer.free.title": {
+      "en-IN": "What can I collect today?",
+      "hi-IN": "आज मैं कितना कोयला उठा सकता हूँ?",
+      "or-IN": "ଆଜି ମୁଁ କେତେ କୋଇଲା ଉଠାଇପାରିବି?"
+    },
+    "tour.buyer.free.body": {
+      "en-IN": "This balance excludes tonnes already held at the gate. Open it to see what expires tonight.",
+      "hi-IN": "इस शेष में गेट पर पहले से रोके गए टन शामिल नहीं हैं। आज रात समाप्त होने वाला कोटा देखने के लिए इसे खोलें।",
+      "or-IN": "ଏହି ବାକି ପରିମାଣରେ ଗେଟରେ ଅଟକିଥିବା ଟନ୍ ଅନ୍ତର୍ଭୁକ୍ତ ନୁହେଁ। ଆଜି ରାତିରେ ସମାପ୍ତ ହେଉଥିବା କୋଟା ଦେଖିବାକୁ ଏହାକୁ ଖୋଲନ୍ତୁ।"
+    },
+    "sync.pending": {
+      "en-IN": "Waiting to send",
+      "hi-IN": "भेजना बाकी है",
+      "or-IN": "ପଠାଇବାକୁ ବାକି ଅଛି"
+    },
+    "sync.offlineBanner": {
+      "en-IN": "Offline capture mode — not verified until connected",
+      "hi-IN": "ऑफ़लाइन मोड — कनेक्ट होने तक सत्यापित नहीं",
+      "or-IN": "ଅଫଲାଇନ୍ ମୋଡ୍ — ସଂଯୋଗ ହେବା ପର୍ଯ୍ୟନ୍ତ ଯାଞ୍ଚ ହୋଇନାହିଁ"
+    },
+    "kpi.unallocatedSupply": {
+      "en-IN": "Unallocated supply",
+      "hi-IN": "अनावंटित आपूर्ति",
+      "or-IN": "ଆବଣ୍ଟନ ହୋଇନଥିବା ଯୋଗାଣ"
+    },
+    "kpi.waitingApproval": {
+      "en-IN": "Waiting for approval",
+      "hi-IN": "स्वीकृति की प्रतीक्षा",
+      "or-IN": "ଅନୁମୋଦନ ଅପେକ୍ଷାରେ"
+    },
+    "kpi.availableToday": {
+      "en-IN": "Available today",
+      "hi-IN": "आज उपलब्ध",
+      "or-IN": "ଆଜି ଉପଲବ୍ଧ"
+    },
+    "kpi.atRiskTonight": {
+      "en-IN": "At risk tonight",
+      "hi-IN": "आज रात समाप्त होने वाला",
+      "or-IN": "ଆଜି ରାତିରେ ସମାପ୍ତ ହେବ"
+    },
+    "kpi.inGateHolds": {
+      "en-IN": "In gate holds",
+      "hi-IN": "गेट पर रोक (होल्ड)",
+      "or-IN": "ଗେଟରେ ଅଟକିଥିବା ପରିମାଣ"
+    },
+    "kpi.awaitingWeight": {
+      "en-IN": "Awaiting weight",
+      "hi-IN": "तौल बाकी",
+      "or-IN": "ଓଜନ ଅପେକ୍ଷାରେ"
+    },
+    "kpi.liftedToday": {
+      "en-IN": "Lifted today",
+      "hi-IN": "आज उठाया गया",
+      "or-IN": "ଆଜି ଉଠାଯାଇଥିବା ପରିମାଣ"
+    },
+    "kpi.overdueGrievances": {
+      "en-IN": "Overdue grievances",
+      "hi-IN": "विलंबित शिकायतें",
+      "or-IN": "ବିଳମ୍ବିତ ଅଭିଯୋଗ"
+    },
+    "kpi.noPriorActivity": {
+      "en-IN": "No prior activity",
+      "hi-IN": "पिछली गतिविधि नहीं",
+      "or-IN": "ପୂର୍ବ କାର୍ଯ୍ୟକଳାପ ନାହିଁ"
+    },
+    "error.QUOTA_EXCEEDED": {
+      "en-IN": "Requested {requestedKg} kg exceeds available {availableKg} kg.",
+      "hi-IN": "अनुरोधित {requestedKg} किग्रा उपलब्ध {availableKg} किग्रा से अधिक है।",
+      "or-IN": "ଅନୁରୋଧ କରାଯାଇଥିବା {requestedKg} କିଗ୍ରା ଉପଲବ୍ଧ {availableKg} କିଗ୍ରାଠାରୁ ଅଧିକ।"
+    },
+    "error.CARRIER_CAP_EXCEEDED": {
+      "en-IN": "Carrier caps exceed the parent allocation balance.",
+      "hi-IN": "ट्रांसपोर्टर की सीमाएं कुल आवंटन से अधिक हैं।",
+      "or-IN": "ପରିବହନକାରୀଙ୍କ ସୀମା ମୋଟ ଆବଣ୍ଟନଠାରୁ ଅଧିକ।"
+    },
+    "error.WEIGHT_REQUIRED_BEFORE_EXIT": {
+      "en-IN": "Posted weighbridge record is required before vehicle exit.",
+      "hi-IN": "वाहन निकासी से पहले वेब्रिज वज़न दर्ज करना अनिवार्य है।",
+      "or-IN": "ଗାଡ଼ି ବାହାରିବା ପୂର୍ବରୁ ଓଜନ ରେକର୍ଡ ଦାଖଲ କରିବା ବାଧ୍ୟତାମୂଳକ।"
+    },
+    "error.FEATURE_DISABLED": {
+      "en-IN": "This optional module is disabled in organisation settings.",
+      "hi-IN": "यह वैकल्पिक मॉड्यूल संगठन सेटिंग्स में बंद है।",
+      "or-IN": "ଏହି ବୈକଳ୍ପିକ ମଡ୍ୟୁଲ୍ ସଂସ୍ଥା ସେଟିଂସରେ ବନ୍ଦ ଅଛି।"
+    },
+    "error.SELF_ACCEPT_FORBIDDEN": {
+      "en-IN": "A driver cannot accept their own delivery.",
+      "hi-IN": "ड्राइवर अपनी डिलीवरी स्वयं स्वीकार नहीं कर सकता।",
+      "or-IN": "ଚାଳକ ନିଜେ ନିଜ ଡେଲିଭରି ଗ୍ରହଣ କରିପାରିବେ ନାହିଁ।"
+    }
+  }
+}

@@ -1,20 +1,23 @@
 :root {
-  --canvas: #f3f6f8;
+  /* CoalFlow v3 Design System Tokens */
+  --canvas: #f5f6fa;
   --surface: #ffffff;
-  --ink: #102934;
-  --muted: #586e79;
-  --accent: #006b69;
-  --accent-hover: #004f50;
-  --tint: #e3f4f0;
-  --line: #d9e2e6;
-  --line-soft: #e6edef;
-  --caution-fg: #864500;
+  --ink: #191b2d;
+  --muted: #565b72;
+  --accent: #5340c9;
+  --accent-hover: #412fa4;
+  --tint: #efedff;
+  --line: #e5e6ef;
+  --line-soft: #eceef5;
+  --caution-fg: #814406;
   --caution-bg: #fff1d8;
-  --blocked-fg: #962f30;
+  --blocked-fg: #942b34;
   --blocked-bg: #fce8e7;
-  --success-fg: #14532d;
-  --success-bg: #dcfce7;
+  --success-fg: #116049;
+  --success-bg: #def6ee;
+  --nav: #191b2d;
   --radius: 16px;
-  --radius-control: 8px;
-  --rail: 212px;
+  --radius-control: 10px;
+  --rail: 224px;
+  --focus-ring: #5340c9;
 }

@@ -2,6 +2,14 @@ import crypto from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { DomainError } from '@/domain/quota';
 
+export async function readJsonBody<T>(req: Request): Promise<T> {
+  try {
+    return (await req.json()) as T;
+  } catch {
+    throw new DomainError('INVALID_JSON', 'Request body must be valid JSON.', 422);
+  }
+}
+
 export function jsonOk<T>(data: T, status = 200): NextResponse {
   return NextResponse.json(data, { status });
 }

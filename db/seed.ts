@@ -7,6 +7,7 @@ async function main() {
     await seedDatabase(tx);
   });
   console.log('CoalFlow synthetic seed data applied.');
+  process.exit(0);
 }
 
 main().catch((err) => {

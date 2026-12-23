@@ -14,6 +14,8 @@ import {
   ChevronRight,
   Clock3,
   KeyRound,
+  Globe,
+  HelpCircle,
 } from 'lucide-react';
 import React, { useState } from 'react';
 import Link from 'next/link';
@@ -36,20 +38,24 @@ import {
 } from 'lucide-react';
 import type { ActorSession } from '@/server/auth';
 import type { Role } from '@/domain/types';
+import { LOCALES, DEFAULT_LOCALE, isSupportedLocale, t, type Locale } from '@/i18n';
+import { SpotlightTour } from './SpotlightTour';
 
 interface NavItem {
   href: string;
   label: string;
+  labelKey: string;
   icon: React.ComponentType<{ className?: string }>;
   permission?: string;
   roles?: Role[];
 }
 
 const NAV_ITEMS: NavItem[] = [
-  { href: '/', label: 'Home', icon: House },
+  { href: '/', label: 'Home', labelKey: 'nav.home', icon: House },
   {
     href: '/schedule',
     label: 'Lifting calendar',
+    labelKey: 'nav.schedule',
     icon: CalendarDays,
     permission: 'schedule.view',
     roles: ['supplier_officer', 'buyer', 'administrator', 'supervisor'],
@@ -57,6 +63,7 @@ const NAV_ITEMS: NavItem[] = [
   {
     href: '/supply',
     label: 'Supply',
+    labelKey: 'nav.supply',
     icon: Boxes,
     permission: 'supply.view',
     roles: ['supplier_officer', 'administrator'],
@@ -64,6 +71,7 @@ const NAV_ITEMS: NavItem[] = [
   {
     href: '/queue',
     label: 'Queue',
+    labelKey: 'nav.queue',
     icon: ListOrdered,
     permission: 'queue.view',
     roles: ['supplier_officer', 'supervisor', 'administrator'],
@@ -71,6 +79,7 @@ const NAV_ITEMS: NavItem[] = [
   {
     href: '/offers',
     label: 'Offers',
+    labelKey: 'nav.offers',
     icon: ShoppingBag,
     permission: 'offers.view',
     roles: ['buyer'],
@@ -78,6 +87,7 @@ const NAV_ITEMS: NavItem[] = [
   {
     href: '/fleet',
     label: 'Fleet',
+    labelKey: 'nav.fleet',
     icon: Truck,
     permission: 'fleet.manage',
     roles: ['dispatcher'],
@@ -85,6 +95,7 @@ const NAV_ITEMS: NavItem[] = [
   {
     href: '/driver',
     label: 'My Trip Pass',
+    labelKey: 'nav.driver',
     icon: QrCode,
     permission: 'driver.pass',
     roles: ['driver'],
@@ -92,6 +103,7 @@ const NAV_ITEMS: NavItem[] = [
   {
     href: '/incidents/new',
     label: 'Report Incident',
+    labelKey: 'nav.incidents',
     icon: ShieldAlert,
     permission: 'incidents.report',
     roles: ['driver'],
@@ -99,6 +111,7 @@ const NAV_ITEMS: NavItem[] = [
   {
     href: '/gate',
     label: 'Gate Check',
+    labelKey: 'nav.gate',
     icon: Layers,
     permission: 'gate.admit',
     roles: ['gate_officer', 'supervisor'],
@@ -106,6 +119,7 @@ const NAV_ITEMS: NavItem[] = [
   {
     href: '/weights',
     label: 'Weighbridge',
+    labelKey: 'nav.weights',
     icon: Scale,
     permission: 'weights.settle',
     roles: ['weigh_operator', 'supervisor'],
@@ -113,6 +127,7 @@ const NAV_ITEMS: NavItem[] = [
   {
     href: '/cases',
     label: 'Cases',
+    labelKey: 'nav.cases',
     icon: MessageSquareWarning,
     permission: 'cases.view',
     roles: ['case_worker', 'driver'],
@@ -120,6 +135,7 @@ const NAV_ITEMS: NavItem[] = [
   {
     href: '/reports',
     label: 'Reports',
+    labelKey: 'nav.reports',
     icon: FileBarChart2,
     permission: 'reports.view',
     roles: ['supplier_officer', 'buyer', 'supervisor', 'administrator'],
@@ -127,6 +143,7 @@ const NAV_ITEMS: NavItem[] = [
   {
     href: '/roles',
     label: 'Roles & RBAC',
+    labelKey: 'nav.roles',
     icon: KeyRound,
     permission: 'roles.manage',
     roles: ['administrator'],
@@ -134,12 +151,13 @@ const NAV_ITEMS: NavItem[] = [
   {
     href: '/settings',
     label: 'Settings',
+    labelKey: 'nav.settings',
     icon: Settings,
     permission: 'settings.view',
     roles: ['administrator', 'supervisor', 'supplier_officer'],
   },
-  { href: '/guide', label: 'Field guide', icon: BookOpen },
-  { href: '/profile', label: 'My profile', icon: CircleUserRound },
+  { href: '/guide', label: 'Field guide', labelKey: 'nav.guide', icon: BookOpen },
+  { href: '/profile', label: 'My profile', labelKey: 'nav.profile', icon: CircleUserRound },
 ];
 
 export function AppShell({
@@ -159,11 +177,26 @@ export function AppShell({
   const router = useRouter();
   const [suppressHover, setSuppressHover] = useState(false);
   const [pinned, pin] = useState(false);
+  const [locale, setLocale] = useState<Locale>(DEFAULT_LOCALE);
+  const [tourTrigger, setTourTrigger] = useState(0);
   React.useEffect(() => {
     try {
       pin(localStorage.getItem('coalflow-rail') === 'open');
+      const savedLocale = localStorage.getItem('coalflow-locale');
+      if (isSupportedLocale(savedLocale)) setLocale(savedLocale);
     } catch {}
   }, []);
+  function handleLocaleChange(next: Locale) {
+    setLocale(next);
+    try {
+      localStorage.setItem('coalflow-locale', next);
+    } catch {}
+    fetch('/api/v1/preferences', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ surface: 'web', locale: next }),
+    }).catch(() => {});
+  }
   const drawer = React.useRef<HTMLDialogElement>(null);
   const [now, setNow] = useState('');
   const [busy, refresh] = React.useTransition();
@@ -248,25 +281,28 @@ export function AppShell({
           </small>
         </div>
       </div>
-      <nav aria-label="Workspace navigation">
+      <nav aria-label="Workspace navigation" data-tour="sidebar.nav">
         <p className="eyebrow">Workspace</p>
-        {visibleNav.map(({ href, icon: Icon, label }) => (
-          <Link
-            key={href}
-            aria-label={label === 'Queue' ? 'Request queue' : label}
-            href={href}
-            onClick={() => drawer.current?.close()}
-            aria-current={
-              pathname === href || (href !== '/' && pathname.startsWith(href + '/'))
-                ? 'page'
-                : undefined
-            }
-          >
-            <Icon className="size-5" />
-            <span>{label === 'Queue' ? 'Request queue' : label}</span>
-            <ChevronRight size={15} />
-          </Link>
-        ))}
+        {visibleNav.map(({ href, icon: Icon, label, labelKey }) => {
+          const text = t(labelKey, locale) || label;
+          return (
+            <Link
+              key={href}
+              aria-label={text}
+              href={href}
+              onClick={() => drawer.current?.close()}
+              aria-current={
+                pathname === href || (href !== '/' && pathname.startsWith(href + '/'))
+                  ? 'page'
+                  : undefined
+              }
+            >
+              <Icon className="size-5" />
+              <span>{text}</span>
+              <ChevronRight size={15} />
+            </Link>
+          );
+        })}
       </nav>
       <footer>
         <div className="identity">
@@ -336,10 +372,41 @@ export function AppShell({
             <Clock3 size={15} />
             {now} IST
           </span>
+          <label
+            data-tour="topbar.locale"
+            className="inline-flex items-center gap-1.5 rounded-[10px] border border-[var(--line)] bg-[var(--surface)] px-2.5 py-1.5 text-[12px] font-medium text-[var(--ink)]"
+          >
+            <Globe size={14} className="text-[var(--muted)]" />
+            <span className="sr-only">{t('language.label', locale)}</span>
+            <select
+              aria-label={t('language.label', locale)}
+              value={locale}
+              onChange={(e) => {
+                const next = e.target.value;
+                if (isSupportedLocale(next)) handleLocaleChange(next);
+              }}
+              className="bg-transparent outline-none"
+            >
+              {LOCALES.map((loc) => (
+                <option key={loc.code} value={loc.code}>
+                  {loc.nativeLabel}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button
+            type="button"
+            className="refresh"
+            title={t('action.replayTour', locale)}
+            aria-label={t('action.guidedTour', locale)}
+            onClick={() => setTourTrigger((c) => c + 1)}
+          >
+            <HelpCircle size={17} />
+          </button>
           <button
             className="refresh"
-            title="Refresh workspace"
-            aria-label="Refresh workspace"
+            title={t('action.refresh', locale)}
+            aria-label={t('action.refresh', locale)}
             disabled={busy}
             onClick={() => refresh(() => router.refresh())}
           >
@@ -356,6 +423,7 @@ export function AppShell({
           </header>
           {children}
         </main>
+        <SpotlightTour locale={locale} externalTrigger={tourTrigger} />
       </div>
     </div>
   );
