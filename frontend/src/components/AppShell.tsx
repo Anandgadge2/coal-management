@@ -177,8 +177,14 @@ export function AppShell({
   const [tourTrigger, setTourTrigger] = useState(0);
   const [now, setNow] = useState('');
   const [signingOut, setSigningOut] = useState(false);
+  const [navigatingTo, setNavigatingTo] = useState<string | null>(null);
   const [busy, startRefresh] = React.useTransition();
   const navRef = useRef<HTMLElement>(null);
+
+  // Clear pending nav indicator once pathname updates
+  useEffect(() => {
+    setNavigatingTo(null);
+  }, [pathname]);
 
   useEffect(() => {
     try {
@@ -354,7 +360,10 @@ export function AppShell({
                 aria-label={text}
                 onMouseEnter={() => router.prefetch(href)}
                 onFocus={() => router.prefetch(href)}
-                onClick={() => isMobileDrawer && setDrawerOpen(false)}
+                onClick={() => {
+                  if (href !== pathname) setNavigatingTo(href);
+                  if (isMobileDrawer) setDrawerOpen(false);
+                }}
                 aria-current={active ? 'page' : undefined}
                 className={`flex h-10 items-center rounded-xl text-[13px] font-semibold transition-colors ${
                   showLabels ? 'gap-2.5 px-3' : 'justify-center px-0'
@@ -454,6 +463,15 @@ export function AppShell({
 
       {/* Main Content Area */}
       <div className="flex min-w-0 flex-1 flex-col">
+        {/* Instant slim top progress bar while navigating between routes */}
+        {navigatingTo && (
+          <div
+            aria-hidden="true"
+            className="fixed top-0 left-0 right-0 z-50 h-0.5 bg-[var(--accent)]/20 overflow-hidden"
+          >
+            <div className="h-full w-1/3 bg-[var(--accent)] animate-pulse" />
+          </div>
+        )}
         {/* Sticky Translucent Top Header */}
         <header className="sticky top-0 z-30 flex min-h-[60px] flex-wrap items-center gap-2 border-b border-slate-200 bg-white/95 px-4 py-3 backdrop-blur-md sm:px-6 lg:px-8 no-print">
           <button
