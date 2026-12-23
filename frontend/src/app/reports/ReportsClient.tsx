@@ -207,7 +207,7 @@ export function ReportsClient({
                 </button>
               );
             })}
-            <div className="rounded-2xl border border-[#d7d1fa] bg-[var(--tint)]/60 p-3.5 sm:p-4 text-left shadow-xs">
+            <div className="rounded-2xl border border-[#a7f3d0] bg-[var(--tint)]/60 p-3.5 sm:p-4 text-left shadow-xs">
               <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--accent-hover)]">
                 Fulfillment
               </p>

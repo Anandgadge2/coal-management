@@ -37,7 +37,7 @@ export default async function Profile() {
         {/* Hero Identity Card */}
         <section className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-5">
           <div className="flex items-center gap-4 min-w-0">
-            <span className="inline-grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-[var(--tint)] text-xl font-bold text-[var(--accent-hover)] ring-1 ring-[#d7d1fa]">
+            <span className="inline-grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-[var(--tint)] text-xl font-bold text-[var(--accent-hover)] ring-1 ring-[#a7f3d0]">
               {initials}
             </span>
             <div className="min-w-0">
@@ -45,7 +45,7 @@ export default async function Profile() {
                 <h2 className="truncate text-xl font-bold tracking-tight text-slate-950">
                   {actor.displayName}
                 </h2>
-                <span className="inline-flex items-center rounded-full border border-[#d7d1fa] bg-[var(--tint)] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[var(--accent-hover)]">
+                <span className="inline-flex items-center rounded-full border border-[#a7f3d0] bg-[var(--tint)] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[var(--accent-hover)]">
                   {m.roleName}
                 </span>
               </div>
@@ -103,7 +103,7 @@ export default async function Profile() {
             </p>
             <p className="mt-0.5 truncate text-[11px] text-slate-500">{m.orgName}</p>
           </div>
-          <div className="rounded-2xl border border-[#d7d1fa] bg-[var(--tint)]/60 p-4 shadow-xs">
+          <div className="rounded-2xl border border-[#a7f3d0] bg-[var(--tint)]/60 p-4 shadow-xs">
             <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--accent-hover)]">
               Timezone
             </p>
@@ -173,7 +173,7 @@ export default async function Profile() {
                 {m.permissions.map((perm) => (
                   <code
                     key={perm}
-                    className="rounded-full border border-[#d7d1fa] bg-[var(--tint)] px-3 py-1 text-[11px] font-mono font-semibold text-[var(--accent-hover)]"
+                    className="rounded-full border border-[#a7f3d0] bg-[var(--tint)] px-3 py-1 text-[11px] font-mono font-semibold text-[var(--accent-hover)]"
                   >
                     {perm}
                   </code>

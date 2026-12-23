@@ -1,23 +1,24 @@
 :root {
-  /* CoalFlow v3 Design System Tokens */
-  --canvas: #f5f6fa;
+  /* CoalFlow Executive Color System (Emerald + Slate per UI_DOCUMENTATION.md) */
+  --canvas: #f8fafc;
   --surface: #ffffff;
-  --ink: #191b2d;
-  --muted: #565b72;
-  --accent: #5340c9;
-  --accent-hover: #412fa4;
-  --tint: #efedff;
-  --line: #e5e6ef;
-  --line-soft: #eceef5;
-  --caution-fg: #814406;
-  --caution-bg: #fff1d8;
-  --blocked-fg: #942b34;
-  --blocked-bg: #fce8e7;
-  --success-fg: #116049;
-  --success-bg: #def6ee;
-  --nav: #191b2d;
+  --ink: #0f172a;
+  --muted: #475569;
+  --accent: #047857;
+  --accent-hover: #065f46;
+  --tint: #ecfdf5;
+  --tint-border: #a7f3d0;
+  --line: #e2e8f0;
+  --line-soft: #f1f5f9;
+  --caution-fg: #92400e;
+  --caution-bg: #fffbeb;
+  --blocked-fg: #b91c1c;
+  --blocked-bg: #fff1f2;
+  --success-fg: #047857;
+  --success-bg: #ecfdf5;
+  --nav: #0f172a;
   --radius: 16px;
-  --radius-control: 10px;
-  --rail: 224px;
-  --focus-ring: #5340c9;
+  --radius-control: 12px;
+  --rail: 268px;
+  --focus-ring: #059669;
 }

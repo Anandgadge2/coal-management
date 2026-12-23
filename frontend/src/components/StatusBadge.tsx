@@ -13,7 +13,7 @@ export type BadgeTone = 'neutral' | 'accent' | 'success' | 'caution' | 'blocked'
 
 const TONE_CLASSES: Record<BadgeTone, string> = {
   neutral: 'bg-[#F0F1F5] text-[#191B2D] border-[#DDE3DF]',
-  accent: 'bg-[#EFEDFF] text-[#5340C9] border-[#D7D0FF]',
+  accent: 'bg-[#ecfdf5] text-[#047857] border-[#D7D0FF]',
   success: 'bg-[#DCFCE7] text-[#14532D] border-[#BBF7D0]',
   caution: 'bg-[#FFF1D8] text-[#864500] border-[#FDE2B8]',
   blocked: 'bg-[#FCE8E7] text-[#962F30] border-[#F8CECC]',

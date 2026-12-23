@@ -517,7 +517,7 @@ export function SupplyClient({
           type="button"
           aria-pressed={status === 'available'}
           onClick={() => inspect('available')}
-          className="group rounded-2xl border border-[#d7d1fa] bg-[var(--tint)]/65 p-3.5 text-left shadow-xs transition hover:border-[var(--accent)] hover:bg-[var(--tint)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] sm:p-5"
+          className="group rounded-2xl border border-[#a7f3d0] bg-[var(--tint)]/65 p-3.5 text-left shadow-xs transition hover:border-[var(--accent)] hover:bg-[var(--tint)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] sm:p-5"
         >
           <div className="flex items-center justify-between gap-2">
             <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--accent-hover)]">

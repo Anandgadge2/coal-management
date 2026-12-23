@@ -313,7 +313,7 @@ export function SettingsClient({
           <p className="mt-1 text-[11px] sm:text-xs text-slate-600">Default off per v3</p>
         </div>
 
-        <div className="rounded-2xl border border-[#d7d1fa] bg-[var(--tint)]/60 p-3.5 sm:p-5 shadow-xs">
+        <div className="rounded-2xl border border-[#a7f3d0] bg-[var(--tint)]/60 p-3.5 sm:p-5 shadow-xs">
           <div className="flex items-center justify-between gap-2">
             <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--accent-hover)]">
               Optional Finance

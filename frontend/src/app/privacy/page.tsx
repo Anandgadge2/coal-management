@@ -51,7 +51,7 @@ export default async function PrivacyPage() {
             <p className="mt-1.5 font-mono text-base font-bold text-slate-950">HttpOnly</p>
             <p className="mt-0.5 text-[11px] text-slate-500">SameSite=Lax + Secure</p>
           </div>
-          <div className="rounded-2xl border border-[#d7d1fa] bg-[var(--tint)]/60 p-4 shadow-xs">
+          <div className="rounded-2xl border border-[#a7f3d0] bg-[var(--tint)]/60 p-4 shadow-xs">
             <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--accent-hover)]">
               Optional GPS
             </p>

@@ -369,7 +369,7 @@ export function AppShell({
                   showLabels ? 'gap-2.5 px-3' : 'justify-center px-0'
                 } ${
                   active
-                    ? 'bg-[var(--tint)] text-[var(--accent-hover)] ring-1 ring-[#d7d1fa]'
+                    ? 'bg-[var(--tint)] text-[var(--accent-hover)] ring-1 ring-[#a7f3d0]'
                     : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
                 }`}
               >
@@ -383,7 +383,7 @@ export function AppShell({
         {/* Pinned Footer Profile & Sign Out */}
         <div className="mt-3 shrink-0 border-t border-slate-200 pt-3.5 space-y-2.5">
           <div className={`flex items-center ${showLabels ? 'gap-2.5 px-1' : 'justify-center'}`}>
-            <span className="inline-grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[var(--tint)] text-[12px] font-bold text-[var(--accent-hover)] ring-1 ring-[#d7d1fa]">
+            <span className="inline-grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[var(--tint)] text-[12px] font-bold text-[var(--accent-hover)] ring-1 ring-[#a7f3d0]">
               {initials}
             </span>
             {showLabels && (
@@ -494,7 +494,7 @@ export function AppShell({
             {title}
           </strong>
 
-          <span className="hidden md:inline-flex items-center rounded-full border border-[#d7d1fa] bg-[var(--tint)] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[var(--accent-hover)]">
+          <span className="hidden md:inline-flex items-center rounded-full border border-[#a7f3d0] bg-[var(--tint)] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[var(--accent-hover)]">
             {actor.membership.roleName}
           </span>
 
