@@ -29,6 +29,21 @@ function requireDatabaseUrl(): string {
       'DATABASE_URL is required. CoalFlow strictly uses PostgreSQL and no embedded database fallback is configured.',
     );
   }
+  // Explicitly promote sslmode=require -> sslmode=verify-full to silence pg v9 SECURITY WARNING
+  // while keeping strict TLS certificate verification (unless uselibpqcompat is requested).
+  try {
+    const parsed = new URL(url);
+    const sslMode = parsed.searchParams.get('sslmode');
+    if (
+      (sslMode === 'require' || sslMode === 'prefer' || sslMode === 'verify-ca') &&
+      !parsed.searchParams.has('uselibpqcompat')
+    ) {
+      parsed.searchParams.set('sslmode', 'verify-full');
+      return parsed.toString();
+    }
+  } catch {
+    // Non-standard connection string format; pass through unchanged
+  }
   return url;
 }
 
