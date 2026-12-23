@@ -1,10 +1,14 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { motion, MotionConfig } from 'framer-motion';
+import { motion, MotionConfig, AnimatePresence } from 'framer-motion';
 import {
   ArrowRight,
+  ChevronLeft,
+  ChevronRight,
+  Pause,
+  Play,
   Boxes,
   Truck,
   Scale,
@@ -31,6 +35,36 @@ interface LandingStats {
 }
 
 const EASE = [0.22, 1, 0.36, 1] as const;
+
+const HERO_SLIDES = [
+  {
+    image: '/haul.webp',
+    label: 'Dispatch',
+    alt: 'Loaded coal haul truck moving along mine road',
+    badge: 'Multi-supplier coal logistics platform',
+    titleLine1: 'Fair allocation,',
+    titleAccent: 'from pit to gate.',
+    body: 'Coordinate monthly supply windows, strict FCFS buyer queues, rolling or fixed quota buckets, multi-carrier nominations, QR gate passes, manual weighbridge slips, and private grievance routing in one auditable PostgreSQL ledger.',
+  },
+  {
+    image: '/loading.webp',
+    label: 'Allocation',
+    alt: 'Excavator loading coal into heavy mining haul truck',
+    badge: 'Rolling & fixed 3-day quota engine',
+    titleLine1: 'Plan supply.',
+    titleAccent: 'Control every tonne.',
+    body: 'Publish lifting windows, approve buyer requests strictly in committed receipt order, and watch daily integer-kg quota buckets release and reconcile atomically.',
+  },
+  {
+    image: '/pit.webp',
+    label: 'Reconciliation',
+    alt: 'Wide view of open-pit coal mining operations',
+    badge: 'Audit-ready weighbridge & receipts',
+    titleLine1: 'Every lift,',
+    titleAccent: 'accounted for.',
+    body: 'Match tare and gross weighbridge slips against active gate holds, flag excess loads before exit, and confirm destination delivery with zero double counting.',
+  },
+];
 
 const WORKFLOW_STEPS = [
   {
@@ -111,6 +145,18 @@ export function Landing({
   stats: LandingStats;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [slideIdx, setSlideIdx] = useState(0);
+  const [playing, setPlaying] = useState(true);
+
+  useEffect(() => {
+    if (!playing) return;
+    const timer = window.setInterval(() => {
+      setSlideIdx((i) => (i + 1) % HERO_SLIDES.length);
+    }, 6000);
+    return () => window.clearInterval(timer);
+  }, [playing]);
+
+  const currentSlide = HERO_SLIDES[slideIdx]!;
 
   return (
     <MotionConfig reducedMotion="user">
@@ -214,49 +260,60 @@ export function Landing({
         </header>
 
         <main className="flex-1">
-          {/* Full-Bleed Hero Section */}
+          {/* Full-Bleed Relatable Hero Carousel */}
           <section className="relative overflow-hidden bg-[#0a1d26] text-white">
-            <motion.img
-              src="/haul.webp"
-              alt="Coal haul truck operating at mine site"
-              initial={{ scale: 1.07 }}
-              animate={{ scale: [1.02, 1.07, 1.02] }}
-              transition={{ duration: 24, repeat: Infinity, ease: 'easeInOut' }}
-              className="pointer-events-none select-none absolute inset-0 h-full w-full object-cover object-center opacity-45"
+            <AnimatePresence mode="wait">
+              <motion.img
+                key={currentSlide.image}
+                src={currentSlide.image}
+                alt={currentSlide.alt}
+                initial={{ opacity: 0, scale: 1.07 }}
+                animate={{ opacity: 0.56, scale: 1.02 }}
+                exit={{ opacity: 0, scale: 1.0 }}
+                transition={{ duration: 0.9, ease: EASE }}
+                className="pointer-events-none select-none absolute inset-0 h-full w-full object-cover object-center"
+              />
+            </AnimatePresence>
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#07151c]/95 via-[#0a1d26]/78 to-[#07151c]/45"
             />
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#07151c] via-[#0a1d26]/85 to-[#07151c]/55"
+              className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#07151c]/90 via-transparent to-[#07151c]/45"
             />
             <div
               aria-hidden="true"
               className="pointer-events-none absolute -top-24 -left-24 h-80 w-80 rounded-full bg-emerald-600/25 blur-3xl"
             />
 
-            <div className="relative z-10 w-full px-4 py-16 sm:px-6 sm:py-24 lg:px-10 lg:py-28">
+            <div className="relative z-10 w-full px-4 py-16 sm:px-6 sm:py-22 lg:px-10 lg:py-26">
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-                <motion.div
-                  initial={{ opacity: 0, y: 18 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.55, ease: EASE }}
-                  className="lg:col-span-7 max-w-2xl"
-                >
-                  <span className="inline-flex items-center gap-2 rounded-full border border-emerald-400/35 bg-emerald-950/60 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-emerald-300">
-                    <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
-                    Multi-supplier coal logistics platform
-                  </span>
+                <div className="lg:col-span-7 max-w-2xl">
+                  <AnimatePresence mode="wait">
+                    <motion.div
+                      key={slideIdx}
+                      initial={{ opacity: 0, y: 12 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -8 }}
+                      transition={{ duration: 0.35, ease: EASE }}
+                    >
+                      <span className="inline-flex items-center gap-2 rounded-full border border-emerald-400/35 bg-emerald-950/60 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-emerald-300">
+                        <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
+                        {currentSlide.badge}
+                      </span>
 
-                  <h1 className="mt-5 text-3xl sm:text-5xl xl:text-6xl font-bold tracking-tight leading-[1.06]">
-                    Fair allocation,
-                    <br />
-                    <span className="text-emerald-400">from pit to gate.</span>
-                  </h1>
+                      <h1 className="mt-5 text-3xl sm:text-5xl xl:text-6xl font-bold tracking-tight leading-[1.06]">
+                        {currentSlide.titleLine1}
+                        <br />
+                        <span className="text-emerald-400">{currentSlide.titleAccent}</span>
+                      </h1>
 
-                  <p className="mt-5 text-sm sm:text-base leading-relaxed text-slate-200 max-w-xl">
-                    Coordinate monthly supply windows, strict FCFS buyer queues, rolling or fixed
-                    quota buckets, multi-carrier nominations, QR gate passes, manual weighbridge
-                    slips, and private grievance routing in one auditable PostgreSQL ledger.
-                  </p>
+                      <p className="mt-5 text-sm sm:text-base leading-relaxed text-slate-200 max-w-xl">
+                        {currentSlide.body}
+                      </p>
+                    </motion.div>
+                  </AnimatePresence>
 
                   <div className="mt-8 flex flex-wrap items-center gap-3">
                     <Link
@@ -274,7 +331,53 @@ export function Landing({
                     </Link>
                   </div>
 
-                  <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-slate-300">
+                  {/* Carousel Controls */}
+                  <div className="mt-8 flex flex-wrap items-center gap-2">
+                    {HERO_SLIDES.map((s, idx) => (
+                      <button
+                        key={s.label}
+                        type="button"
+                        onClick={() => setSlideIdx(idx)}
+                        className={`h-8 rounded-full px-3.5 text-xs font-semibold transition border ${
+                          idx === slideIdx
+                            ? 'border-emerald-400 bg-emerald-500/25 text-emerald-200'
+                            : 'border-white/15 bg-black/25 text-slate-300 hover:border-white/35 hover:text-white'
+                        }`}
+                      >
+                        {s.label}
+                      </button>
+                    ))}
+                    <div className="ml-auto sm:ml-2 inline-flex items-center gap-1">
+                      <button
+                        type="button"
+                        aria-label="Previous slide"
+                        onClick={() =>
+                          setSlideIdx((i) => (i - 1 + HERO_SLIDES.length) % HERO_SLIDES.length)
+                        }
+                        className="inline-grid h-8 w-8 place-items-center rounded-full border border-white/20 bg-black/25 text-white hover:bg-white/15"
+                      >
+                        <ChevronLeft size={15} />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={playing ? 'Pause slideshow' : 'Play slideshow'}
+                        onClick={() => setPlaying((p) => !p)}
+                        className="inline-grid h-8 w-8 place-items-center rounded-full border border-white/20 bg-black/25 text-white hover:bg-white/15"
+                      >
+                        {playing ? <Pause size={13} /> : <Play size={13} />}
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="Next slide"
+                        onClick={() => setSlideIdx((i) => (i + 1) % HERO_SLIDES.length)}
+                        className="inline-grid h-8 w-8 place-items-center rounded-full border border-white/20 bg-black/25 text-white hover:bg-white/15"
+                      >
+                        <ChevronRight size={15} />
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-slate-300">
                     <span className="inline-flex items-center gap-1.5">
                       <Globe size={14} className="text-emerald-400" />
                       English · हिन्दी · ଓଡ଼ିଆ
@@ -288,7 +391,7 @@ export function Landing({
                       DPDP Act 2023 &amp; TLS
                     </span>
                   </div>
-                </motion.div>
+                </div>
 
                 {/* Live Snapshot KPI Panel (Solid High-Contrast Cards) */}
                 <motion.div
