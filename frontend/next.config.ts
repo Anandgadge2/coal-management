@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 import type { NextConfig } from "next";
 
 const projectRoot = path.dirname(fileURLToPath(import.meta.url));
+const API_BASE = (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/+$/, "");
 
 const SECURITY_HEADERS = [
   { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },
@@ -18,7 +19,7 @@ const SECURITY_HEADERS = [
       "style-src 'self' 'unsafe-inline'",
       "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
       "font-src 'self' data:",
-      "connect-src 'self'",
+      "connect-src 'self' https://coal-backend-pugarch.vercel.app http://localhost:3000",
       "frame-ancestors 'none'",
       "object-src 'none'",
       "base-uri 'self'",
@@ -38,6 +39,19 @@ const nextConfig: NextConfig = {
       {
         source: "/(.*)",
         headers: SECURITY_HEADERS,
+      },
+    ];
+  },
+  async rewrites() {
+    if (!API_BASE) return [];
+    return [
+      {
+        source: "/api/v1/auth/:path*",
+        destination: `${API_BASE}/api/v1/auth/:path*`,
+      },
+      {
+        source: "/api/v1/pages/:path*",
+        destination: `${API_BASE}/api/v1/pages/:path*`,
       },
     ];
   },
