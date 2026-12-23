@@ -20,7 +20,6 @@ export default function Loading() {
           <div className="h-9 w-9 rounded-xl skeleton-shimmer" />
           <div className="h-5 w-24 rounded-lg skeleton-shimmer" />
         </div>
-        <div className="mb-4 h-14 w-full rounded-xl skeleton-shimmer" />
         <div className="flex-1 space-y-2 pr-0.5">
           {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
             <div key={i} className="h-10 w-full rounded-xl skeleton-shimmer" />

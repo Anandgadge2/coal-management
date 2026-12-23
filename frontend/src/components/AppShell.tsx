@@ -7,7 +7,6 @@ import {
   CalendarDays,
   BookOpen,
   CircleUserRound,
-  MapPin,
   RefreshCw,
   ChevronLeft,
   ChevronRight,
@@ -318,23 +317,6 @@ export function AppShell({
           )}
         </div>
 
-        {/* Active Organisation / Site Scope Card */}
-        {showLabels && (
-          <div className="mb-4 rounded-xl border border-slate-200 bg-slate-50/80 px-3 py-2.5">
-            <div className="flex items-start gap-2">
-              <MapPin size={15} className="mt-0.5 shrink-0 text-[var(--accent)]" />
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-[12px] font-semibold text-slate-900">
-                  {actor.membership.siteName || actor.membership.orgName}
-                </p>
-                <p className="truncate text-[11px] text-slate-500">
-                  {actor.membership.siteName ? actor.membership.orgName : 'Organisation'}
-                </p>
-              </div>
-            </div>
-          </div>
-        )}
-
         {/* Scrollable Navigation Links */}
         <nav
           ref={isMobileDrawer ? undefined : navRef}
@@ -427,11 +409,11 @@ export function AppShell({
 
   return (
     <div className="flex min-h-screen bg-[var(--canvas)] text-[var(--ink)]">
-      {/* Desktop Sticky Sidebar (In-flow hover-to-expand, zero overlay clipping) */}
+      {/* Desktop Sticky Sidebar (smooth cubic-bezier expand/collapse) */}
       <aside
         onMouseEnter={() => !pinned && setHovered(true)}
         onMouseLeave={() => !pinned && setHovered(false)}
-        className={`relative z-40 hidden lg:flex sticky top-0 h-screen shrink-0 flex-col border-r border-slate-200 bg-white py-5 transition-[width,padding] duration-200 ease-out no-print ${
+        className={`relative z-40 hidden lg:flex sticky top-0 h-screen shrink-0 flex-col border-r border-slate-200 bg-white py-5 transition-[width,padding,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] no-print ${
           expanded ? 'w-[268px] px-4' : 'w-[76px] px-2.5'
         }`}
       >
@@ -448,18 +430,27 @@ export function AppShell({
         {renderSidebarBody(false)}
       </aside>
 
-      {/* Mobile & Tablet Slide-over Drawer */}
-      {drawerOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden no-print" role="dialog" aria-modal="true">
-          <div
-            className="fixed inset-0 bg-slate-900/45 backdrop-blur-xs"
-            onClick={() => setDrawerOpen(false)}
-          />
-          <aside className="fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col border-r border-slate-200 bg-white px-4 py-5 shadow-2xl">
-            {renderSidebarBody(true)}
-          </aside>
-        </div>
-      )}
+      {/* Mobile & Tablet Slide-over Drawer (smooth slide transition) */}
+      <div
+        aria-hidden={!drawerOpen}
+        className={`fixed inset-0 z-50 lg:hidden no-print transition-opacity duration-250 ease-out ${
+          drawerOpen ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0'
+        }`}
+        role="dialog"
+        aria-modal={drawerOpen || undefined}
+      >
+        <div
+          className="fixed inset-0 bg-slate-900/45 backdrop-blur-xs"
+          onClick={() => setDrawerOpen(false)}
+        />
+        <aside
+          className={`fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col border-r border-slate-200 bg-white px-4 py-5 shadow-2xl transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+            drawerOpen ? 'translate-x-0' : '-translate-x-full'
+          }`}
+        >
+          {renderSidebarBody(true)}
+        </aside>
+      </div>
 
       {/* Main Content Area */}
       <div className="flex min-w-0 flex-1 flex-col">
