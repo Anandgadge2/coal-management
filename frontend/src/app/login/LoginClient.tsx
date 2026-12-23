@@ -95,8 +95,9 @@ export function LoginClient({
       }
       const homePath = data.actor?.membership?.homePath;
       const targetRole = data.actor?.membership?.role || 'supplier_officer';
-      // Navigate immediately without redundant router.refresh() to cut transition time in half
-      router.replace(homePath || ROLE_HOME[targetRole] || '/supply');
+      const destination = homePath || ROLE_HOME[targetRole] || '/supply';
+      // Hard navigation ensures the newly set HttpOnly session cookie is sent cleanly on SSR
+      window.location.assign(destination);
     } catch {
       setError('Network error while signing in.');
       setLoading(false);
@@ -226,11 +227,12 @@ export function LoginClient({
                 <span className="h-2 w-2 rounded-full bg-[var(--accent)] animate-pulse" />
                 Pilot workspace
               </span>
-              {currentUserId && (
-                <span className="rounded-full bg-[var(--tint)] px-2.5 py-0.5 text-[10px] font-bold uppercase text-[var(--accent-hover)]">
-                  Signed in
-                </span>
-              )}
+              <Link
+                href="/"
+                className="text-xs font-semibold text-slate-500 transition hover:text-[var(--accent)]"
+              >
+                ← Back to home
+              </Link>
             </div>
 
             <h2 className="mt-3 text-2xl font-bold tracking-tight text-slate-950">

@@ -21,12 +21,12 @@ if (!rawDbUrl) {
 }
 
 export const env = {
-  port: Number(process.env.PORT ?? 3000),
+  port: Number(process.env.PORT ?? 5000),
   nodeEnv: process.env.NODE_ENV ?? 'development',
   databaseUrl: normalizeDatabaseUrl(rawDbUrl),
   frontendOrigin: (
     process.env.FRONTEND_ORIGIN ??
-    'http://localhost:3001,https://coal-frontend-pugarch.vercel.app'
+    'http://localhost:3000,https://coal-frontend-pugarch.vercel.app'
   )
     .split(',')
     .map((s) => s.trim().replace(/\/+$/, ''))

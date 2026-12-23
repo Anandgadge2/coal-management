@@ -19,7 +19,7 @@ const SECURITY_HEADERS = [
       "style-src 'self' 'unsafe-inline'",
       "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
       "font-src 'self' data:",
-      "connect-src 'self' https://coal-backend-pugarch.vercel.app http://localhost:3000",
+      "connect-src 'self' https://coal-backend-pugarch.vercel.app http://localhost:5000",
       "frame-ancestors 'none'",
       "object-src 'none'",
       "base-uri 'self'",
