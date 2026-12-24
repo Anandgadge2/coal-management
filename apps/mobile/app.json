@@ -2,7 +2,7 @@
   "expo": {
     "name": "CoalFlow Field",
     "slug": "coalflow-field",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "scheme": "coalflow",
@@ -20,7 +20,7 @@
     },
     "android": {
       "package": "com.coalflow.field",
-      "versionCode": 2,
+      "versionCode": 3,
       "permissions": [
         "CAMERA",
         "INTERNET",

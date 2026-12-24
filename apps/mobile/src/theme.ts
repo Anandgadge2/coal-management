@@ -1,41 +1,53 @@
 export const THEME = {
-  // CoalFlow Executive Color System (matches frontend/src/app/tokens.css)
-  canvas: '#F8FAFC',
+  // CoalFlow Executive Solid Color System (matches frontend/src/app/globals.css & tokens.css)
+  canvas: '#F1F5F9',
   surface: '#FFFFFF',
-  surfaceSubtle: '#F1F5F9',
-  border: '#E2E8F0',
-  borderSoft: '#F1F5F9',
+  surfaceSubtle: '#F8FAFC',
+  border: '#CBD5E1',
+  borderSoft: '#E2E8F0',
+
+  // Dark Slate Surfaces (Header, Hero, Boot, Pass Header)
+  nav: '#0F172A',
+  navSurface: '#1E293B',
+  navBorder: '#334155',
+  navTextMuted: '#CBD5E1',
+  navTextSubtle: '#94A3B8',
+
+  // Text
   ink: '#0F172A',
   inkSoft: '#1E293B',
   muted: '#475569',
   mutedLight: '#64748B',
+
+  // Brand Emerald (Solid)
   primary: '#047857',
   primaryHover: '#065F46',
-  primarySoft: '#ECFDF5',
-  primaryBorder: '#A7F3D0',
+  primaryBright: '#10B981',
   primaryDark: '#064E3B',
-  nav: '#0F172A',
+  primarySoft: '#D1FAE5',
+  primaryTint: '#ECFDF5',
+  primaryBorder: '#6EE7B7',
 
-  // Semantic tints (matching web portal KPI & badge system)
-  successBg: '#ECFDF5',
-  successBorder: '#A7F3D0',
-  successText: '#047857',
+  // Solid Semantic KPI & Badge Tints (no translucency, matching web portal)
+  successBg: '#D1FAE5',
+  successBorder: '#6EE7B7',
+  successText: '#065F46',
 
-  infoBg: '#EFF6FF',
-  infoBorder: '#BFDBFE',
-  infoText: '#1D4ED8',
+  infoBg: '#DBEAFE',
+  infoBorder: '#93C5FD',
+  infoText: '#1E40AF',
 
-  warnBg: '#FFFBEB',
-  warnBorder: '#FDE68A',
+  warnBg: '#FEF3C7',
+  warnBorder: '#FCD34D',
   warnText: '#92400E',
 
-  dangerBg: '#FFF1F2',
-  dangerBorder: '#FECDD3',
-  dangerText: '#B91C1C',
+  dangerBg: '#FFE4E6',
+  dangerBorder: '#FDA4AF',
+  dangerText: '#9F1239',
 
-  slateBg: '#F1F5F9',
+  slateBg: '#E2E8F0',
   slateBorder: '#CBD5E1',
-  slateText: '#334155',
+  slateText: '#1E293B',
 
   radiusCard: 16,
   radiusControl: 12,
@@ -111,22 +123,22 @@ export const SHADOW = {
   card: {
     shadowColor: '#0F172A',
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
+    shadowOpacity: 0.06,
+    shadowRadius: 6,
     elevation: 2,
   },
   elevated: {
     shadowColor: '#0F172A',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.1,
-    shadowRadius: 20,
-    elevation: 5,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.12,
+    shadowRadius: 16,
+    elevation: 4,
   },
   tabBar: {
     shadowColor: '#0F172A',
     shadowOffset: { width: 0, height: -2 },
-    shadowOpacity: 0.04,
+    shadowOpacity: 0.06,
     shadowRadius: 8,
-    elevation: 6,
+    elevation: 8,
   },
 } as const;

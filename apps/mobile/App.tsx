@@ -5,7 +5,6 @@ import {
   KeyboardAvoidingView,
   Platform,
   RefreshControl,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
@@ -13,6 +12,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { Ionicons } from '@expo/vector-icons';
 import QRCode from 'react-native-qrcode-svg';
@@ -86,6 +86,19 @@ const GRIEVANCE_CATEGORIES: Array<{
   { key: 'unclear', label: 'Other', icon: 'help-circle-outline' },
 ];
 
+const ROLE_PRESETS: Array<{ label: string; email: string; icon: IconName }> = [
+  { label: 'Driver', email: 'driver@coalflow.demo', icon: 'car-outline' },
+  { label: 'Dispatcher', email: 'dispatch@coalflow.demo', icon: 'business-outline' },
+];
+
+function formatRole(role?: string): string {
+  if (!role) return 'Member';
+  return role
+    .split('_')
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
+    .join(' ');
+}
+
 function StatusBadge({ label }: { label?: string | null }) {
   const tone = getStatusTone(label);
   return (
@@ -138,8 +151,8 @@ function KpiCard({
   return (
     <View style={[styles.kpiCard, { backgroundColor: bg, borderColor: border }]}>
       <View style={styles.kpiTop}>
-        <View style={[styles.kpiIconWrap, { backgroundColor: '#FFFFFF' }]}>
-          <Ionicons name={icon} size={18} color={accent} />
+        <View style={[styles.kpiIconWrap, { backgroundColor: accent }]}>
+          <Ionicons name={icon} size={16} color="#FFFFFF" />
         </View>
         <Text style={[styles.kpiValue, { color: THEME.ink }]}>{value}</Text>
       </View>
@@ -184,7 +197,7 @@ function PickerGroup({
                 style={[styles.chip, active && styles.chipActive]}
               >
                 {active && (
-                  <Ionicons name="checkmark-circle" size={15} color={THEME.primary} />
+                  <Ionicons name="checkmark-circle" size={15} color="#FFFFFF" />
                 )}
                 <Text style={[styles.chipText, active && styles.chipTextActive]}>
                   {opt.label}
@@ -208,7 +221,7 @@ function EmptyState({
   subtitle: string;
 }) {
   return (
-    <View style={styles.emptyCard}>
+    <View style={[styles.emptyCard, SHADOW.card]}>
       <View style={styles.emptyIconCircle}>
         <Ionicons name={icon} size={26} color={THEME.primary} />
       </View>
@@ -218,7 +231,8 @@ function EmptyState({
   );
 }
 
-export default function App() {
+function CoalFlowApp() {
+  const insets = useSafeAreaInsets();
   const [booting, setBooting] = useState(true);
   const [locale, setLocale] = useState<MobileLocale>('en-IN');
   const [user, setUser] = useState<MobileUser | null>(null);
@@ -229,6 +243,7 @@ export default function App() {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [showServerConfig, setShowServerConfig] = useState(false);
+  const [focusedField, setFocusedField] = useState<string | null>(null);
   const [authBusy, setAuthBusy] = useState(false);
 
   // Navigation
@@ -478,14 +493,15 @@ export default function App() {
 
   if (booting) {
     return (
-      <SafeAreaView style={styles.bootScreen}>
+      <View style={[styles.bootScreen, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
         <StatusBar style="light" />
         <View style={styles.bootLogo}>
           <Ionicons name="layers" size={32} color="#FFFFFF" />
         </View>
         <Text style={styles.bootTitle}>CoalFlow Field</Text>
-        <ActivityIndicator size="small" color="#6EE7B7" style={{ marginTop: 20 }} />
-      </SafeAreaView>
+        <Text style={styles.bootSub}>Coal Dispatch & Fleet Operations</Text>
+        <ActivityIndicator size="small" color={THEME.primaryBright} style={{ marginTop: 24 }} />
+      </View>
     );
   }
 
@@ -503,7 +519,7 @@ export default function App() {
   const hasDuplicateDest =
     selectedDests.length > 0 && new Set(selectedDests).size !== selectedDests.length;
 
-  // ===================== AUTH SCREEN =====================
+  // ===================== AUTH / LOGIN PAGE =====================
   if (!user) {
     return (
       <View style={styles.authRoot}>
@@ -513,19 +529,25 @@ export default function App() {
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         >
           <ScrollView
-            contentContainerStyle={styles.authScroll}
+            contentContainerStyle={[
+              styles.authScroll,
+              { paddingBottom: Math.max(insets.bottom + 24, 32) },
+            ]}
             keyboardShouldPersistTaps="handled"
           >
-            {/* Dark Slate Executive Brand Header */}
-            <View style={styles.authHero}>
-              <View style={styles.authHeroBadge}>
-                <Ionicons name="shield-checkmark" size={13} color="#6EE7B7" />
-                <Text style={styles.authHeroBadgeText}>COAL OPERATIONS · FIELD</Text>
+            {/* Solid Dark-Slate Brand Header */}
+            <View style={[styles.authHero, { paddingTop: Math.max(insets.top + 20, 44) }]}>
+              <View style={styles.authHeroTop}>
+                <View style={styles.authHeroBadge}>
+                  <Ionicons name="shield-checkmark" size={12} color="#FFFFFF" />
+                  <Text style={styles.authHeroBadgeText}>COALFLOW FIELD</Text>
+                </View>
+                <Text style={styles.authVersionPill}>v1.0.2</Text>
               </View>
 
               <View style={styles.authBrandRow}>
                 <View style={styles.brandMark}>
-                  <Ionicons name="layers" size={26} color="#FFFFFF" />
+                  <Ionicons name="layers" size={28} color="#FFFFFF" />
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.authTitle}>{tr('appTitle', locale)}</Text>
@@ -533,9 +555,9 @@ export default function App() {
                 </View>
               </View>
 
-              {/* Language Switcher */}
+              {/* Solid Language Switcher Bar */}
               <View style={styles.authLocaleBar}>
-                <Ionicons name="globe-outline" size={15} color="#94A3B8" />
+                <Ionicons name="globe-outline" size={15} color={THEME.navTextSubtle} />
                 {LOCALE_OPTIONS.map((opt) => {
                   const active = locale === opt.code;
                   return (
@@ -559,19 +581,59 @@ export default function App() {
               </View>
             </View>
 
-            {/* Sign-in Card */}
+            {/* Solid White Login Card */}
             <View style={[styles.authCard, SHADOW.elevated]}>
-              <Text style={styles.authCardHeading}>Welcome back</Text>
+              <Text style={styles.authCardHeading}>Sign in to continue</Text>
               <Text style={styles.authCardSub}>
-                Sign in with your CoalFlow fleet credentials
+                Access live dispatch, FIFO queue, QR gate passes, and grievances
               </Text>
 
+              {/* Quick Role Preset Selector */}
+              <View style={styles.rolePresetRow}>
+                {ROLE_PRESETS.map((preset) => {
+                  const active = email.trim().toLowerCase() === preset.email;
+                  return (
+                    <TouchableOpacity
+                      key={preset.email}
+                      onPress={() => setEmail(preset.email)}
+                      activeOpacity={0.75}
+                      style={[styles.rolePresetBtn, active && styles.rolePresetBtnActive]}
+                    >
+                      <Ionicons
+                        name={preset.icon}
+                        size={15}
+                        color={active ? '#FFFFFF' : THEME.muted}
+                      />
+                      <Text
+                        style={[
+                          styles.rolePresetText,
+                          active && styles.rolePresetTextActive,
+                        ]}
+                      >
+                        {preset.label}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+
               <Text style={styles.label}>{tr('emailLabel', locale)}</Text>
-              <View style={styles.inputWrap}>
-                <Ionicons name="mail-outline" size={18} color={THEME.mutedLight} />
+              <View
+                style={[
+                  styles.inputWrap,
+                  focusedField === 'email' && styles.inputWrapFocused,
+                ]}
+              >
+                <Ionicons
+                  name="mail-outline"
+                  size={18}
+                  color={focusedField === 'email' ? THEME.primary : THEME.mutedLight}
+                />
                 <TextInput
                   value={email}
                   onChangeText={setEmail}
+                  onFocus={() => setFocusedField('email')}
+                  onBlur={() => setFocusedField(null)}
                   autoCapitalize="none"
                   keyboardType="email-address"
                   placeholder="driver@coalflow.demo"
@@ -581,11 +643,22 @@ export default function App() {
               </View>
 
               <Text style={styles.label}>{tr('passwordLabel', locale)}</Text>
-              <View style={styles.inputWrap}>
-                <Ionicons name="lock-closed-outline" size={18} color={THEME.mutedLight} />
+              <View
+                style={[
+                  styles.inputWrap,
+                  focusedField === 'password' && styles.inputWrapFocused,
+                ]}
+              >
+                <Ionicons
+                  name="lock-closed-outline"
+                  size={18}
+                  color={focusedField === 'password' ? THEME.primary : THEME.mutedLight}
+                />
                 <TextInput
                   value={password}
                   onChangeText={setPassword}
+                  onFocus={() => setFocusedField('password')}
+                  onBlur={() => setFocusedField(null)}
                   secureTextEntry={!showPassword}
                   placeholder="Enter password"
                   placeholderTextColor={THEME.mutedLight}
@@ -593,7 +666,7 @@ export default function App() {
                 />
                 <TouchableOpacity
                   onPress={() => setShowPassword((v) => !v)}
-                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                  hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                 >
                   <Ionicons
                     name={showPassword ? 'eye-off-outline' : 'eye-outline'}
@@ -614,16 +687,23 @@ export default function App() {
                 <Ionicons
                   name={showServerConfig ? 'chevron-up' : 'chevron-down'}
                   size={15}
-                  color={THEME.mutedLight}
+                  color={THEME.primary}
                 />
               </TouchableOpacity>
 
               {showServerConfig && (
-                <View style={styles.inputWrap}>
+                <View
+                  style={[
+                    styles.inputWrap,
+                    focusedField === 'url' && styles.inputWrapFocused,
+                  ]}
+                >
                   <Ionicons name="link-outline" size={18} color={THEME.mutedLight} />
                   <TextInput
                     value={apiUrl}
                     onChangeText={setApiUrlInput}
+                    onFocus={() => setFocusedField('url')}
+                    onBlur={() => setFocusedField(null)}
                     autoCapitalize="none"
                     autoCorrect={false}
                     placeholder="https://coal-frontend-pugarch.vercel.app/api/v1"
@@ -637,7 +717,7 @@ export default function App() {
                 disabled={authBusy}
                 onPress={handleLogin}
                 activeOpacity={0.85}
-                style={[styles.primaryBtn, authBusy && { opacity: 0.7 }]}
+                style={[styles.primaryBtn, authBusy && { opacity: 0.75 }]}
               >
                 {authBusy ? (
                   <ActivityIndicator size="small" color="#FFFFFF" />
@@ -649,12 +729,20 @@ export default function App() {
                 )}
               </TouchableOpacity>
 
-              <View style={styles.authFooterNote}>
-                <Ionicons name="cloud-done-outline" size={14} color={THEME.mutedLight} />
-                <Text style={styles.authFooterText} numberOfLines={1}>
+              <View style={styles.authServerPill}>
+                <Ionicons name="cloud-done" size={13} color={THEME.primary} />
+                <Text style={styles.authServerText} numberOfLines={1}>
                   {apiUrl.replace(/^https?:\/\//, '')}
                 </Text>
               </View>
+            </View>
+
+            {/* Bottom Security Strip */}
+            <View style={styles.authTrustRow}>
+              <Ionicons name="shield-checkmark-outline" size={15} color={THEME.muted} />
+              <Text style={styles.authTrustText}>
+                Encrypted session · Offline-ready queue sync
+              </Text>
             </View>
           </ScrollView>
         </KeyboardAvoidingView>
@@ -664,7 +752,9 @@ export default function App() {
 
   // ===================== MAIN APP =====================
   const activeTrip = trips[0];
-  const initials = (user.displayName || user.email || 'CF')
+  const displayName = user.displayName || user.email.split('@')[0];
+  const formattedRole = formatRole(user.role);
+  const initials = displayName
     .split(/\s+/)
     .map((w) => w[0])
     .join('')
@@ -679,8 +769,18 @@ export default function App() {
   }> = isDriver
     ? [
         { key: 'home', label: tr('tabHome', locale), icon: 'home-outline', iconActive: 'home' },
-        { key: 'trips', label: tr('tabTrips', locale), icon: 'navigate-outline', iconActive: 'navigate' },
-        { key: 'pass', label: tr('tabPass', locale), icon: 'qr-code-outline', iconActive: 'qr-code' },
+        {
+          key: 'trips',
+          label: tr('tabTrips', locale),
+          icon: 'navigate-outline',
+          iconActive: 'navigate',
+        },
+        {
+          key: 'pass',
+          label: tr('tabPass', locale),
+          icon: 'qr-code-outline',
+          iconActive: 'qr-code',
+        },
         {
           key: 'grievances',
           label: tr('tabGrievances', locale),
@@ -703,7 +803,12 @@ export default function App() {
           iconActive: 'add-circle',
         },
         { key: 'queue', label: tr('tabQueue', locale), icon: 'list-outline', iconActive: 'list' },
-        { key: 'trips', label: tr('tabTrips', locale), icon: 'navigate-outline', iconActive: 'navigate' },
+        {
+          key: 'trips',
+          label: tr('tabTrips', locale),
+          icon: 'navigate-outline',
+          iconActive: 'navigate',
+        },
         {
           key: 'profile',
           label: tr('tabProfile', locale),
@@ -713,41 +818,50 @@ export default function App() {
       ];
 
   const currentTab = isDriver ? driverTab : transporterTab;
+  const tabTitleMap: Record<string, string> = {
+    home: tr('appTitle', locale),
+    trips: tr('tabTrips', locale),
+    pass: 'Digital Gate Pass',
+    grievances: tr('tabGrievances', locale),
+    checkin: tr('fifoCheckIn', locale),
+    queue: 'Live FIFO Queue',
+    profile: tr('tabProfile', locale),
+  };
 
   return (
-    <SafeAreaView style={styles.safe}>
-      <StatusBar style="dark" />
+    <View style={styles.root}>
+      <StatusBar style="light" />
 
-      {/* Clean Modern Header */}
-      <View style={styles.header}>
+      {/* Solid Dark-Slate Safe-Area Header */}
+      <View style={[styles.header, { paddingTop: Math.max(insets.top + 10, 16) }]}>
         <View style={styles.headerLeft}>
           <View style={styles.headerLogo}>
-            <Ionicons name="layers" size={18} color="#FFFFFF" />
+            <Ionicons name="layers" size={19} color="#FFFFFF" />
           </View>
           <View>
-            <Text style={styles.headerTitle}>{tr('appTitle', locale)}</Text>
+            <Text style={styles.headerTitle}>{tabTitleMap[currentTab] || tr('appTitle', locale)}</Text>
             <Text style={styles.headerSub}>
-              {user.displayName} · {user.role.replace(/_/g, ' ')}
+              {displayName} · {formattedRole}
             </Text>
           </View>
         </View>
 
         <View style={styles.headerRight}>
           {pendingQueue.length > 0 && (
-            <View style={styles.warnBadge}>
-              <Ionicons name="cloud-offline-outline" size={13} color={THEME.warnText} />
-              <Text style={styles.warnBadgeText}>{pendingQueue.length}</Text>
+            <View style={styles.headerWarnBadge}>
+              <Ionicons name="cloud-offline" size={12} color={THEME.warnText} />
+              <Text style={styles.headerWarnText}>{pendingQueue.length}</Text>
             </View>
           )}
           <TouchableOpacity
             onPress={loadWorkspaceData}
             style={styles.headerIconBtn}
-            activeOpacity={0.7}
+            activeOpacity={0.75}
           >
             <Ionicons
-              name={refreshing ? 'sync' : 'refresh-outline'}
+              name={refreshing ? 'sync' : 'refresh'}
               size={18}
-              color={THEME.ink}
+              color="#FFFFFF"
             />
           </TouchableOpacity>
         </View>
@@ -768,7 +882,7 @@ export default function App() {
         {/* =================== HOME TAB =================== */}
         {currentTab === 'home' && (
           <View style={styles.section}>
-            {/* Executive Dark Slate Hero Card */}
+            {/* Solid Dark-Slate Hero Card */}
             <View style={[styles.heroCard, SHADOW.elevated]}>
               <View style={styles.heroTopRow}>
                 <View style={styles.heroPill}>
@@ -779,7 +893,7 @@ export default function App() {
                 </View>
                 {isDriver && (
                   <View style={styles.heroClock}>
-                    <Ionicons name="time-outline" size={13} color="#A7F3D0" />
+                    <Ionicons name="time-outline" size={13} color="#6EE7B7" />
                     <Text style={styles.heroClockText}>{countdownText}</Text>
                   </View>
                 )}
@@ -793,9 +907,9 @@ export default function App() {
 
               <View style={styles.heroMetaRow}>
                 <Ionicons
-                  name={isDriver ? 'car-sport-outline' : 'analytics-outline'}
+                  name={isDriver ? 'car-sport' : 'analytics'}
                   size={15}
-                  color="#94A3B8"
+                  color={THEME.primaryBright}
                 />
                 <Text style={styles.heroMeta}>
                   {isDriver
@@ -807,10 +921,10 @@ export default function App() {
               </View>
             </View>
 
-            {/* Semantic KPI Grid (matches web portal KPI tints) */}
+            {/* Solid Semantic KPI Grid */}
             <View style={styles.kpiGrid}>
               <KpiCard
-                icon="navigate-outline"
+                icon="navigate"
                 label="Trips"
                 value={trips.length}
                 bg={THEME.successBg}
@@ -819,7 +933,7 @@ export default function App() {
               />
               {isDriver ? (
                 <KpiCard
-                  icon="shield-checkmark-outline"
+                  icon="shield-checkmark"
                   label="Grievances"
                   value={cases.length}
                   bg={THEME.infoBg}
@@ -828,7 +942,7 @@ export default function App() {
                 />
               ) : (
                 <KpiCard
-                  icon="list-outline"
+                  icon="list"
                   label="In Queue"
                   value={queueItems.length}
                   bg={THEME.infoBg}
@@ -837,7 +951,7 @@ export default function App() {
                 />
               )}
               <KpiCard
-                icon={pendingQueue.length > 0 ? 'cloud-upload-outline' : 'cloud-done-outline'}
+                icon={pendingQueue.length > 0 ? 'cloud-upload' : 'cloud-done'}
                 label="Pending Sync"
                 value={pendingQueue.length}
                 bg={pendingQueue.length > 0 ? THEME.warnBg : THEME.slateBg}
@@ -845,7 +959,7 @@ export default function App() {
                 accent={pendingQueue.length > 0 ? THEME.warnText : THEME.slateText}
               />
               <KpiCard
-                icon={isDriver ? 'time-outline' : 'bus-outline'}
+                icon={isDriver ? 'time' : 'bus'}
                 label={isDriver ? 'Window' : 'Vehicles'}
                 value={isDriver ? countdownText : master.vehicles.length}
                 bg={THEME.slateBg}
@@ -864,8 +978,8 @@ export default function App() {
                     onPress={() => setDriverTab('pass')}
                     activeOpacity={0.75}
                   >
-                    <View style={[styles.quickIcon, { backgroundColor: THEME.primarySoft }]}>
-                      <Ionicons name="qr-code" size={20} color={THEME.primary} />
+                    <View style={[styles.quickIcon, { backgroundColor: THEME.primary }]}>
+                      <Ionicons name="qr-code" size={19} color="#FFFFFF" />
                     </View>
                     <Text style={styles.quickLabel}>QR Pass</Text>
                   </TouchableOpacity>
@@ -874,8 +988,8 @@ export default function App() {
                     onPress={() => setDriverTab('grievances')}
                     activeOpacity={0.75}
                   >
-                    <View style={[styles.quickIcon, { backgroundColor: THEME.infoBg }]}>
-                      <Ionicons name="shield-checkmark" size={20} color={THEME.infoText} />
+                    <View style={[styles.quickIcon, { backgroundColor: THEME.infoText }]}>
+                      <Ionicons name="shield-checkmark" size={19} color="#FFFFFF" />
                     </View>
                     <Text style={styles.quickLabel}>Grievance</Text>
                   </TouchableOpacity>
@@ -887,8 +1001,8 @@ export default function App() {
                     onPress={() => setTransporterTab('checkin')}
                     activeOpacity={0.75}
                   >
-                    <View style={[styles.quickIcon, { backgroundColor: THEME.primarySoft }]}>
-                      <Ionicons name="add-circle" size={20} color={THEME.primary} />
+                    <View style={[styles.quickIcon, { backgroundColor: THEME.primary }]}>
+                      <Ionicons name="add-circle" size={19} color="#FFFFFF" />
                     </View>
                     <Text style={styles.quickLabel}>FIFO Check-In</Text>
                   </TouchableOpacity>
@@ -897,8 +1011,8 @@ export default function App() {
                     onPress={() => setTransporterTab('queue')}
                     activeOpacity={0.75}
                   >
-                    <View style={[styles.quickIcon, { backgroundColor: THEME.infoBg }]}>
-                      <Ionicons name="list" size={20} color={THEME.infoText} />
+                    <View style={[styles.quickIcon, { backgroundColor: THEME.infoText }]}>
+                      <Ionicons name="list" size={19} color="#FFFFFF" />
                     </View>
                     <Text style={styles.quickLabel}>Queue Monitor</Text>
                   </TouchableOpacity>
@@ -908,17 +1022,15 @@ export default function App() {
 
             {/* Offline Sync Queue Card */}
             <View style={[styles.card, SHADOW.card]}>
-              <View style={styles.rowBetween}>
-                <SectionHeading
-                  icon={pendingQueue.length > 0 ? 'cloud-offline-outline' : 'cloud-done-outline'}
-                  title="Offline Sync Queue"
-                  subtitle={
-                    pendingQueue.length === 0
-                      ? tr('offlineBadge', locale)
-                      : `${pendingQueue.length} item(s) — ${tr('syncPending', locale)}`
-                  }
-                />
-              </View>
+              <SectionHeading
+                icon={pendingQueue.length > 0 ? 'cloud-offline' : 'cloud-done'}
+                title="Offline Sync Queue"
+                subtitle={
+                  pendingQueue.length === 0
+                    ? tr('offlineBadge', locale)
+                    : `${pendingQueue.length} item(s) — ${tr('syncPending', locale)}`
+                }
+              />
               <TouchableOpacity
                 disabled={syncing}
                 onPress={handleSyncNow}
@@ -929,7 +1041,7 @@ export default function App() {
                   <ActivityIndicator size="small" color={THEME.primary} />
                 ) : (
                   <>
-                    <Ionicons name="sync-outline" size={16} color={THEME.primary} />
+                    <Ionicons name="sync" size={16} color={THEME.primary} />
                     <Text style={styles.secondaryBtnText}>{tr('syncNow', locale)}</Text>
                   </>
                 )}
@@ -945,11 +1057,11 @@ export default function App() {
               <View style={styles.passHeader}>
                 <View style={styles.rowBetween}>
                   <View style={styles.heroPill}>
-                    <Ionicons name="shield-checkmark" size={12} color="#6EE7B7" />
+                    <Ionicons name="shield-checkmark" size={12} color="#FFFFFF" />
                     <Text style={styles.heroPillText}>DIGITAL GATE PASS</Text>
                   </View>
                   <View style={styles.heroClock}>
-                    <Ionicons name="time-outline" size={13} color="#A7F3D0" />
+                    <Ionicons name="time-outline" size={13} color="#6EE7B7" />
                     <Text style={styles.heroClockText}>{countdownText}</Text>
                   </View>
                 </View>
@@ -981,7 +1093,7 @@ export default function App() {
                 </Text>
                 {activeTrip && (
                   <View style={styles.passMetaStrip}>
-                    <Ionicons name="location-outline" size={15} color={THEME.primary} />
+                    <Ionicons name="location" size={15} color={THEME.primary} />
                     <Text style={styles.passMetaText}>
                       {activeTrip.site_name || 'Mine'} → {activeTrip.destination_name || 'Plant'}
                     </Text>
@@ -997,7 +1109,7 @@ export default function App() {
           <View style={styles.section}>
             <View style={[styles.card, SHADOW.card]}>
               <SectionHeading
-                icon="shield-checkmark-outline"
+                icon="shield-checkmark"
                 title={tr('raiseGrievance', locale)}
                 subtitle="Offline-capable & encrypted private ticket"
               />
@@ -1021,7 +1133,7 @@ export default function App() {
                       <Ionicons
                         name={cat.icon}
                         size={15}
-                        color={active ? THEME.primary : THEME.muted}
+                        color={active ? '#FFFFFF' : THEME.muted}
                       />
                       <Text style={[styles.chipText, active && styles.chipTextActive]}>
                         {cat.label}
@@ -1059,14 +1171,14 @@ export default function App() {
                 activeOpacity={0.85}
                 style={styles.primaryBtn}
               >
-                <Ionicons name="paper-plane-outline" size={17} color="#FFFFFF" />
+                <Ionicons name="paper-plane" size={17} color="#FFFFFF" />
                 <Text style={styles.primaryBtnText}>{tr('submitGrievance', locale)}</Text>
               </TouchableOpacity>
             </View>
 
             <View style={[styles.card, SHADOW.card]}>
               <SectionHeading
-                icon="document-text-outline"
+                icon="document-text"
                 title={`My Grievance History (${cases.length})`}
               />
               {cases.length === 0 ? (
@@ -1079,7 +1191,7 @@ export default function App() {
                   <View key={c.id} style={styles.listRow}>
                     <View style={styles.rowBetween}>
                       <View style={styles.inlineRow}>
-                        <Ionicons name="ticket-outline" size={16} color={THEME.primary} />
+                        <Ionicons name="ticket" size={16} color={THEME.primary} />
                         <Text style={styles.rowTitle}>{c.ticket_no || c.id.slice(0, 8)}</Text>
                       </View>
                       <StatusBadge label={c.status || 'received'} />
@@ -1099,7 +1211,7 @@ export default function App() {
           <View style={styles.section}>
             <View style={[styles.card, SHADOW.card]}>
               <SectionHeading
-                icon="add-circle-outline"
+                icon="add-circle"
                 title={tr('fifoCheckIn', locale)}
                 subtitle="Select verified fleet records and 3 distinct destinations."
               />
@@ -1151,7 +1263,7 @@ export default function App() {
               </View>
               {hasDuplicateDest && (
                 <View style={styles.warnBanner}>
-                  <Ionicons name="warning-outline" size={15} color={THEME.warnText} />
+                  <Ionicons name="warning" size={15} color={THEME.warnText} />
                   <Text style={styles.warnBannerText}>
                     Each preference must be a different destination.
                   </Text>
@@ -1184,7 +1296,7 @@ export default function App() {
                 activeOpacity={0.85}
                 style={styles.primaryBtn}
               >
-                <Ionicons name="add-circle-outline" size={18} color="#FFFFFF" />
+                <Ionicons name="add-circle" size={18} color="#FFFFFF" />
                 <Text style={styles.primaryBtnText}>{tr('submitCheckIn', locale)}</Text>
               </TouchableOpacity>
             </View>
@@ -1195,7 +1307,7 @@ export default function App() {
         {!isDriver && transporterTab === 'queue' && (
           <View style={styles.section}>
             <View style={styles.summaryStrip}>
-              <Ionicons name="layers-outline" size={16} color={THEME.primary} />
+              <Ionicons name="layers" size={16} color={THEME.primary} />
               <Text style={styles.summaryStripText}>
                 {queueItems.length} truck(s) in immutable FIFO queue
               </Text>
@@ -1222,18 +1334,18 @@ export default function App() {
 
                   <View style={styles.metaList}>
                     <View style={styles.metaItem}>
-                      <Ionicons name="person-outline" size={14} color={THEME.mutedLight} />
+                      <Ionicons name="person" size={14} color={THEME.mutedLight} />
                       <Text style={styles.metaItemText}>{q.driver_name}</Text>
                     </View>
                     <View style={styles.metaItem}>
-                      <Ionicons name="location-outline" size={14} color={THEME.mutedLight} />
+                      <Ionicons name="location" size={14} color={THEME.mutedLight} />
                       <Text style={styles.metaItemText}>{q.point_name}</Text>
                     </View>
                   </View>
 
                   {q.last_match_reason ? (
                     <View style={styles.reasonBox}>
-                      <Ionicons name="information-circle-outline" size={14} color={THEME.infoText} />
+                      <Ionicons name="information-circle" size={14} color={THEME.infoText} />
                       <Text style={styles.reasonText}>{q.last_match_reason}</Text>
                     </View>
                   ) : null}
@@ -1248,7 +1360,7 @@ export default function App() {
           <View style={styles.section}>
             {trips.length === 0 ? (
               <EmptyState
-                icon="navigate-outline"
+                icon="navigate"
                 title="No trips assigned"
                 subtitle="Active and completed coal dispatch trips will appear here once assigned."
               />
@@ -1258,7 +1370,7 @@ export default function App() {
                   <View style={styles.rowBetween}>
                     <View style={styles.inlineRow}>
                       <View style={styles.tripIconWrap}>
-                        <Ionicons name="cube-outline" size={18} color={THEME.primary} />
+                        <Ionicons name="cube" size={18} color="#FFFFFF" />
                       </View>
                       <View>
                         <Text style={styles.cardTitle}>{t.code}</Text>
@@ -1268,7 +1380,6 @@ export default function App() {
                     <StatusBadge label={t.state || 'assigned'} />
                   </View>
 
-                  {/* Route Visualizer */}
                   <View style={styles.routeBox}>
                     <View style={styles.routeRow}>
                       <View style={styles.routeDotOrigin} />
@@ -1283,7 +1394,7 @@ export default function App() {
 
                   {t.planned_kg && (
                     <View style={styles.tonnageChip}>
-                      <Ionicons name="scale-outline" size={14} color={THEME.slateText} />
+                      <Ionicons name="scale" size={14} color={THEME.slateText} />
                       <Text style={styles.tonnageText}>
                         Planned: {(Number(t.planned_kg) / 1000).toFixed(3)} t
                       </Text>
@@ -1319,7 +1430,7 @@ export default function App() {
                         activeOpacity={0.8}
                         style={styles.secondaryBtn}
                       >
-                        <Ionicons name="checkmark-done-outline" size={17} color={THEME.primary} />
+                        <Ionicons name="checkmark-done" size={17} color={THEME.primary} />
                         <Text style={styles.secondaryBtnText}>Send Delivery Proof</Text>
                       </TouchableOpacity>
                     </View>
@@ -1339,21 +1450,21 @@ export default function App() {
                   <Text style={styles.avatarText}>{initials}</Text>
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.profileName}>{user.displayName}</Text>
+                  <Text style={styles.profileName}>{displayName}</Text>
                   <Text style={styles.profileEmail}>{user.email}</Text>
                   <View style={styles.inlineRow}>
-                    <StatusBadge label={user.role} />
+                    <StatusBadge label={formattedRole} />
                   </View>
                 </View>
               </View>
 
               <View style={styles.infoDivider}>
                 <View style={styles.infoRow}>
-                  <Ionicons name="business-outline" size={16} color={THEME.mutedLight} />
+                  <Ionicons name="business" size={16} color={THEME.primary} />
                   <Text style={styles.infoText}>{user.orgName}</Text>
                 </View>
                 <View style={styles.infoRow}>
-                  <Ionicons name="server-outline" size={16} color={THEME.mutedLight} />
+                  <Ionicons name="server" size={16} color={THEME.primary} />
                   <Text style={styles.infoText} numberOfLines={1}>
                     {apiUrl.replace(/^https?:\/\//, '')}
                   </Text>
@@ -1363,7 +1474,7 @@ export default function App() {
 
             <View style={[styles.card, SHADOW.card]}>
               <SectionHeading
-                icon="globe-outline"
+                icon="globe"
                 title="Language"
                 subtitle="Switch app language anytime"
               />
@@ -1378,7 +1489,7 @@ export default function App() {
                       style={[styles.chip, active && styles.chipActive]}
                     >
                       {active && (
-                        <Ionicons name="checkmark-circle" size={15} color={THEME.primary} />
+                        <Ionicons name="checkmark-circle" size={15} color="#FFFFFF" />
                       )}
                       <Text style={[styles.chipText, active && styles.chipTextActive]}>
                         {opt.label}
@@ -1401,8 +1512,14 @@ export default function App() {
         )}
       </ScrollView>
 
-      {/* Modern Icon Bottom Tab Bar */}
-      <View style={[styles.tabBar, SHADOW.tabBar]}>
+      {/* Solid Modern Bottom Tab Bar with Safe-Area Bottom Inset */}
+      <View
+        style={[
+          styles.tabBar,
+          SHADOW.tabBar,
+          { paddingBottom: Math.max(insets.bottom, 10) },
+        ]}
+      >
         {tabs.map((tab) => {
           const active = currentTab === tab.key;
           return (
@@ -1420,7 +1537,7 @@ export default function App() {
                 <Ionicons
                   name={active ? tab.iconActive : tab.icon}
                   size={20}
-                  color={active ? THEME.primary : THEME.mutedLight}
+                  color={active ? '#FFFFFF' : THEME.mutedLight}
                 />
               </View>
               <Text
@@ -1433,7 +1550,15 @@ export default function App() {
           );
         })}
       </View>
-    </SafeAreaView>
+    </View>
+  );
+}
+
+export default function App() {
+  return (
+    <SafeAreaProvider>
+      <CoalFlowApp />
+    </SafeAreaProvider>
   );
 }
 
@@ -1446,87 +1571,105 @@ const styles = StyleSheet.create({
     backgroundColor: THEME.nav,
   },
   bootLogo: {
-    width: 64,
-    height: 64,
-    borderRadius: 18,
+    width: 68,
+    height: 68,
+    borderRadius: 20,
     backgroundColor: THEME.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },
   bootTitle: {
-    marginTop: 14,
+    marginTop: 16,
     color: '#FFFFFF',
-    fontSize: 22,
+    fontSize: 24,
     fontWeight: '800',
     letterSpacing: -0.3,
   },
+  bootSub: {
+    marginTop: 4,
+    color: THEME.navTextSubtle,
+    fontSize: 13,
+    fontWeight: '500',
+  },
 
   // Base Layout
-  safe: { flex: 1, backgroundColor: THEME.canvas },
+  root: { flex: 1, backgroundColor: THEME.canvas },
   body: { flex: 1 },
   section: { padding: 16, gap: 12 },
 
-  // Auth Screen
+  // Auth / Login Screen
   authRoot: { flex: 1, backgroundColor: THEME.canvas },
-  authScroll: { flexGrow: 1, backgroundColor: THEME.canvas, paddingBottom: 32 },
+  authScroll: { flexGrow: 1, backgroundColor: THEME.canvas },
   authHero: {
     backgroundColor: THEME.nav,
-    paddingTop: Platform.OS === 'android' ? 54 : 64,
     paddingBottom: 56,
-    paddingHorizontal: 22,
-    borderBottomLeftRadius: 28,
-    borderBottomRightRadius: 28,
+    paddingHorizontal: 20,
+    borderBottomLeftRadius: 24,
+    borderBottomRightRadius: 24,
+  },
+  authHeroTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 20,
   },
   authHeroBadge: {
-    alignSelf: 'flex-start',
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: 'rgba(4, 120, 87, 0.25)',
-    borderWidth: 1,
-    borderColor: 'rgba(110, 231, 183, 0.35)',
+    backgroundColor: THEME.primary,
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: THEME.radiusPill,
-    marginBottom: 18,
   },
   authHeroBadgeText: {
-    color: '#A7F3D0',
+    color: '#FFFFFF',
     fontSize: 10,
-    fontWeight: '700',
+    fontWeight: '800',
     letterSpacing: 0.8,
+  },
+  authVersionPill: {
+    color: THEME.navTextMuted,
+    fontSize: 11,
+    fontWeight: '700',
+    backgroundColor: THEME.navSurface,
+    borderWidth: 1,
+    borderColor: THEME.navBorder,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: THEME.radiusPill,
   },
   authBrandRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   brandMark: {
-    width: 54,
-    height: 54,
+    width: 56,
+    height: 56,
     borderRadius: 16,
     backgroundColor: THEME.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  authTitle: { fontSize: 27, fontWeight: '800', color: '#FFFFFF', letterSpacing: -0.5 },
-  authSubtitle: { fontSize: 13, color: '#CBD5E1', marginTop: 2 },
+  authTitle: { fontSize: 27, fontWeight: '800', color: '#FFFFFF', letterSpacing: -0.4 },
+  authSubtitle: { fontSize: 13, color: THEME.navTextMuted, marginTop: 2 },
   authLocaleBar: {
     flexDirection: 'row',
     alignItems: 'center',
     flexWrap: 'wrap',
     gap: 8,
-    marginTop: 20,
+    marginTop: 22,
   },
   authLocalePill: {
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: THEME.radiusPill,
-    backgroundColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: THEME.navSurface,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.12)',
+    borderColor: THEME.navBorder,
   },
   authLocalePillActive: {
     backgroundColor: THEME.primary,
-    borderColor: '#10B981',
+    borderColor: THEME.primaryBright,
   },
-  authLocaleText: { color: '#CBD5E1', fontSize: 12, fontWeight: '600' },
+  authLocaleText: { color: THEME.navTextMuted, fontSize: 12, fontWeight: '600' },
   authLocaleTextActive: { color: '#FFFFFF', fontWeight: '700' },
   authCard: {
     backgroundColor: THEME.surface,
@@ -1538,7 +1681,30 @@ const styles = StyleSheet.create({
     padding: 20,
   },
   authCardHeading: { fontSize: 20, fontWeight: '800', color: THEME.ink },
-  authCardSub: { fontSize: 13, color: THEME.muted, marginTop: 3, marginBottom: 8 },
+  authCardSub: { fontSize: 13, color: THEME.muted, marginTop: 4, marginBottom: 14 },
+  rolePresetRow: {
+    flexDirection: 'row',
+    gap: 8,
+    marginBottom: 4,
+  },
+  rolePresetBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 10,
+    borderRadius: THEME.radiusControl,
+    backgroundColor: THEME.canvas,
+    borderWidth: 1,
+    borderColor: THEME.border,
+  },
+  rolePresetBtnActive: {
+    backgroundColor: THEME.nav,
+    borderColor: THEME.nav,
+  },
+  rolePresetText: { fontSize: 13, fontWeight: '700', color: THEME.muted },
+  rolePresetTextActive: { color: '#FFFFFF' },
   serverToggle: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1547,55 +1713,83 @@ const styles = StyleSheet.create({
     marginBottom: 8,
     alignSelf: 'flex-start',
   },
-  serverToggleText: { fontSize: 13, fontWeight: '600', color: THEME.primary },
-  authFooterNote: {
+  serverToggleText: { fontSize: 13, fontWeight: '700', color: THEME.primary },
+  authServerPill: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
     marginTop: 14,
+    paddingVertical: 7,
+    paddingHorizontal: 12,
+    borderRadius: THEME.radiusPill,
+    backgroundColor: THEME.primaryTint,
+    borderWidth: 1,
+    borderColor: THEME.primaryBorder,
   },
-  authFooterText: { fontSize: 12, color: THEME.mutedLight },
+  authServerText: { fontSize: 11, fontWeight: '700', color: THEME.primaryHover },
+  authTrustRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    marginTop: 18,
+  },
+  authTrustText: { fontSize: 12, fontWeight: '600', color: THEME.muted },
 
-  // Header
+  // Solid Dark-Slate Header
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 16,
-    paddingVertical: 12,
-    backgroundColor: THEME.surface,
+    paddingBottom: 14,
+    backgroundColor: THEME.nav,
     borderBottomWidth: 1,
-    borderBottomColor: THEME.border,
+    borderBottomColor: THEME.navBorder,
   },
-  headerLeft: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  headerLeft: { flexDirection: 'row', alignItems: 'center', gap: 11, flex: 1 },
   headerLogo: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
+    width: 38,
+    height: 38,
+    borderRadius: 11,
     backgroundColor: THEME.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  headerTitle: { fontSize: 17, fontWeight: '800', color: THEME.ink, letterSpacing: -0.2 },
-  headerSub: { fontSize: 12, color: THEME.muted, textTransform: 'capitalize' },
+  headerTitle: { fontSize: 17, fontWeight: '800', color: '#FFFFFF', letterSpacing: -0.2 },
+  headerSub: { fontSize: 12, color: THEME.navTextMuted, marginTop: 1 },
   headerRight: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  headerIconBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
+  headerWarnBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: THEME.warnBg,
     borderWidth: 1,
-    borderColor: THEME.border,
-    backgroundColor: THEME.canvas,
+    borderColor: THEME.warnBorder,
+    paddingHorizontal: 8,
+    paddingVertical: 5,
+    borderRadius: THEME.radiusPill,
+  },
+  headerWarnText: { color: THEME.warnText, fontSize: 11, fontWeight: '800' },
+  headerIconBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 11,
+    borderWidth: 1,
+    borderColor: THEME.navBorder,
+    backgroundColor: THEME.navSurface,
     alignItems: 'center',
     justifyContent: 'center',
   },
 
-  // Hero Card
+  // Hero Card (Solid)
   heroCard: {
     backgroundColor: THEME.nav,
-    borderRadius: 20,
+    borderRadius: 18,
     padding: 20,
+    borderWidth: 1,
+    borderColor: THEME.navBorder,
   },
   heroTopRow: {
     flexDirection: 'row',
@@ -1606,18 +1800,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: 'rgba(4, 120, 87, 0.3)',
-    borderWidth: 1,
-    borderColor: 'rgba(110, 231, 183, 0.35)',
+    backgroundColor: THEME.primary,
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: THEME.radiusPill,
   },
-  heroPulseDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#34D399' },
+  heroPulseDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#6EE7B7' },
   heroPillText: {
-    color: '#A7F3D0',
+    color: '#FFFFFF',
     fontSize: 10,
-    fontWeight: '700',
+    fontWeight: '800',
     letterSpacing: 0.7,
     textTransform: 'uppercase',
   },
@@ -1625,12 +1817,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: 'rgba(255,255,255,0.08)',
-    paddingHorizontal: 8,
+    backgroundColor: THEME.navSurface,
+    borderWidth: 1,
+    borderColor: THEME.navBorder,
+    paddingHorizontal: 9,
     paddingVertical: 4,
     borderRadius: THEME.radiusPill,
   },
-  heroClockText: { color: '#E2E8F0', fontSize: 12, fontWeight: '700' },
+  heroClockText: { color: '#FFFFFF', fontSize: 12, fontWeight: '700' },
   heroMetric: {
     color: '#FFFFFF',
     fontSize: 28,
@@ -1639,9 +1833,9 @@ const styles = StyleSheet.create({
     letterSpacing: -0.4,
   },
   heroMetaRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8 },
-  heroMeta: { color: '#CBD5E1', fontSize: 13, flex: 1 },
+  heroMeta: { color: THEME.navTextMuted, fontSize: 13, flex: 1 },
 
-  // KPI Grid
+  // Solid Semantic KPI Grid
   kpiGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   kpiCard: {
     width: '48.4%',
@@ -1658,15 +1852,15 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   kpiValue: { fontSize: 22, fontWeight: '800' },
-  kpiLabel: { fontSize: 12, fontWeight: '700', marginTop: 10 },
+  kpiLabel: { fontSize: 12, fontWeight: '800', marginTop: 10 },
 
   // Quick Actions
   groupLabel: {
-    fontSize: 12,
-    fontWeight: '700',
+    fontSize: 11,
+    fontWeight: '800',
     color: THEME.muted,
     textTransform: 'uppercase',
-    letterSpacing: 0.6,
+    letterSpacing: 0.7,
     marginTop: 4,
   },
   quickRow: { flexDirection: 'row', gap: 10 },
@@ -1688,7 +1882,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  quickLabel: { fontSize: 13, fontWeight: '700', color: THEME.ink },
+  quickLabel: { fontSize: 13, fontWeight: '800', color: THEME.ink },
 
   // Cards & Section Headings
   card: {
@@ -1709,9 +1903,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  sectionHeadingTitle: { fontSize: 15, fontWeight: '700', color: THEME.ink },
+  sectionHeadingTitle: { fontSize: 15, fontWeight: '800', color: THEME.ink },
   sectionHeadingSub: { fontSize: 12, color: THEME.muted, marginTop: 1 },
-  cardTitle: { fontSize: 15, fontWeight: '700', color: THEME.ink },
+  cardTitle: { fontSize: 15, fontWeight: '800', color: THEME.ink },
   cardSubMuted: { fontSize: 12, color: THEME.muted, marginTop: 1 },
   rowTitle: { fontSize: 14, fontWeight: '700', color: THEME.ink },
   rowMeta: { fontSize: 12, color: THEME.muted, marginTop: 4 },
@@ -1720,12 +1914,12 @@ const styles = StyleSheet.create({
   // Inputs
   label: {
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '700',
     color: THEME.ink,
     marginTop: 14,
     marginBottom: 6,
   },
-  labelInline: { fontSize: 13, fontWeight: '600', color: THEME.ink },
+  labelInline: { fontSize: 13, fontWeight: '700', color: THEME.ink },
   inputWrap: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1735,7 +1929,11 @@ const styles = StyleSheet.create({
     borderColor: THEME.border,
     borderRadius: THEME.radiusControl,
     paddingHorizontal: 12,
-    backgroundColor: THEME.canvas,
+    backgroundColor: THEME.surfaceSubtle,
+  },
+  inputWrapFocused: {
+    borderColor: THEME.primary,
+    backgroundColor: THEME.surface,
   },
   inputInner: { flex: 1, fontSize: 15, color: THEME.ink, paddingVertical: 10 },
   textArea: {
@@ -1745,13 +1943,13 @@ const styles = StyleSheet.create({
     borderRadius: THEME.radiusControl,
     paddingHorizontal: 12,
     paddingTop: 12,
-    backgroundColor: THEME.canvas,
+    backgroundColor: THEME.surfaceSubtle,
     color: THEME.ink,
     fontSize: 15,
     textAlignVertical: 'top',
   },
 
-  // Chips & Pickers
+  // Solid Chips & Pickers
   pickerGroup: { marginTop: 12 },
   pickerLabelRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8 },
   chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
@@ -1764,13 +1962,13 @@ const styles = StyleSheet.create({
     borderRadius: THEME.radiusControl,
     borderWidth: 1,
     borderColor: THEME.border,
-    backgroundColor: THEME.surface,
+    backgroundColor: THEME.surfaceSubtle,
   },
-  chipActive: { backgroundColor: THEME.primarySoft, borderColor: THEME.primary },
+  chipActive: { backgroundColor: THEME.primary, borderColor: THEME.primary },
   chipText: { fontSize: 13, fontWeight: '600', color: THEME.muted },
-  chipTextActive: { color: THEME.primary, fontWeight: '700' },
+  chipTextActive: { color: '#FFFFFF', fontWeight: '700' },
 
-  // Buttons
+  // Solid Buttons
   primaryBtn: {
     marginTop: 18,
     minHeight: 50,
@@ -1781,7 +1979,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 8,
   },
-  primaryBtnText: { color: '#FFFFFF', fontWeight: '700', fontSize: 15 },
+  primaryBtnText: { color: '#FFFFFF', fontWeight: '800', fontSize: 15 },
   secondaryBtn: {
     marginTop: 12,
     minHeight: 46,
@@ -1794,7 +1992,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 8,
   },
-  secondaryBtnText: { color: THEME.primary, fontWeight: '700', fontSize: 14 },
+  secondaryBtnText: { color: THEME.successText, fontWeight: '800', fontSize: 14 },
   dangerBtn: {
     minHeight: 50,
     borderRadius: THEME.radiusControl,
@@ -1806,7 +2004,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 8,
   },
-  dangerBtnText: { color: THEME.dangerText, fontWeight: '700', fontSize: 15 },
+  dangerBtnText: { color: THEME.dangerText, fontWeight: '800', fontSize: 15 },
 
   // Banners & Badges
   privacyBanner: {
@@ -1820,7 +2018,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: THEME.successBorder,
   },
-  privacyBannerText: { flex: 1, color: THEME.successText, fontSize: 12, fontWeight: '600' },
+  privacyBannerText: { flex: 1, color: THEME.successText, fontSize: 12, fontWeight: '700' },
   warnBanner: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1832,7 +2030,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: THEME.warnBorder,
   },
-  warnBannerText: { flex: 1, color: THEME.warnText, fontSize: 12, fontWeight: '600' },
+  warnBannerText: { flex: 1, color: THEME.warnText, fontSize: 12, fontWeight: '700' },
   statusBadge: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1843,31 +2041,19 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   statusDot: { width: 6, height: 6, borderRadius: 3 },
-  statusBadgeText: { fontSize: 10, fontWeight: '700', textTransform: 'uppercase' },
-  warnBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    backgroundColor: THEME.warnBg,
-    borderWidth: 1,
-    borderColor: THEME.warnBorder,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: THEME.radiusPill,
-  },
-  warnBadgeText: { color: THEME.warnText, fontSize: 11, fontWeight: '700' },
+  statusBadgeText: { fontSize: 10, fontWeight: '800', textTransform: 'uppercase' },
 
   // Pass Ticket
   passCard: {
     backgroundColor: THEME.surface,
-    borderRadius: 22,
+    borderRadius: 20,
     overflow: 'hidden',
     borderWidth: 1,
     borderColor: THEME.border,
   },
   passHeader: { backgroundColor: THEME.nav, padding: 20 },
   passCode: { color: '#FFFFFF', fontSize: 24, fontWeight: '800', marginTop: 14 },
-  passPlate: { color: '#CBD5E1', fontSize: 14, marginTop: 4, fontWeight: '600' },
+  passPlate: { color: THEME.navTextMuted, fontSize: 14, marginTop: 4, fontWeight: '600' },
   passPerforation: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1905,8 +2091,8 @@ const styles = StyleSheet.create({
     padding: 16,
     backgroundColor: '#FFFFFF',
     borderRadius: 18,
-    borderWidth: 1,
-    borderColor: THEME.border,
+    borderWidth: 2,
+    borderColor: THEME.borderSoft,
   },
   passHint: {
     textAlign: 'center',
@@ -1927,7 +2113,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: THEME.primaryBorder,
   },
-  passMetaText: { color: THEME.primary, fontSize: 13, fontWeight: '700' },
+  passMetaText: { color: THEME.successText, fontSize: 13, fontWeight: '700' },
 
   // Steps & Queue
   stepDivider: {
@@ -1953,7 +2139,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     borderRadius: 12,
   },
-  summaryStripText: { color: THEME.primary, fontSize: 13, fontWeight: '700' },
+  summaryStripText: { color: THEME.successText, fontSize: 13, fontWeight: '800' },
   seqBadge: {
     backgroundColor: THEME.nav,
     paddingHorizontal: 9,
@@ -1975,16 +2161,14 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: THEME.infoBorder,
   },
-  reasonText: { flex: 1, fontSize: 12, color: THEME.infoText },
+  reasonText: { flex: 1, fontSize: 12, color: THEME.infoText, fontWeight: '600' },
 
   // Trips
   tripIconWrap: {
     width: 38,
     height: 38,
     borderRadius: 11,
-    backgroundColor: THEME.primarySoft,
-    borderWidth: 1,
-    borderColor: THEME.primaryBorder,
+    backgroundColor: THEME.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1992,7 +2176,7 @@ const styles = StyleSheet.create({
     marginTop: 14,
     padding: 12,
     borderRadius: 12,
-    backgroundColor: THEME.canvas,
+    backgroundColor: THEME.surfaceSubtle,
     borderWidth: 1,
     borderColor: THEME.borderSoft,
   },
@@ -2001,7 +2185,7 @@ const styles = StyleSheet.create({
     width: 10,
     height: 10,
     borderRadius: 5,
-    backgroundColor: THEME.slateText,
+    backgroundColor: THEME.nav,
     marginHorizontal: 2,
   },
   routeLine: {
@@ -2011,7 +2195,7 @@ const styles = StyleSheet.create({
     marginLeft: 6,
     marginVertical: 2,
   },
-  routeText: { fontSize: 13, fontWeight: '600', color: THEME.ink },
+  routeText: { fontSize: 13, fontWeight: '700', color: THEME.ink },
   tonnageChip: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -2022,8 +2206,10 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
     borderRadius: THEME.radiusPill,
     backgroundColor: THEME.slateBg,
+    borderWidth: 1,
+    borderColor: THEME.slateBorder,
   },
-  tonnageText: { fontSize: 12, fontWeight: '600', color: THEME.slateText },
+  tonnageText: { fontSize: 12, fontWeight: '700', color: THEME.slateText },
   podSection: {
     marginTop: 14,
     paddingTop: 14,
@@ -2037,11 +2223,11 @@ const styles = StyleSheet.create({
     width: 58,
     height: 58,
     borderRadius: 18,
-    backgroundColor: THEME.nav,
+    backgroundColor: THEME.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  avatarText: { color: '#6EE7B7', fontSize: 20, fontWeight: '800' },
+  avatarText: { color: '#FFFFFF', fontSize: 20, fontWeight: '800' },
   profileName: { fontSize: 18, fontWeight: '800', color: THEME.ink },
   profileEmail: { fontSize: 13, color: THEME.muted, marginTop: 2, marginBottom: 6 },
   infoDivider: {
@@ -2052,7 +2238,7 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   infoRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  infoText: { flex: 1, fontSize: 13, color: THEME.muted },
+  infoText: { flex: 1, fontSize: 13, color: THEME.muted, fontWeight: '600' },
 
   // Empty States
   emptyCard: {
@@ -2074,7 +2260,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginBottom: 12,
   },
-  emptyTitle: { fontSize: 16, fontWeight: '700', color: THEME.ink },
+  emptyTitle: { fontSize: 16, fontWeight: '800', color: THEME.ink },
   emptySub: { fontSize: 13, color: THEME.muted, textAlign: 'center', marginTop: 4 },
   emptyInline: {
     flexDirection: 'row',
@@ -2083,7 +2269,7 @@ const styles = StyleSheet.create({
     marginTop: 10,
     padding: 10,
     borderRadius: 10,
-    backgroundColor: THEME.canvas,
+    backgroundColor: THEME.surfaceSubtle,
   },
   emptyInlineText: { fontSize: 13, color: THEME.mutedLight },
 
@@ -2091,30 +2277,30 @@ const styles = StyleSheet.create({
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   inlineRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
 
-  // Modern Tab Bar
+  // Solid Bottom Tab Bar
   tabBar: {
     flexDirection: 'row',
     backgroundColor: THEME.surface,
     borderTopWidth: 1,
     borderTopColor: THEME.border,
     paddingTop: 8,
-    paddingBottom: Platform.OS === 'ios' ? 20 : 10,
     paddingHorizontal: 6,
   },
   tabItem: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 3,
+    gap: 4,
   },
   tabIconPill: {
     paddingHorizontal: 14,
-    paddingVertical: 4,
+    paddingVertical: 5,
     borderRadius: THEME.radiusPill,
+    backgroundColor: 'transparent',
   },
   tabIconPillActive: {
-    backgroundColor: THEME.primarySoft,
+    backgroundColor: THEME.primary,
   },
-  tabText: { fontSize: 10, fontWeight: '600', color: THEME.mutedLight },
-  tabTextActive: { color: THEME.primary, fontWeight: '700' },
+  tabText: { fontSize: 10, fontWeight: '700', color: THEME.mutedLight },
+  tabTextActive: { color: THEME.primary, fontWeight: '800' },
 });
