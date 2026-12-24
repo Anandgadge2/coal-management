@@ -1,0 +1,12 @@
+{
+  "expo": {
+    "extra": {
+      "eas": {
+        "projectId": "5cc7a195-b035-483f-81b2-df08a60d2ed7"
+      }
+    },
+    "android": {
+      "package": "com.agadge797.coalmanagementmonorepo"
+    }
+  }
+}

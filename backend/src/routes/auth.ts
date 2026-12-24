@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import { Router, type Request, type Response } from 'express';
 import { pool } from '../db/pool.js';
 import { env } from '../config/env.js';
+import { logger } from '../utils/logger.js';
 
 export const authRouter = Router();
 
@@ -136,7 +137,7 @@ authRouter.post('/login', async (req: Request, res: Response) => {
       },
     });
   } catch (err) {
-    console.error('[CoalFlow Backend] Login error:', err);
+    logger.error('Login error', err);
     res.status(500).json({ code: 'INTERNAL_ERROR', message: 'Unexpected server error.' });
   }
 });
@@ -205,7 +206,7 @@ authRouter.get('/me', async (req: Request, res: Response) => {
       },
     });
   } catch (err) {
-    console.error('[CoalFlow Backend] /me error:', err);
+    logger.error('GET /api/v1/auth/me error', err);
     res.status(500).json({ code: 'INTERNAL_ERROR', message: 'Unexpected server error.' });
   }
 });

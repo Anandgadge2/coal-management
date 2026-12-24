@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import type { Request, Response, NextFunction } from 'express';
 import { pool } from '../db/pool.js';
 import { env } from '../config/env.js';
+import { logger } from '../utils/logger.js';
 
 export const SESSION_COOKIE = 'coalflow_session';
 
@@ -156,7 +157,7 @@ export async function requireAuth(
     req.actor = actor;
     next();
   } catch (err) {
-    console.error('[CoalFlow Backend] Auth middleware error:', err);
+    logger.error('Auth middleware error', err);
     res.status(500).json({ code: 'INTERNAL_ERROR', message: 'Unexpected server error.' });
   }
 }

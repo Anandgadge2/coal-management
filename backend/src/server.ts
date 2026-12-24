@@ -6,6 +6,7 @@ import { healthRouter } from './routes/health.js';
 import { authRouter } from './routes/auth.js';
 import { listingsRouter } from './routes/listings.js';
 import { pagesRouter } from './routes/pages.js';
+import { logger, requestLogger } from './utils/logger.js';
 
 const app = express();
 app.disable('x-powered-by');
@@ -47,6 +48,7 @@ const corsOptions: CorsOptions = {
 app.use(cors(corsOptions));
 app.options('/{*splat}', cors(corsOptions));
 app.use(express.json({ limit: '1mb' }));
+app.use(requestLogger);
 
 app.use('/health', healthRouter);
 app.use('/api/v1/auth', authRouter);
@@ -54,6 +56,9 @@ app.use('/api/v1/listings', listingsRouter);
 app.use('/api/v1/pages', pagesRouter);
 
 app.listen(env.port, () => {
-  console.log(`CoalFlow Express API listening on http://localhost:${env.port}`);
-  console.log(`Allowed CORS origins: ${env.frontendOrigin.join(', ')}`);
+  logger.banner({
+    url: `http://localhost:${env.port}`,
+    env: env.nodeEnv,
+    corsOrigins: env.frontendOrigin,
+  });
 });

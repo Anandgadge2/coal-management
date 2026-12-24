@@ -1,0 +1,40 @@
+{
+  "expo": {
+    "name": "CoalFlow Field",
+    "slug": "coalflow-field",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "scheme": "coalflow",
+    "splash": {
+      "resizeMode": "contain",
+      "backgroundColor": "#5340C9"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.coalflow.field",
+      "infoPlist": {
+        "NSCameraUsageDescription": "Scan trip and vehicle QR passes at mine gates and capture delivery proof photos.",
+        "NSPhotoLibraryUsageDescription": "Attach delivery receipt or grievance evidence photos."
+      }
+    },
+    "android": {
+      "package": "com.coalflow.field",
+      "versionCode": 1,
+      "permissions": [
+        "CAMERA",
+        "INTERNET",
+        "ACCESS_NETWORK_STATE"
+      ]
+    },
+    "extra": {
+      "apiBaseUrl": "http://localhost:3000/api/v1",
+      "eas": {
+        "projectId": "0e2953bf-be9c-4f62-b69a-3ed3f43e770a"
+      }
+    },
+    "plugins": [
+      "expo-font"
+    ]
+  }
+}

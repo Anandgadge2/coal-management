@@ -1,0 +1,75 @@
+import { requireSessionActor } from '@/server/auth';
+import { query } from '@/server/db';
+import { jsonError, jsonOk } from '@/server/http';
+
+/**
+ * Single scoped lookup endpoint powering real dropdown selectors on both
+ * the Web Portal and the Android/iOS Mobile App (eliminates raw UUID typing).
+ */
+export async function GET() {
+  try {
+    const actor = await requireSessionActor();
+
+    const [pools, points, destinations, vehicles, drivers, sites, associations, allocations, assignments] =
+      await Promise.all([
+        query(`SELECT id, code, name, association_org_id FROM queue_pools WHERE active = true ORDER BY name ASC`),
+        query(`SELECT id, pool_id, code, name, district_code FROM reporting_points WHERE active = true ORDER BY name ASC`),
+        query(`SELECT id, name, address, district_code, buyer_id FROM destinations WHERE active = true ORDER BY name ASC`),
+        query(
+          actor.membership.role === 'dispatcher'
+            ? `SELECT id, plate_no, capacity_kg::text, carrier_id FROM vehicles WHERE carrier_id = $1 ORDER BY plate_no ASC`
+            : `SELECT id, plate_no, capacity_kg::text, carrier_id FROM vehicles ORDER BY plate_no ASC`,
+          actor.membership.role === 'dispatcher' ? [actor.membership.orgId] : [],
+        ),
+        query(
+          actor.membership.role === 'dispatcher'
+            ? `SELECT id, name, phone, carrier_id FROM drivers WHERE carrier_id = $1 ORDER BY name ASC`
+            : `SELECT id, name, phone, carrier_id FROM drivers ORDER BY name ASC`,
+          actor.membership.role === 'dispatcher' ? [actor.membership.orgId] : [],
+        ),
+        query(`SELECT id, code, name FROM sites ORDER BY name ASC`),
+        query(`SELECT DISTINCT o.id, o.name FROM organisations o JOIN queue_pools qp ON qp.association_org_id = o.id ORDER BY o.name ASC`),
+        query(
+          actor.membership.role === 'buyer'
+            ? `SELECT al.id, al.approved_kg::text, s.name AS site_name
+               FROM allocations al
+               JOIN requests r ON r.id = al.request_id
+               JOIN listings l ON l.id = r.listing_id
+               JOIN sites s ON s.id = l.site_id
+               WHERE r.buyer_id = $1
+               ORDER BY al.created_at DESC LIMIT 50`
+            : `SELECT al.id, al.approved_kg::text, s.name AS site_name
+               FROM allocations al
+               JOIN requests r ON r.id = al.request_id
+               JOIN listings l ON l.id = r.listing_id
+               JOIN sites s ON s.id = l.site_id
+               ORDER BY al.created_at DESC LIMIT 50`,
+          actor.membership.role === 'buyer' ? [actor.membership.orgId] : [],
+        ),
+        query(
+          `SELECT a.id, tb.reference AS booking_ref, v.plate_no, a.adjusted_deadline, a.state
+           FROM assignments a
+           JOIN queue_entries qe ON qe.id = a.entry_id
+           JOIN vehicles v ON v.id = qe.vehicle_id
+           JOIN transport_bookings tb ON tb.id = a.booking_id
+           WHERE a.state IN ('active', 'arrived')
+           ORDER BY a.assigned_at DESC LIMIT 50`,
+        ),
+      ]);
+
+    return jsonOk({
+      pools: pools.rows,
+      reportingPoints: points.rows,
+      destinations: destinations.rows,
+      vehicles: vehicles.rows,
+      drivers: drivers.rows,
+      sites: sites.rows,
+      associations: associations.rows,
+      allocations: allocations.rows,
+      assignments: assignments.rows,
+      asOf: new Date().toISOString(),
+    });
+  } catch (err) {
+    return jsonError(err);
+  }
+}

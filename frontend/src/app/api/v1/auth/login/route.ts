@@ -138,7 +138,7 @@ export async function POST(req: NextRequest) {
     ).catch(() => {});
 
     const token = signSessionToken(actor.userId);
-    const out = NextResponse.json({ actor }, { status: 200 });
+    const out = NextResponse.json({ actor, token }, { status: 200 });
     out.cookies.set(SESSION_COOKIE, token, {
       httpOnly: true,
       sameSite: 'lax',

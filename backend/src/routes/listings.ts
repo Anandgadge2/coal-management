@@ -1,5 +1,6 @@
 import { Router, type Request, type Response } from 'express';
 import { pool } from '../db/pool.js';
+import { logger } from '../utils/logger.js';
 
 export const listingsRouter = Router();
 
@@ -18,7 +19,7 @@ listingsRouter.get('/', async (_req: Request, res: Response) => {
     res.setHeader('Cache-Control', 'private, max-age=15, stale-while-revalidate=60');
     res.json({ items: q.rows, asOf: new Date().toISOString() });
   } catch (err) {
-    console.error('[CoalFlow Backend] Listings error:', err);
+    logger.error('GET /api/v1/listings error', err);
     res.status(500).json({ code: 'INTERNAL_ERROR', message: 'Unexpected server error.' });
   }
 });

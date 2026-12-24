@@ -181,6 +181,21 @@ export async function loadActorByUserId(userId: string): Promise<ActorSession | 
 }
 
 export async function getSessionActor(): Promise<ActorSession | null> {
+  // 1. Check Authorization: Bearer <token> (for mobile Android/iOS apps)
+  try {
+    const { headers } = await import('next/headers');
+    const hdrs = await headers();
+    const authHeader = hdrs.get('authorization');
+    if (authHeader?.toLowerCase().startsWith('bearer ')) {
+      const bearer = authHeader.slice(7).trim();
+      const verified = verifySessionToken(bearer);
+      if (verified) return loadActorByUserId(verified.userId);
+    }
+  } catch {
+    // Fallback to cookie auth if headers() is unavailable
+  }
+
+  // 2. Check HttpOnly browser session cookie
   const cookieStore = await cookies();
   const token = cookieStore.get(SESSION_COOKIE)?.value;
   if (!token) return null;

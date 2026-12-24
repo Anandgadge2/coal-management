@@ -1,6 +1,7 @@
 import { Router, type Response } from 'express';
 import { pool } from '../db/pool.js';
 import { requireAuth, type AuthedRequest } from '../middleware/auth.js';
+import { logger } from '../utils/logger.js';
 
 export const pagesRouter = Router();
 pagesRouter.use(requireAuth);
@@ -29,7 +30,7 @@ pagesRouter.get('/supply', async (req: AuthedRequest, res: Response) => {
     ]);
     res.json({ actor, sites: sitesRes.rows, listings: listingsRes.rows });
   } catch (err) {
-    console.error('[CoalFlow Backend] /pages/supply error:', err);
+    logger.error('GET /api/v1/pages/supply error', err);
     res.status(500).json({ code: 'INTERNAL_ERROR', message: 'Unexpected server error.' });
   }
 });
@@ -63,7 +64,7 @@ pagesRouter.get('/settings', async (req: AuthedRequest, res: Response) => {
       defaultSite: siteRes.rows[0] ?? null,
     });
   } catch (err) {
-    console.error('[CoalFlow Backend] /pages/settings error:', err);
+    logger.error('GET /api/v1/pages/settings error', err);
     res.status(500).json({ code: 'INTERNAL_ERROR', message: 'Unexpected server error.' });
   }
 });
@@ -80,7 +81,7 @@ pagesRouter.get('/me/tours', async (req: AuthedRequest, res: Response) => {
     );
     res.json({ history: q.rows });
   } catch (err) {
-    console.error('[CoalFlow Backend] /pages/me/tours error:', err);
+    logger.error('GET /api/v1/pages/me/tours error', err);
     res.status(500).json({ code: 'INTERNAL_ERROR', message: 'Unexpected server error.' });
   }
 });

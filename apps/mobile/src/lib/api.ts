@@ -1,0 +1,163 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
+export interface MobileUser {
+  userId: string;
+  displayName: string;
+  email: string;
+  role: string;
+  orgId: string;
+  orgName: string;
+}
+
+export interface PendingCommand {
+  key: string;
+  operation: string;
+  endpoint: string;
+  method: 'POST' | 'PUT' | 'PATCH';
+  body: Record<string, unknown>;
+  createdAt: string;
+  attempts: number;
+  lastError?: string;
+  status: 'queued' | 'sending' | 'failed';
+}
+
+const API_URL_KEY = 'coalflow_api_url';
+const SESSION_KEY = 'coalflow_mobile_user';
+const TOKEN_KEY = 'coalflow_mobile_token';
+const QUEUE_KEY = 'coalflow_offline_queue';
+
+export const DEFAULT_API_URL = 'https://your-coalflow-portal.vercel.app/api/v1';
+
+export async function getAuthToken(): Promise<string | null> {
+  return AsyncStorage.getItem(TOKEN_KEY);
+}
+
+export async function saveAuthToken(token: string | null): Promise<void> {
+  if (!token) {
+    await AsyncStorage.removeItem(TOKEN_KEY);
+  } else {
+    await AsyncStorage.setItem(TOKEN_KEY, token);
+  }
+}
+
+export async function getApiBaseUrl(): Promise<string> {
+  const saved = await AsyncStorage.getItem(API_URL_KEY);
+  return saved?.trim() || DEFAULT_API_URL;
+}
+
+export async function setApiBaseUrl(url: string): Promise<void> {
+  await AsyncStorage.setItem(API_URL_KEY, url.replace(/\/+$/, ''));
+}
+
+export async function saveMobileUser(user: MobileUser | null): Promise<void> {
+  if (!user) {
+    await AsyncStorage.removeItem(SESSION_KEY);
+  } else {
+    await AsyncStorage.setItem(SESSION_KEY, JSON.stringify(user));
+  }
+}
+
+export async function loadMobileUser(): Promise<MobileUser | null> {
+  const raw = await AsyncStorage.getItem(SESSION_KEY);
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw) as MobileUser;
+  } catch {
+    return null;
+  }
+}
+
+export async function loadOfflineQueue(): Promise<PendingCommand[]> {
+  const raw = await AsyncStorage.getItem(QUEUE_KEY);
+  if (!raw) return [];
+  try {
+    return JSON.parse(raw) as PendingCommand[];
+  } catch {
+    return [];
+  }
+}
+
+export async function enqueueOfflineCommand(
+  cmd: Omit<PendingCommand, 'attempts' | 'status' | 'createdAt'>,
+): Promise<PendingCommand[]> {
+  const current = await loadOfflineQueue();
+  const next: PendingCommand[] = [
+    ...current,
+    {
+      ...cmd,
+      createdAt: new Date().toISOString(),
+      attempts: 0,
+      status: 'queued',
+    },
+  ];
+  await AsyncStorage.setItem(QUEUE_KEY, JSON.stringify(next));
+  return next;
+}
+
+export async function flushOfflineQueue(): Promise<{
+  sent: number;
+  remaining: PendingCommand[];
+}> {
+  const [baseUrl, token] = await Promise.all([getApiBaseUrl(), getAuthToken()]);
+  const current = await loadOfflineQueue();
+  const remaining: PendingCommand[] = [];
+  let sent = 0;
+
+  for (const cmd of current) {
+    try {
+      const headers: Record<string, string> = {
+        'Content-Type': 'application/json',
+        'Idempotency-Key': cmd.key,
+      };
+      if (token) headers.Authorization = `Bearer ${token}`;
+
+      const res = await fetch(`${baseUrl}${cmd.endpoint}`, {
+        method: cmd.method,
+        headers,
+        body: JSON.stringify(cmd.body),
+      });
+      if (res.ok) {
+        sent++;
+      } else {
+        const text = await res.text().catch(() => `HTTP ${res.status}`);
+        remaining.push({
+          ...cmd,
+          attempts: cmd.attempts + 1,
+          status: 'failed',
+          lastError: text.slice(0, 140),
+        });
+      }
+    } catch (e) {
+      remaining.push({
+        ...cmd,
+        attempts: cmd.attempts + 1,
+        status: 'queued',
+        lastError: e instanceof Error ? e.message : 'Network unavailable',
+      });
+    }
+  }
+
+  await AsyncStorage.setItem(QUEUE_KEY, JSON.stringify(remaining));
+  return { sent, remaining };
+}
+
+export async function apiRequest<T = unknown>(
+  endpoint: string,
+  options: RequestInit = {},
+): Promise<T> {
+  const [baseUrl, token] = await Promise.all([getApiBaseUrl(), getAuthToken()]);
+  const authHeaders: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {};
+  const res = await fetch(`${baseUrl}${endpoint}`, {
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...authHeaders,
+      ...(options.headers || {}),
+    },
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error((data as { message?: string }).message || `Request failed (${res.status})`);
+  }
+  return data as T;
+}
