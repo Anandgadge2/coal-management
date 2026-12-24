@@ -8,7 +8,7 @@
     "scheme": "coalflow",
     "splash": {
       "resizeMode": "contain",
-      "backgroundColor": "#5340C9"
+      "backgroundColor": "#0F172A"
     },
     "ios": {
       "supportsTablet": true,
@@ -28,7 +28,7 @@
       ]
     },
     "extra": {
-      "apiBaseUrl": "http://localhost:3000/api/v1",
+      "apiBaseUrl": "https://coal-frontend-pugarch.vercel.app/api/v1",
       "eas": {
         "projectId": "0e2953bf-be9c-4f62-b69a-3ed3f43e770a"
       }

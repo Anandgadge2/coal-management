@@ -1,5 +1,10 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import {
+  ActivityIndicator,
+  Alert,
+  KeyboardAvoidingView,
+  Platform,
+  RefreshControl,
   SafeAreaView,
   ScrollView,
   StyleSheet,
@@ -7,13 +12,12 @@ import {
   TextInput,
   TouchableOpacity,
   View,
-  ActivityIndicator,
-  Alert,
-  RefreshControl,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
+import { Ionicons } from '@expo/vector-icons';
 import QRCode from 'react-native-qrcode-svg';
 import {
+  DEFAULT_API_URL,
   apiRequest,
   enqueueOfflineCommand,
   flushOfflineQueue,
@@ -27,25 +31,11 @@ import {
   type PendingCommand,
 } from './src/lib/api';
 import { LOCALE_OPTIONS, tr, type MobileLocale } from './src/i18n';
-
-const COLORS = {
-  canvas: '#F5F6FA',
-  surface: '#FFFFFF',
-  border: '#E5E6EF',
-  ink: '#191B2D',
-  muted: '#565B72',
-  primary: '#5340C9',
-  selected: '#EFEDFF',
-  successBg: '#DEF6EE',
-  successText: '#116049',
-  warnBg: '#FFF1D8',
-  warnText: '#814406',
-  dangerBg: '#FCE8E7',
-  dangerText: '#942B34',
-};
+import { SHADOW, THEME, getStatusTone } from './src/theme';
 
 type DriverTab = 'home' | 'trips' | 'pass' | 'grievances' | 'profile';
 type TransporterTab = 'home' | 'checkin' | 'queue' | 'trips' | 'profile';
+type IconName = React.ComponentProps<typeof Ionicons>['name'];
 
 interface TripItem {
   id: string;
@@ -85,37 +75,145 @@ interface MasterOptions {
   destinations: Array<{ id: string; name: string }>;
 }
 
+const GRIEVANCE_CATEGORIES: Array<{
+  key: 'rto' | 'revenue' | 'stoppage' | 'unclear';
+  label: string;
+  icon: IconName;
+}> = [
+  { key: 'rto', label: 'RTO', icon: 'car-outline' },
+  { key: 'revenue', label: 'Revenue', icon: 'cash-outline' },
+  { key: 'stoppage', label: 'Stoppage', icon: 'hand-left-outline' },
+  { key: 'unclear', label: 'Other', icon: 'help-circle-outline' },
+];
+
+function StatusBadge({ label }: { label?: string | null }) {
+  const tone = getStatusTone(label);
+  return (
+    <View style={[styles.statusBadge, { backgroundColor: tone.bg, borderColor: tone.border }]}>
+      <View style={[styles.statusDot, { backgroundColor: tone.text }]} />
+      <Text style={[styles.statusBadgeText, { color: tone.text }]}>
+        {(label || 'active').replace(/_/g, ' ')}
+      </Text>
+    </View>
+  );
+}
+
+function SectionHeading({
+  icon,
+  title,
+  subtitle,
+}: {
+  icon: IconName;
+  title: string;
+  subtitle?: string;
+}) {
+  return (
+    <View style={styles.sectionHeading}>
+      <View style={styles.sectionHeadingIcon}>
+        <Ionicons name={icon} size={18} color={THEME.primary} />
+      </View>
+      <View style={{ flex: 1 }}>
+        <Text style={styles.sectionHeadingTitle}>{title}</Text>
+        {subtitle ? <Text style={styles.sectionHeadingSub}>{subtitle}</Text> : null}
+      </View>
+    </View>
+  );
+}
+
+function KpiCard({
+  icon,
+  label,
+  value,
+  bg,
+  border,
+  accent,
+}: {
+  icon: IconName;
+  label: string;
+  value: string | number;
+  bg: string;
+  border: string;
+  accent: string;
+}) {
+  return (
+    <View style={[styles.kpiCard, { backgroundColor: bg, borderColor: border }]}>
+      <View style={styles.kpiTop}>
+        <View style={[styles.kpiIconWrap, { backgroundColor: '#FFFFFF' }]}>
+          <Ionicons name={icon} size={18} color={accent} />
+        </View>
+        <Text style={[styles.kpiValue, { color: THEME.ink }]}>{value}</Text>
+      </View>
+      <Text style={[styles.kpiLabel, { color: accent }]}>{label}</Text>
+    </View>
+  );
+}
+
 function PickerGroup({
   label,
+  icon,
   options,
   selectedId,
   onSelect,
 }: {
   label: string;
+  icon: IconName;
   options: Array<{ id: string; label: string }>;
   selectedId: string;
   onSelect: (id: string) => void;
 }) {
   return (
-    <View style={{ marginTop: 12 }}>
-      <Text style={styles.label}>{label}</Text>
+    <View style={styles.pickerGroup}>
+      <View style={styles.pickerLabelRow}>
+        <Ionicons name={icon} size={14} color={THEME.muted} />
+        <Text style={styles.labelInline}>{label}</Text>
+      </View>
       {options.length === 0 ? (
-        <Text style={styles.muted}>No options loaded yet — pull to refresh.</Text>
+        <View style={styles.emptyInline}>
+          <Ionicons name="information-circle-outline" size={16} color={THEME.mutedLight} />
+          <Text style={styles.emptyInlineText}>No options loaded — pull down to refresh.</Text>
+        </View>
       ) : (
-        <View style={styles.localeRow}>
-          {options.map((opt) => (
-            <TouchableOpacity
-              key={opt.id}
-              onPress={() => onSelect(opt.id)}
-              style={[styles.chip, selectedId === opt.id && styles.chipActive]}
-            >
-              <Text style={[styles.chipText, selectedId === opt.id && styles.chipTextActive]}>
-                {opt.label}
-              </Text>
-            </TouchableOpacity>
-          ))}
+        <View style={styles.chipWrap}>
+          {options.map((opt) => {
+            const active = selectedId === opt.id;
+            return (
+              <TouchableOpacity
+                key={opt.id}
+                onPress={() => onSelect(opt.id)}
+                activeOpacity={0.75}
+                style={[styles.chip, active && styles.chipActive]}
+              >
+                {active && (
+                  <Ionicons name="checkmark-circle" size={15} color={THEME.primary} />
+                )}
+                <Text style={[styles.chipText, active && styles.chipTextActive]}>
+                  {opt.label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
         </View>
       )}
+    </View>
+  );
+}
+
+function EmptyState({
+  icon,
+  title,
+  subtitle,
+}: {
+  icon: IconName;
+  title: string;
+  subtitle: string;
+}) {
+  return (
+    <View style={styles.emptyCard}>
+      <View style={styles.emptyIconCircle}>
+        <Ionicons name={icon} size={26} color={THEME.primary} />
+      </View>
+      <Text style={styles.emptyTitle}>{title}</Text>
+      <Text style={styles.emptySub}>{subtitle}</Text>
     </View>
   );
 }
@@ -124,11 +222,13 @@ export default function App() {
   const [booting, setBooting] = useState(true);
   const [locale, setLocale] = useState<MobileLocale>('en-IN');
   const [user, setUser] = useState<MobileUser | null>(null);
-  const [apiUrl, setApiUrlInput] = useState('https://your-coalflow-portal.vercel.app/api/v1');
+  const [apiUrl, setApiUrlInput] = useState(DEFAULT_API_URL);
 
   // Auth form
-  const [email, setEmail] = useState('driver@coalflow.local');
+  const [email, setEmail] = useState('driver@coalflow.demo');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [showServerConfig, setShowServerConfig] = useState(false);
   const [authBusy, setAuthBusy] = useState(false);
 
   // Navigation
@@ -151,7 +251,9 @@ export default function App() {
   const [syncing, setSyncing] = useState(false);
 
   // Grievance form (offline-first)
-  const [caseCategory, setCaseCategory] = useState<'revenue' | 'rto' | 'stoppage' | 'unclear'>('rto');
+  const [caseCategory, setCaseCategory] = useState<'revenue' | 'rto' | 'stoppage' | 'unclear'>(
+    'rto',
+  );
   const [caseDistrict, setCaseDistrict] = useState('OD-ANGUL');
   const [caseText, setCaseText] = useState('');
 
@@ -159,7 +261,7 @@ export default function App() {
   const [receivedTonnes, setReceivedTonnes] = useState('');
   const [proofRef, setProofRef] = useState('');
 
-  // FIFO check-in form (Transporter — real selectors!)
+  // FIFO check-in form (Transporter)
   const [poolId, setPoolId] = useState('');
   const [pointId, setPointId] = useState('');
   const [vehicleId, setVehicleId] = useState('');
@@ -376,8 +478,13 @@ export default function App() {
 
   if (booting) {
     return (
-      <SafeAreaView style={styles.center}>
-        <ActivityIndicator size="large" color={COLORS.primary} />
+      <SafeAreaView style={styles.bootScreen}>
+        <StatusBar style="light" />
+        <View style={styles.bootLogo}>
+          <Ionicons name="layers" size={32} color="#FFFFFF" />
+        </View>
+        <Text style={styles.bootTitle}>CoalFlow Field</Text>
+        <ActivityIndicator size="small" color="#6EE7B7" style={{ marginTop: 20 }} />
       </SafeAreaView>
     );
   }
@@ -392,190 +499,549 @@ export default function App() {
     remainingSec % 60,
   ).padStart(2, '0')}`;
 
+  const selectedDests = [dest1, dest2, dest3].filter(Boolean);
+  const hasDuplicateDest =
+    selectedDests.length > 0 && new Set(selectedDests).size !== selectedDests.length;
+
+  // ===================== AUTH SCREEN =====================
   if (!user) {
     return (
-      <SafeAreaView style={styles.safe}>
-        <StatusBar style="dark" />
-        <ScrollView contentContainerStyle={styles.authContainer}>
-          <View style={styles.brandMark}>
-            <Text style={styles.brandMarkText}>CF</Text>
-          </View>
-          <Text style={styles.title}>{tr('appTitle', locale)}</Text>
-          <Text style={styles.subtitle}>{tr('signInSubtitle', locale)}</Text>
+      <View style={styles.authRoot}>
+        <StatusBar style="light" />
+        <KeyboardAvoidingView
+          style={{ flex: 1 }}
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        >
+          <ScrollView
+            contentContainerStyle={styles.authScroll}
+            keyboardShouldPersistTaps="handled"
+          >
+            {/* Dark Slate Executive Brand Header */}
+            <View style={styles.authHero}>
+              <View style={styles.authHeroBadge}>
+                <Ionicons name="shield-checkmark" size={13} color="#6EE7B7" />
+                <Text style={styles.authHeroBadgeText}>COAL OPERATIONS · FIELD</Text>
+              </View>
 
-          <View style={styles.localeRow}>
-            {LOCALE_OPTIONS.map((opt) => (
-              <TouchableOpacity
-                key={opt.code}
-                onPress={() => setLocale(opt.code)}
-                style={[styles.chip, locale === opt.code && styles.chipActive]}
-              >
-                <Text style={[styles.chipText, locale === opt.code && styles.chipTextActive]}>
-                  {opt.label}
-                </Text>
-              </TouchableOpacity>
-            ))}
-          </View>
+              <View style={styles.authBrandRow}>
+                <View style={styles.brandMark}>
+                  <Ionicons name="layers" size={26} color="#FFFFFF" />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.authTitle}>{tr('appTitle', locale)}</Text>
+                  <Text style={styles.authSubtitle}>{tr('signInSubtitle', locale)}</Text>
+                </View>
+              </View>
 
-          <View style={styles.card}>
-            <Text style={styles.label}>{tr('emailLabel', locale)}</Text>
-            <TextInput
-              value={email}
-              onChangeText={setEmail}
-              autoCapitalize="none"
-              keyboardType="email-address"
-              style={styles.input}
-            />
+              {/* Language Switcher */}
+              <View style={styles.authLocaleBar}>
+                <Ionicons name="globe-outline" size={15} color="#94A3B8" />
+                {LOCALE_OPTIONS.map((opt) => {
+                  const active = locale === opt.code;
+                  return (
+                    <TouchableOpacity
+                      key={opt.code}
+                      onPress={() => setLocale(opt.code)}
+                      activeOpacity={0.75}
+                      style={[styles.authLocalePill, active && styles.authLocalePillActive]}
+                    >
+                      <Text
+                        style={[
+                          styles.authLocaleText,
+                          active && styles.authLocaleTextActive,
+                        ]}
+                      >
+                        {opt.label}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            </View>
 
-            <Text style={styles.label}>{tr('passwordLabel', locale)}</Text>
-            <TextInput
-              value={password}
-              onChangeText={setPassword}
-              secureTextEntry
-              placeholder="Enter password"
-              style={styles.input}
-            />
-
-            <Text style={styles.label}>API Server URL</Text>
-            <TextInput
-              value={apiUrl}
-              onChangeText={setApiUrlInput}
-              autoCapitalize="none"
-              style={styles.input}
-            />
-
-            <TouchableOpacity disabled={authBusy} onPress={handleLogin} style={styles.primaryBtn}>
-              <Text style={styles.primaryBtnText}>
-                {authBusy ? 'Signing in…' : tr('signIn', locale)}
+            {/* Sign-in Card */}
+            <View style={[styles.authCard, SHADOW.elevated]}>
+              <Text style={styles.authCardHeading}>Welcome back</Text>
+              <Text style={styles.authCardSub}>
+                Sign in with your CoalFlow fleet credentials
               </Text>
-            </TouchableOpacity>
-          </View>
-        </ScrollView>
-      </SafeAreaView>
+
+              <Text style={styles.label}>{tr('emailLabel', locale)}</Text>
+              <View style={styles.inputWrap}>
+                <Ionicons name="mail-outline" size={18} color={THEME.mutedLight} />
+                <TextInput
+                  value={email}
+                  onChangeText={setEmail}
+                  autoCapitalize="none"
+                  keyboardType="email-address"
+                  placeholder="driver@coalflow.demo"
+                  placeholderTextColor={THEME.mutedLight}
+                  style={styles.inputInner}
+                />
+              </View>
+
+              <Text style={styles.label}>{tr('passwordLabel', locale)}</Text>
+              <View style={styles.inputWrap}>
+                <Ionicons name="lock-closed-outline" size={18} color={THEME.mutedLight} />
+                <TextInput
+                  value={password}
+                  onChangeText={setPassword}
+                  secureTextEntry={!showPassword}
+                  placeholder="Enter password"
+                  placeholderTextColor={THEME.mutedLight}
+                  style={styles.inputInner}
+                />
+                <TouchableOpacity
+                  onPress={() => setShowPassword((v) => !v)}
+                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                >
+                  <Ionicons
+                    name={showPassword ? 'eye-off-outline' : 'eye-outline'}
+                    size={19}
+                    color={THEME.mutedLight}
+                  />
+                </TouchableOpacity>
+              </View>
+
+              {/* Collapsible Server URL */}
+              <TouchableOpacity
+                onPress={() => setShowServerConfig((v) => !v)}
+                style={styles.serverToggle}
+                activeOpacity={0.7}
+              >
+                <Ionicons name="server-outline" size={15} color={THEME.primary} />
+                <Text style={styles.serverToggleText}>API Server URL</Text>
+                <Ionicons
+                  name={showServerConfig ? 'chevron-up' : 'chevron-down'}
+                  size={15}
+                  color={THEME.mutedLight}
+                />
+              </TouchableOpacity>
+
+              {showServerConfig && (
+                <View style={styles.inputWrap}>
+                  <Ionicons name="link-outline" size={18} color={THEME.mutedLight} />
+                  <TextInput
+                    value={apiUrl}
+                    onChangeText={setApiUrlInput}
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    placeholder="https://coal-frontend-pugarch.vercel.app/api/v1"
+                    placeholderTextColor={THEME.mutedLight}
+                    style={styles.inputInner}
+                  />
+                </View>
+              )}
+
+              <TouchableOpacity
+                disabled={authBusy}
+                onPress={handleLogin}
+                activeOpacity={0.85}
+                style={[styles.primaryBtn, authBusy && { opacity: 0.7 }]}
+              >
+                {authBusy ? (
+                  <ActivityIndicator size="small" color="#FFFFFF" />
+                ) : (
+                  <>
+                    <Text style={styles.primaryBtnText}>{tr('signIn', locale)}</Text>
+                    <Ionicons name="arrow-forward" size={18} color="#FFFFFF" />
+                  </>
+                )}
+              </TouchableOpacity>
+
+              <View style={styles.authFooterNote}>
+                <Ionicons name="cloud-done-outline" size={14} color={THEME.mutedLight} />
+                <Text style={styles.authFooterText} numberOfLines={1}>
+                  {apiUrl.replace(/^https?:\/\//, '')}
+                </Text>
+              </View>
+            </View>
+          </ScrollView>
+        </KeyboardAvoidingView>
+      </View>
     );
   }
 
+  // ===================== MAIN APP =====================
   const activeTrip = trips[0];
-  const tabs: Array<{ key: string; label: string }> = isDriver
+  const initials = (user.displayName || user.email || 'CF')
+    .split(/\s+/)
+    .map((w) => w[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase();
+
+  const tabs: Array<{
+    key: string;
+    label: string;
+    icon: IconName;
+    iconActive: IconName;
+  }> = isDriver
     ? [
-        { key: 'home', label: tr('tabHome', locale) },
-        { key: 'trips', label: tr('tabTrips', locale) },
-        { key: 'pass', label: tr('tabPass', locale) },
-        { key: 'grievances', label: tr('tabGrievances', locale) },
-        { key: 'profile', label: tr('tabProfile', locale) },
+        { key: 'home', label: tr('tabHome', locale), icon: 'home-outline', iconActive: 'home' },
+        { key: 'trips', label: tr('tabTrips', locale), icon: 'navigate-outline', iconActive: 'navigate' },
+        { key: 'pass', label: tr('tabPass', locale), icon: 'qr-code-outline', iconActive: 'qr-code' },
+        {
+          key: 'grievances',
+          label: tr('tabGrievances', locale),
+          icon: 'shield-checkmark-outline',
+          iconActive: 'shield-checkmark',
+        },
+        {
+          key: 'profile',
+          label: tr('tabProfile', locale),
+          icon: 'person-circle-outline',
+          iconActive: 'person-circle',
+        },
       ]
     : [
-        { key: 'home', label: tr('tabHome', locale) },
-        { key: 'checkin', label: tr('tabCheckIn', locale) },
-        { key: 'queue', label: tr('tabQueue', locale) },
-        { key: 'trips', label: tr('tabTrips', locale) },
-        { key: 'profile', label: tr('tabProfile', locale) },
+        { key: 'home', label: tr('tabHome', locale), icon: 'home-outline', iconActive: 'home' },
+        {
+          key: 'checkin',
+          label: tr('tabCheckIn', locale),
+          icon: 'add-circle-outline',
+          iconActive: 'add-circle',
+        },
+        { key: 'queue', label: tr('tabQueue', locale), icon: 'list-outline', iconActive: 'list' },
+        { key: 'trips', label: tr('tabTrips', locale), icon: 'navigate-outline', iconActive: 'navigate' },
+        {
+          key: 'profile',
+          label: tr('tabProfile', locale),
+          icon: 'person-circle-outline',
+          iconActive: 'person-circle',
+        },
       ];
+
   const currentTab = isDriver ? driverTab : transporterTab;
 
   return (
     <SafeAreaView style={styles.safe}>
       <StatusBar style="dark" />
+
+      {/* Clean Modern Header */}
       <View style={styles.header}>
-        <View>
-          <Text style={styles.headerTitle}>{tr('appTitle', locale)}</Text>
-          <Text style={styles.headerSub}>
-            {user.displayName} · {user.role.replace('_', ' ')}
-          </Text>
-        </View>
-        {pendingQueue.length > 0 && (
-          <View style={styles.warnBadge}>
-            <Text style={styles.warnBadgeText}>{pendingQueue.length} queued</Text>
+        <View style={styles.headerLeft}>
+          <View style={styles.headerLogo}>
+            <Ionicons name="layers" size={18} color="#FFFFFF" />
           </View>
-        )}
+          <View>
+            <Text style={styles.headerTitle}>{tr('appTitle', locale)}</Text>
+            <Text style={styles.headerSub}>
+              {user.displayName} · {user.role.replace(/_/g, ' ')}
+            </Text>
+          </View>
+        </View>
+
+        <View style={styles.headerRight}>
+          {pendingQueue.length > 0 && (
+            <View style={styles.warnBadge}>
+              <Ionicons name="cloud-offline-outline" size={13} color={THEME.warnText} />
+              <Text style={styles.warnBadgeText}>{pendingQueue.length}</Text>
+            </View>
+          )}
+          <TouchableOpacity
+            onPress={loadWorkspaceData}
+            style={styles.headerIconBtn}
+            activeOpacity={0.7}
+          >
+            <Ionicons
+              name={refreshing ? 'sync' : 'refresh-outline'}
+              size={18}
+              color={THEME.ink}
+            />
+          </TouchableOpacity>
+        </View>
       </View>
 
       <ScrollView
         style={styles.body}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={loadWorkspaceData} />}
+        contentContainerStyle={{ paddingBottom: 24 }}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={loadWorkspaceData}
+            tintColor={THEME.primary}
+            colors={[THEME.primary]}
+          />
+        }
       >
+        {/* =================== HOME TAB =================== */}
         {currentTab === 'home' && (
           <View style={styles.section}>
-            <View style={styles.heroCard}>
-              <Text style={styles.heroLabel}>
-                {isDriver ? tr('nextPickup', locale) : 'FIFO Fleet Readiness'}
-              </Text>
+            {/* Executive Dark Slate Hero Card */}
+            <View style={[styles.heroCard, SHADOW.elevated]}>
+              <View style={styles.heroTopRow}>
+                <View style={styles.heroPill}>
+                  <View style={styles.heroPulseDot} />
+                  <Text style={styles.heroPillText}>
+                    {isDriver ? tr('nextPickup', locale) : 'LIVE FIFO POOL'}
+                  </Text>
+                </View>
+                {isDriver && (
+                  <View style={styles.heroClock}>
+                    <Ionicons name="time-outline" size={13} color="#A7F3D0" />
+                    <Text style={styles.heroClockText}>{countdownText}</Text>
+                  </View>
+                )}
+              </View>
+
               <Text style={styles.heroMetric}>
-                {isDriver ? activeTrip?.code || 'No active trip' : `${queueItems.length} in queue`}
-              </Text>
-              <Text style={styles.heroMeta}>
                 {isDriver
-                  ? activeTrip
-                    ? `${activeTrip.plate_no ?? ''} · Reporting clock ${countdownText}`
-                    : 'Assigned trips appear here automatically.'
-                  : `${trips.length} trips synced · ${master.vehicles.length} vehicles loaded`}
+                  ? activeTrip?.code || 'No active trip'
+                  : `${queueItems.length} in queue`}
               </Text>
+
+              <View style={styles.heroMetaRow}>
+                <Ionicons
+                  name={isDriver ? 'car-sport-outline' : 'analytics-outline'}
+                  size={15}
+                  color="#94A3B8"
+                />
+                <Text style={styles.heroMeta}>
+                  {isDriver
+                    ? activeTrip
+                      ? `${activeTrip.plate_no ?? 'Assigned vehicle'} · ${activeTrip.site_name || 'Mine'} → ${activeTrip.destination_name || 'Plant'}`
+                      : 'Assigned trips will appear here automatically.'
+                    : `${trips.length} trips synced · ${master.vehicles.length} vehicles ready`}
+                </Text>
+              </View>
             </View>
 
-            <View style={styles.card}>
-              <Text style={styles.cardTitle}>Offline Sync Queue</Text>
-              <Text style={styles.muted}>
-                {pendingQueue.length === 0
-                  ? tr('offlineBadge', locale)
-                  : `${pendingQueue.length} item(s) — ${tr('syncPending', locale)}`}
-              </Text>
+            {/* Semantic KPI Grid (matches web portal KPI tints) */}
+            <View style={styles.kpiGrid}>
+              <KpiCard
+                icon="navigate-outline"
+                label="Trips"
+                value={trips.length}
+                bg={THEME.successBg}
+                border={THEME.successBorder}
+                accent={THEME.successText}
+              />
+              {isDriver ? (
+                <KpiCard
+                  icon="shield-checkmark-outline"
+                  label="Grievances"
+                  value={cases.length}
+                  bg={THEME.infoBg}
+                  border={THEME.infoBorder}
+                  accent={THEME.infoText}
+                />
+              ) : (
+                <KpiCard
+                  icon="list-outline"
+                  label="In Queue"
+                  value={queueItems.length}
+                  bg={THEME.infoBg}
+                  border={THEME.infoBorder}
+                  accent={THEME.infoText}
+                />
+              )}
+              <KpiCard
+                icon={pendingQueue.length > 0 ? 'cloud-upload-outline' : 'cloud-done-outline'}
+                label="Pending Sync"
+                value={pendingQueue.length}
+                bg={pendingQueue.length > 0 ? THEME.warnBg : THEME.slateBg}
+                border={pendingQueue.length > 0 ? THEME.warnBorder : THEME.slateBorder}
+                accent={pendingQueue.length > 0 ? THEME.warnText : THEME.slateText}
+              />
+              <KpiCard
+                icon={isDriver ? 'time-outline' : 'bus-outline'}
+                label={isDriver ? 'Window' : 'Vehicles'}
+                value={isDriver ? countdownText : master.vehicles.length}
+                bg={THEME.slateBg}
+                border={THEME.slateBorder}
+                accent={THEME.slateText}
+              />
+            </View>
+
+            {/* Quick Actions */}
+            <Text style={styles.groupLabel}>Quick Actions</Text>
+            <View style={styles.quickRow}>
+              {isDriver ? (
+                <>
+                  <TouchableOpacity
+                    style={[styles.quickBtn, SHADOW.card]}
+                    onPress={() => setDriverTab('pass')}
+                    activeOpacity={0.75}
+                  >
+                    <View style={[styles.quickIcon, { backgroundColor: THEME.primarySoft }]}>
+                      <Ionicons name="qr-code" size={20} color={THEME.primary} />
+                    </View>
+                    <Text style={styles.quickLabel}>QR Pass</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={[styles.quickBtn, SHADOW.card]}
+                    onPress={() => setDriverTab('grievances')}
+                    activeOpacity={0.75}
+                  >
+                    <View style={[styles.quickIcon, { backgroundColor: THEME.infoBg }]}>
+                      <Ionicons name="shield-checkmark" size={20} color={THEME.infoText} />
+                    </View>
+                    <Text style={styles.quickLabel}>Grievance</Text>
+                  </TouchableOpacity>
+                </>
+              ) : (
+                <>
+                  <TouchableOpacity
+                    style={[styles.quickBtn, SHADOW.card]}
+                    onPress={() => setTransporterTab('checkin')}
+                    activeOpacity={0.75}
+                  >
+                    <View style={[styles.quickIcon, { backgroundColor: THEME.primarySoft }]}>
+                      <Ionicons name="add-circle" size={20} color={THEME.primary} />
+                    </View>
+                    <Text style={styles.quickLabel}>FIFO Check-In</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={[styles.quickBtn, SHADOW.card]}
+                    onPress={() => setTransporterTab('queue')}
+                    activeOpacity={0.75}
+                  >
+                    <View style={[styles.quickIcon, { backgroundColor: THEME.infoBg }]}>
+                      <Ionicons name="list" size={20} color={THEME.infoText} />
+                    </View>
+                    <Text style={styles.quickLabel}>Queue Monitor</Text>
+                  </TouchableOpacity>
+                </>
+              )}
+            </View>
+
+            {/* Offline Sync Queue Card */}
+            <View style={[styles.card, SHADOW.card]}>
+              <View style={styles.rowBetween}>
+                <SectionHeading
+                  icon={pendingQueue.length > 0 ? 'cloud-offline-outline' : 'cloud-done-outline'}
+                  title="Offline Sync Queue"
+                  subtitle={
+                    pendingQueue.length === 0
+                      ? tr('offlineBadge', locale)
+                      : `${pendingQueue.length} item(s) — ${tr('syncPending', locale)}`
+                  }
+                />
+              </View>
               <TouchableOpacity
                 disabled={syncing}
                 onPress={handleSyncNow}
-                style={[styles.secondaryBtn, { marginTop: 12 }]}
+                activeOpacity={0.8}
+                style={styles.secondaryBtn}
               >
-                <Text style={styles.secondaryBtnText}>
-                  {syncing ? 'Syncing…' : tr('syncNow', locale)}
-                </Text>
+                {syncing ? (
+                  <ActivityIndicator size="small" color={THEME.primary} />
+                ) : (
+                  <>
+                    <Ionicons name="sync-outline" size={16} color={THEME.primary} />
+                    <Text style={styles.secondaryBtnText}>{tr('syncNow', locale)}</Text>
+                  </>
+                )}
               </TouchableOpacity>
             </View>
           </View>
         )}
 
+        {/* =================== QR PASS TAB (Driver) =================== */}
         {isDriver && driverTab === 'pass' && (
           <View style={styles.section}>
-            <View style={[styles.card, { alignItems: 'center' }]}>
-              <Text style={styles.cardTitle}>Digital Trip QR Pass</Text>
-              <Text style={[styles.muted, { marginBottom: 16 }]}>
-                Reporting window countdown: {countdownText}
-              </Text>
-              <View style={styles.qrBox}>
-                <QRCode
-                  value={activeTrip?.pass_token || activeTrip?.code || 'NO-ACTIVE-TRIP'}
-                  size={200}
-                />
+            <View style={[styles.passCard, SHADOW.elevated]}>
+              <View style={styles.passHeader}>
+                <View style={styles.rowBetween}>
+                  <View style={styles.heroPill}>
+                    <Ionicons name="shield-checkmark" size={12} color="#6EE7B7" />
+                    <Text style={styles.heroPillText}>DIGITAL GATE PASS</Text>
+                  </View>
+                  <View style={styles.heroClock}>
+                    <Ionicons name="time-outline" size={13} color="#A7F3D0" />
+                    <Text style={styles.heroClockText}>{countdownText}</Text>
+                  </View>
+                </View>
+                <Text style={styles.passCode}>
+                  {activeTrip?.code || 'NO ACTIVE TRIP'}
+                </Text>
+                <Text style={styles.passPlate}>
+                  {activeTrip?.plate_no || 'Vehicle pending assignment'}
+                </Text>
               </View>
-              <Text style={[styles.cardTitle, { marginTop: 16 }]}>
-                {activeTrip?.code || 'No assigned trip'}
-              </Text>
-              <Text style={styles.muted}>{activeTrip?.plate_no || '—'}</Text>
+
+              <View style={styles.passPerforation}>
+                <View style={styles.notchLeft} />
+                <View style={styles.dashedLine} />
+                <View style={styles.notchRight} />
+              </View>
+
+              <View style={styles.passBody}>
+                <View style={styles.qrFrame}>
+                  <QRCode
+                    value={activeTrip?.pass_token || activeTrip?.code || 'NO-ACTIVE-TRIP'}
+                    size={196}
+                    color={THEME.ink}
+                    backgroundColor="#FFFFFF"
+                  />
+                </View>
+                <Text style={styles.passHint}>
+                  Present this QR pass at the mine reporting gate for verification.
+                </Text>
+                {activeTrip && (
+                  <View style={styles.passMetaStrip}>
+                    <Ionicons name="location-outline" size={15} color={THEME.primary} />
+                    <Text style={styles.passMetaText}>
+                      {activeTrip.site_name || 'Mine'} → {activeTrip.destination_name || 'Plant'}
+                    </Text>
+                  </View>
+                )}
+              </View>
             </View>
           </View>
         )}
 
+        {/* =================== GRIEVANCES TAB (Driver) =================== */}
         {isDriver && driverTab === 'grievances' && (
           <View style={styles.section}>
-            <View style={styles.card}>
-              <Text style={styles.cardTitle}>{tr('raiseGrievance', locale)}</Text>
-              <Text style={styles.privacyNote}>{tr('grievancePrivacy', locale)}</Text>
+            <View style={[styles.card, SHADOW.card]}>
+              <SectionHeading
+                icon="shield-checkmark-outline"
+                title={tr('raiseGrievance', locale)}
+                subtitle="Offline-capable & encrypted private ticket"
+              />
+
+              <View style={styles.privacyBanner}>
+                <Ionicons name="lock-closed" size={15} color={THEME.successText} />
+                <Text style={styles.privacyBannerText}>{tr('grievancePrivacy', locale)}</Text>
+              </View>
 
               <Text style={styles.label}>Category</Text>
-              <View style={styles.localeRow}>
-                {(['rto', 'revenue', 'stoppage', 'unclear'] as const).map((cat) => (
-                  <TouchableOpacity
-                    key={cat}
-                    onPress={() => setCaseCategory(cat)}
-                    style={[styles.chip, caseCategory === cat && styles.chipActive]}
-                  >
-                    <Text style={[styles.chipText, caseCategory === cat && styles.chipTextActive]}>
-                      {cat.toUpperCase()}
-                    </Text>
-                  </TouchableOpacity>
-                ))}
+              <View style={styles.chipWrap}>
+                {GRIEVANCE_CATEGORIES.map((cat) => {
+                  const active = caseCategory === cat.key;
+                  return (
+                    <TouchableOpacity
+                      key={cat.key}
+                      onPress={() => setCaseCategory(cat.key)}
+                      activeOpacity={0.75}
+                      style={[styles.chip, active && styles.chipActive]}
+                    >
+                      <Ionicons
+                        name={cat.icon}
+                        size={15}
+                        color={active ? THEME.primary : THEME.muted}
+                      />
+                      <Text style={[styles.chipText, active && styles.chipTextActive]}>
+                        {cat.label}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
               </View>
 
               <Text style={styles.label}>District code</Text>
-              <TextInput value={caseDistrict} onChangeText={setCaseDistrict} style={styles.input} />
+              <View style={styles.inputWrap}>
+                <Ionicons name="map-outline" size={17} color={THEME.mutedLight} />
+                <TextInput
+                  value={caseDistrict}
+                  onChangeText={setCaseDistrict}
+                  placeholder="OD-ANGUL"
+                  placeholderTextColor={THEME.mutedLight}
+                  style={styles.inputInner}
+                />
+              </View>
 
               <Text style={styles.label}>Incident description</Text>
               <TextInput
@@ -584,26 +1050,41 @@ export default function App() {
                 multiline
                 numberOfLines={4}
                 placeholder="Describe what happened..."
-                style={[styles.input, { height: 96, textAlignVertical: 'top', paddingTop: 10 }]}
+                placeholderTextColor={THEME.mutedLight}
+                style={styles.textArea}
               />
 
-              <TouchableOpacity onPress={submitGrievance} style={styles.primaryBtn}>
+              <TouchableOpacity
+                onPress={submitGrievance}
+                activeOpacity={0.85}
+                style={styles.primaryBtn}
+              >
+                <Ionicons name="paper-plane-outline" size={17} color="#FFFFFF" />
                 <Text style={styles.primaryBtnText}>{tr('submitGrievance', locale)}</Text>
               </TouchableOpacity>
             </View>
 
-            <View style={styles.card}>
-              <Text style={styles.cardTitle}>My Grievance History ({cases.length})</Text>
+            <View style={[styles.card, SHADOW.card]}>
+              <SectionHeading
+                icon="document-text-outline"
+                title={`My Grievance History (${cases.length})`}
+              />
               {cases.length === 0 ? (
-                <Text style={styles.muted}>No submitted tickets yet.</Text>
+                <View style={styles.emptyInline}>
+                  <Ionicons name="file-tray-outline" size={18} color={THEME.mutedLight} />
+                  <Text style={styles.emptyInlineText}>No submitted tickets yet.</Text>
+                </View>
               ) : (
                 cases.map((c) => (
                   <View key={c.id} style={styles.listRow}>
                     <View style={styles.rowBetween}>
-                      <Text style={styles.rowTitle}>{c.ticket_no || c.id.slice(0, 8)}</Text>
-                      <Text style={styles.statusPill}>{c.status || 'received'}</Text>
+                      <View style={styles.inlineRow}>
+                        <Ionicons name="ticket-outline" size={16} color={THEME.primary} />
+                        <Text style={styles.rowTitle}>{c.ticket_no || c.id.slice(0, 8)}</Text>
+                      </View>
+                      <StatusBadge label={c.status || 'received'} />
                     </View>
-                    <Text style={styles.muted}>
+                    <Text style={styles.rowMeta}>
                       {(c.category || 'unclear').toUpperCase()} · {c.district_code || '—'}
                     </Text>
                   </View>
@@ -613,16 +1094,22 @@ export default function App() {
           </View>
         )}
 
+        {/* =================== FIFO CHECK-IN TAB (Transporter) =================== */}
         {!isDriver && transporterTab === 'checkin' && (
           <View style={styles.section}>
-            <View style={styles.card}>
-              <Text style={styles.cardTitle}>{tr('fifoCheckIn', locale)}</Text>
-              <Text style={styles.muted}>
-                Select from verified records below. Rank 3 distinct destinations.
-              </Text>
+            <View style={[styles.card, SHADOW.card]}>
+              <SectionHeading
+                icon="add-circle-outline"
+                title={tr('fifoCheckIn', locale)}
+                subtitle="Select verified fleet records and 3 distinct destinations."
+              />
 
+              <View style={styles.stepDivider}>
+                <Text style={styles.stepLabel}>1. POOL & REPORTING POINT</Text>
+              </View>
               <PickerGroup
                 label="Queue Pool"
+                icon="layers-outline"
                 options={master.pools.map((p) => ({ id: p.id, label: p.name }))}
                 selectedId={poolId}
                 onSelect={(id) => {
@@ -632,12 +1119,18 @@ export default function App() {
               />
               <PickerGroup
                 label="Reporting Point"
+                icon="location-outline"
                 options={filteredPoints.map((p) => ({ id: p.id, label: p.name }))}
                 selectedId={pointId}
                 onSelect={setPointId}
               />
+
+              <View style={styles.stepDivider}>
+                <Text style={styles.stepLabel}>2. VEHICLE & DRIVER</Text>
+              </View>
               <PickerGroup
                 label="Vehicle"
+                icon="car-sport-outline"
                 options={master.vehicles.map((v) => ({
                   id: v.id,
                   label: `${v.plate_no} (${(Number(v.capacity_kg) / 1000).toFixed(0)}t)`,
@@ -647,56 +1140,102 @@ export default function App() {
               />
               <PickerGroup
                 label="Driver"
+                icon="person-outline"
                 options={master.drivers.map((d) => ({ id: d.id, label: d.name }))}
                 selectedId={driverId}
                 onSelect={setDriverId}
               />
+
+              <View style={styles.stepDivider}>
+                <Text style={styles.stepLabel}>3. RANKED DESTINATIONS (3 DISTINCT)</Text>
+              </View>
+              {hasDuplicateDest && (
+                <View style={styles.warnBanner}>
+                  <Ionicons name="warning-outline" size={15} color={THEME.warnText} />
+                  <Text style={styles.warnBannerText}>
+                    Each preference must be a different destination.
+                  </Text>
+                </View>
+              )}
               <PickerGroup
-                label="Destination Preference 1"
+                label="Preference 1"
+                icon="flag-outline"
                 options={master.destinations.map((d) => ({ id: d.id, label: d.name }))}
                 selectedId={dest1}
                 onSelect={setDest1}
               />
               <PickerGroup
-                label="Destination Preference 2"
+                label="Preference 2"
+                icon="flag-outline"
                 options={master.destinations.map((d) => ({ id: d.id, label: d.name }))}
                 selectedId={dest2}
                 onSelect={setDest2}
               />
               <PickerGroup
-                label="Destination Preference 3"
+                label="Preference 3"
+                icon="flag-outline"
                 options={master.destinations.map((d) => ({ id: d.id, label: d.name }))}
                 selectedId={dest3}
                 onSelect={setDest3}
               />
 
-              <TouchableOpacity onPress={submitCheckIn} style={styles.primaryBtn}>
+              <TouchableOpacity
+                onPress={submitCheckIn}
+                activeOpacity={0.85}
+                style={styles.primaryBtn}
+              >
+                <Ionicons name="add-circle-outline" size={18} color="#FFFFFF" />
                 <Text style={styles.primaryBtnText}>{tr('submitCheckIn', locale)}</Text>
               </TouchableOpacity>
             </View>
           </View>
         )}
 
+        {/* =================== QUEUE MONITOR TAB (Transporter) =================== */}
         {!isDriver && transporterTab === 'queue' && (
           <View style={styles.section}>
+            <View style={styles.summaryStrip}>
+              <Ionicons name="layers-outline" size={16} color={THEME.primary} />
+              <Text style={styles.summaryStripText}>
+                {queueItems.length} truck(s) in immutable FIFO queue
+              </Text>
+            </View>
+
             {queueItems.length === 0 ? (
-              <View style={styles.card}>
-                <Text style={styles.muted}>No trucks waiting in the FIFO queue.</Text>
-              </View>
+              <EmptyState
+                icon="file-tray-outline"
+                title="Queue is empty"
+                subtitle="No trucks are currently waiting in the FIFO queue. Check in a vehicle from the Check-In tab."
+              />
             ) : (
               queueItems.map((q) => (
-                <View key={q.id} style={styles.card}>
+                <View key={q.id} style={[styles.card, SHADOW.card]}>
                   <View style={styles.rowBetween}>
-                    <Text style={styles.cardTitle}>
-                      #{q.seq} · {q.plate_no}
-                    </Text>
-                    <Text style={styles.statusPill}>{q.status}</Text>
+                    <View style={styles.inlineRow}>
+                      <View style={styles.seqBadge}>
+                        <Text style={styles.seqBadgeText}>#{q.seq}</Text>
+                      </View>
+                      <Text style={styles.cardTitle}>{q.plate_no}</Text>
+                    </View>
+                    <StatusBadge label={q.status} />
                   </View>
-                  <Text style={styles.muted}>
-                    {q.driver_name} · {q.point_name}
-                  </Text>
+
+                  <View style={styles.metaList}>
+                    <View style={styles.metaItem}>
+                      <Ionicons name="person-outline" size={14} color={THEME.mutedLight} />
+                      <Text style={styles.metaItemText}>{q.driver_name}</Text>
+                    </View>
+                    <View style={styles.metaItem}>
+                      <Ionicons name="location-outline" size={14} color={THEME.mutedLight} />
+                      <Text style={styles.metaItemText}>{q.point_name}</Text>
+                    </View>
+                  </View>
+
                   {q.last_match_reason ? (
-                    <Text style={[styles.muted, { marginTop: 4 }]}>{q.last_match_reason}</Text>
+                    <View style={styles.reasonBox}>
+                      <Ionicons name="information-circle-outline" size={14} color={THEME.infoText} />
+                      <Text style={styles.reasonText}>{q.last_match_reason}</Text>
+                    </View>
                   ) : null}
                 </View>
               ))
@@ -704,47 +1243,83 @@ export default function App() {
           </View>
         )}
 
+        {/* =================== TRIPS TAB =================== */}
         {currentTab === 'trips' && (
           <View style={styles.section}>
             {trips.length === 0 ? (
-              <View style={styles.card}>
-                <Text style={styles.muted}>No trips assigned yet.</Text>
-              </View>
+              <EmptyState
+                icon="navigate-outline"
+                title="No trips assigned"
+                subtitle="Active and completed coal dispatch trips will appear here once assigned."
+              />
             ) : (
               trips.map((t) => (
-                <View key={t.id} style={styles.card}>
+                <View key={t.id} style={[styles.card, SHADOW.card]}>
                   <View style={styles.rowBetween}>
-                    <Text style={styles.cardTitle}>{t.code}</Text>
-                    <Text style={styles.statusPill}>{t.state || 'assigned'}</Text>
+                    <View style={styles.inlineRow}>
+                      <View style={styles.tripIconWrap}>
+                        <Ionicons name="cube-outline" size={18} color={THEME.primary} />
+                      </View>
+                      <View>
+                        <Text style={styles.cardTitle}>{t.code}</Text>
+                        <Text style={styles.cardSubMuted}>{t.plate_no || '—'}</Text>
+                      </View>
+                    </View>
+                    <StatusBadge label={t.state || 'assigned'} />
                   </View>
-                  <Text style={styles.muted}>
-                    {t.plate_no || '—'} · {t.site_name || 'Mine'} → {t.destination_name || 'Plant'}
-                  </Text>
+
+                  {/* Route Visualizer */}
+                  <View style={styles.routeBox}>
+                    <View style={styles.routeRow}>
+                      <View style={styles.routeDotOrigin} />
+                      <Text style={styles.routeText}>{t.site_name || 'Mine'}</Text>
+                    </View>
+                    <View style={styles.routeLine} />
+                    <View style={styles.routeRow}>
+                      <Ionicons name="location" size={14} color={THEME.primary} />
+                      <Text style={styles.routeText}>{t.destination_name || 'Plant'}</Text>
+                    </View>
+                  </View>
+
                   {t.planned_kg && (
-                    <Text style={styles.muted}>
-                      Planned: {(Number(t.planned_kg) / 1000).toFixed(3)} t
-                    </Text>
+                    <View style={styles.tonnageChip}>
+                      <Ionicons name="scale-outline" size={14} color={THEME.slateText} />
+                      <Text style={styles.tonnageText}>
+                        Planned: {(Number(t.planned_kg) / 1000).toFixed(3)} t
+                      </Text>
+                    </View>
                   )}
+
                   {isDriver && (
-                    <View style={{ marginTop: 12, borderTopWidth: 1, borderTopColor: COLORS.border, paddingTop: 10 }}>
-                      <Text style={styles.label}>Submit Delivery Proof</Text>
-                      <TextInput
-                        value={receivedTonnes}
-                        onChangeText={setReceivedTonnes}
-                        keyboardType="decimal-pad"
-                        placeholder="Received tonnes (e.g. 24.5)"
-                        style={styles.input}
-                      />
-                      <TextInput
-                        value={proofRef}
-                        onChangeText={setProofRef}
-                        placeholder="Receipt / POD number"
-                        style={[styles.input, { marginTop: 8 }]}
-                      />
+                    <View style={styles.podSection}>
+                      <Text style={styles.stepLabel}>SUBMIT DELIVERY PROOF</Text>
+                      <View style={[styles.inputWrap, { marginTop: 8 }]}>
+                        <Ionicons name="scale-outline" size={17} color={THEME.mutedLight} />
+                        <TextInput
+                          value={receivedTonnes}
+                          onChangeText={setReceivedTonnes}
+                          keyboardType="decimal-pad"
+                          placeholder="Received tonnes (e.g. 24.5)"
+                          placeholderTextColor={THEME.mutedLight}
+                          style={styles.inputInner}
+                        />
+                      </View>
+                      <View style={[styles.inputWrap, { marginTop: 8 }]}>
+                        <Ionicons name="receipt-outline" size={17} color={THEME.mutedLight} />
+                        <TextInput
+                          value={proofRef}
+                          onChangeText={setProofRef}
+                          placeholder="Receipt / POD number"
+                          placeholderTextColor={THEME.mutedLight}
+                          style={styles.inputInner}
+                        />
+                      </View>
                       <TouchableOpacity
                         onPress={() => submitDeliveryProof(t.id)}
+                        activeOpacity={0.8}
                         style={styles.secondaryBtn}
                       >
+                        <Ionicons name="checkmark-done-outline" size={17} color={THEME.primary} />
                         <Text style={styles.secondaryBtnText}>Send Delivery Proof</Text>
                       </TouchableOpacity>
                     </View>
@@ -755,39 +1330,79 @@ export default function App() {
           </View>
         )}
 
+        {/* =================== PROFILE TAB =================== */}
         {currentTab === 'profile' && (
           <View style={styles.section}>
-            <View style={styles.card}>
-              <Text style={styles.cardTitle}>{user.displayName}</Text>
-              <Text style={styles.muted}>{user.email}</Text>
-              <Text style={styles.muted}>
-                {user.orgName} · {user.role}
-              </Text>
-
-              <Text style={[styles.label, { marginTop: 16 }]}>Language</Text>
-              <View style={styles.localeRow}>
-                {LOCALE_OPTIONS.map((opt) => (
-                  <TouchableOpacity
-                    key={opt.code}
-                    onPress={() => setLocale(opt.code)}
-                    style={[styles.chip, locale === opt.code && styles.chipActive]}
-                  >
-                    <Text style={[styles.chipText, locale === opt.code && styles.chipTextActive]}>
-                      {opt.label}
-                    </Text>
-                  </TouchableOpacity>
-                ))}
+            <View style={[styles.card, SHADOW.card]}>
+              <View style={styles.profileHeader}>
+                <View style={styles.avatar}>
+                  <Text style={styles.avatarText}>{initials}</Text>
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.profileName}>{user.displayName}</Text>
+                  <Text style={styles.profileEmail}>{user.email}</Text>
+                  <View style={styles.inlineRow}>
+                    <StatusBadge label={user.role} />
+                  </View>
+                </View>
               </View>
 
-              <TouchableOpacity onPress={handleLogout} style={[styles.dangerBtn, { marginTop: 20 }]}>
-                <Text style={styles.dangerBtnText}>{tr('signOut', locale)}</Text>
-              </TouchableOpacity>
+              <View style={styles.infoDivider}>
+                <View style={styles.infoRow}>
+                  <Ionicons name="business-outline" size={16} color={THEME.mutedLight} />
+                  <Text style={styles.infoText}>{user.orgName}</Text>
+                </View>
+                <View style={styles.infoRow}>
+                  <Ionicons name="server-outline" size={16} color={THEME.mutedLight} />
+                  <Text style={styles.infoText} numberOfLines={1}>
+                    {apiUrl.replace(/^https?:\/\//, '')}
+                  </Text>
+                </View>
+              </View>
             </View>
+
+            <View style={[styles.card, SHADOW.card]}>
+              <SectionHeading
+                icon="globe-outline"
+                title="Language"
+                subtitle="Switch app language anytime"
+              />
+              <View style={[styles.chipWrap, { marginTop: 12 }]}>
+                {LOCALE_OPTIONS.map((opt) => {
+                  const active = locale === opt.code;
+                  return (
+                    <TouchableOpacity
+                      key={opt.code}
+                      onPress={() => setLocale(opt.code)}
+                      activeOpacity={0.75}
+                      style={[styles.chip, active && styles.chipActive]}
+                    >
+                      {active && (
+                        <Ionicons name="checkmark-circle" size={15} color={THEME.primary} />
+                      )}
+                      <Text style={[styles.chipText, active && styles.chipTextActive]}>
+                        {opt.label}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            </View>
+
+            <TouchableOpacity
+              onPress={handleLogout}
+              activeOpacity={0.8}
+              style={styles.dangerBtn}
+            >
+              <Ionicons name="log-out-outline" size={18} color={THEME.dangerText} />
+              <Text style={styles.dangerBtnText}>{tr('signOut', locale)}</Text>
+            </TouchableOpacity>
           </View>
         )}
       </ScrollView>
 
-      <View style={styles.tabBar}>
+      {/* Modern Icon Bottom Tab Bar */}
+      <View style={[styles.tabBar, SHADOW.tabBar]}>
         {tabs.map((tab) => {
           const active = currentTab === tab.key;
           return (
@@ -798,10 +1413,22 @@ export default function App() {
                   ? setDriverTab(tab.key as DriverTab)
                   : setTransporterTab(tab.key as TransporterTab)
               }
+              activeOpacity={0.7}
               style={styles.tabItem}
             >
-              <Text style={[styles.tabText, active && styles.tabTextActive]}>{tab.label}</Text>
-              {active && <View style={styles.tabIndicator} />}
+              <View style={[styles.tabIconPill, active && styles.tabIconPillActive]}>
+                <Ionicons
+                  name={active ? tab.iconActive : tab.icon}
+                  size={20}
+                  color={active ? THEME.primary : THEME.mutedLight}
+                />
+              </View>
+              <Text
+                numberOfLines={1}
+                style={[styles.tabText, active && styles.tabTextActive]}
+              >
+                {tab.label}
+              </Text>
             </TouchableOpacity>
           );
         })}
@@ -811,156 +1438,683 @@ export default function App() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: COLORS.canvas },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: COLORS.canvas },
-  authContainer: { padding: 20, justifyContent: 'center', flexGrow: 1 },
-  brandMark: {
-    width: 52,
-    height: 52,
-    borderRadius: 14,
-    backgroundColor: COLORS.primary,
+  // Boot Screen
+  bootScreen: {
+    flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 12,
+    backgroundColor: THEME.nav,
   },
-  brandMarkText: { color: '#fff', fontWeight: '800', fontSize: 20 },
-  title: { fontSize: 28, fontWeight: '800', color: COLORS.ink },
-  subtitle: { fontSize: 14, color: COLORS.muted, marginTop: 4, marginBottom: 16 },
+  bootLogo: {
+    width: 64,
+    height: 64,
+    borderRadius: 18,
+    backgroundColor: THEME.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  bootTitle: {
+    marginTop: 14,
+    color: '#FFFFFF',
+    fontSize: 22,
+    fontWeight: '800',
+    letterSpacing: -0.3,
+  },
+
+  // Base Layout
+  safe: { flex: 1, backgroundColor: THEME.canvas },
+  body: { flex: 1 },
+  section: { padding: 16, gap: 12 },
+
+  // Auth Screen
+  authRoot: { flex: 1, backgroundColor: THEME.canvas },
+  authScroll: { flexGrow: 1, backgroundColor: THEME.canvas, paddingBottom: 32 },
+  authHero: {
+    backgroundColor: THEME.nav,
+    paddingTop: Platform.OS === 'android' ? 54 : 64,
+    paddingBottom: 56,
+    paddingHorizontal: 22,
+    borderBottomLeftRadius: 28,
+    borderBottomRightRadius: 28,
+  },
+  authHeroBadge: {
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: 'rgba(4, 120, 87, 0.25)',
+    borderWidth: 1,
+    borderColor: 'rgba(110, 231, 183, 0.35)',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: THEME.radiusPill,
+    marginBottom: 18,
+  },
+  authHeroBadgeText: {
+    color: '#A7F3D0',
+    fontSize: 10,
+    fontWeight: '700',
+    letterSpacing: 0.8,
+  },
+  authBrandRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  brandMark: {
+    width: 54,
+    height: 54,
+    borderRadius: 16,
+    backgroundColor: THEME.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  authTitle: { fontSize: 27, fontWeight: '800', color: '#FFFFFF', letterSpacing: -0.5 },
+  authSubtitle: { fontSize: 13, color: '#CBD5E1', marginTop: 2 },
+  authLocaleBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginTop: 20,
+  },
+  authLocalePill: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: THEME.radiusPill,
+    backgroundColor: 'rgba(255,255,255,0.08)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.12)',
+  },
+  authLocalePillActive: {
+    backgroundColor: THEME.primary,
+    borderColor: '#10B981',
+  },
+  authLocaleText: { color: '#CBD5E1', fontSize: 12, fontWeight: '600' },
+  authLocaleTextActive: { color: '#FFFFFF', fontWeight: '700' },
+  authCard: {
+    backgroundColor: THEME.surface,
+    marginHorizontal: 16,
+    marginTop: -32,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: THEME.border,
+    padding: 20,
+  },
+  authCardHeading: { fontSize: 20, fontWeight: '800', color: THEME.ink },
+  authCardSub: { fontSize: 13, color: THEME.muted, marginTop: 3, marginBottom: 8 },
+  serverToggle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginTop: 14,
+    marginBottom: 8,
+    alignSelf: 'flex-start',
+  },
+  serverToggleText: { fontSize: 13, fontWeight: '600', color: THEME.primary },
+  authFooterNote: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    marginTop: 14,
+  },
+  authFooterText: { fontSize: 12, color: THEME.mutedLight },
+
+  // Header
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 16,
-    paddingVertical: 14,
-    backgroundColor: COLORS.surface,
+    paddingVertical: 12,
+    backgroundColor: THEME.surface,
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
+    borderBottomColor: THEME.border,
   },
-  headerTitle: { fontSize: 18, fontWeight: '800', color: COLORS.ink },
-  headerSub: { fontSize: 12, color: COLORS.muted, marginTop: 2 },
-  body: { flex: 1 },
-  section: { padding: 16, gap: 12 },
-  card: {
-    backgroundColor: COLORS.surface,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    padding: 16,
-  },
-  heroCard: { backgroundColor: COLORS.ink, borderRadius: 16, padding: 20 },
-  heroLabel: { color: '#C7CBE0', fontSize: 12, fontWeight: '700', textTransform: 'uppercase' },
-  heroMetric: { color: '#FFFFFF', fontSize: 28, fontWeight: '800', marginTop: 6 },
-  heroMeta: { color: '#D6D9EC', fontSize: 13, marginTop: 6 },
-  cardTitle: { fontSize: 16, fontWeight: '700', color: COLORS.ink },
-  rowTitle: { fontSize: 14, fontWeight: '700', color: COLORS.ink },
-  listRow: { borderTopWidth: 1, borderTopColor: COLORS.border, paddingTop: 10, marginTop: 10 },
-  muted: { fontSize: 13, color: COLORS.muted, marginTop: 4 },
-  privacyNote: {
-    marginTop: 8,
-    padding: 10,
+  headerLeft: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  headerLogo: {
+    width: 36,
+    height: 36,
     borderRadius: 10,
-    backgroundColor: COLORS.successBg,
-    color: COLORS.successText,
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  label: { fontSize: 13, fontWeight: '600', color: COLORS.ink, marginTop: 10, marginBottom: 6 },
-  input: {
-    minHeight: 48,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    backgroundColor: COLORS.canvas,
-    color: COLORS.ink,
-    fontSize: 15,
-  },
-  localeRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 4 },
-  chip: {
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    backgroundColor: COLORS.surface,
-  },
-  chipActive: { backgroundColor: COLORS.selected, borderColor: COLORS.primary },
-  chipText: { fontSize: 13, fontWeight: '600', color: COLORS.muted },
-  chipTextActive: { color: COLORS.primary },
-  primaryBtn: {
-    marginTop: 16,
-    minHeight: 48,
-    borderRadius: 12,
-    backgroundColor: COLORS.primary,
+    backgroundColor: THEME.primary,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  headerTitle: { fontSize: 17, fontWeight: '800', color: THEME.ink, letterSpacing: -0.2 },
+  headerSub: { fontSize: 12, color: THEME.muted, textTransform: 'capitalize' },
+  headerRight: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  headerIconBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: THEME.border,
+    backgroundColor: THEME.canvas,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  // Hero Card
+  heroCard: {
+    backgroundColor: THEME.nav,
+    borderRadius: 20,
+    padding: 20,
+  },
+  heroTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  heroPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: 'rgba(4, 120, 87, 0.3)',
+    borderWidth: 1,
+    borderColor: 'rgba(110, 231, 183, 0.35)',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: THEME.radiusPill,
+  },
+  heroPulseDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#34D399' },
+  heroPillText: {
+    color: '#A7F3D0',
+    fontSize: 10,
+    fontWeight: '700',
+    letterSpacing: 0.7,
+    textTransform: 'uppercase',
+  },
+  heroClock: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: 'rgba(255,255,255,0.08)',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: THEME.radiusPill,
+  },
+  heroClockText: { color: '#E2E8F0', fontSize: 12, fontWeight: '700' },
+  heroMetric: {
+    color: '#FFFFFF',
+    fontSize: 28,
+    fontWeight: '800',
+    marginTop: 14,
+    letterSpacing: -0.4,
+  },
+  heroMetaRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8 },
+  heroMeta: { color: '#CBD5E1', fontSize: 13, flex: 1 },
+
+  // KPI Grid
+  kpiGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  kpiCard: {
+    width: '48.4%',
+    borderRadius: 16,
+    borderWidth: 1,
+    padding: 14,
+  },
+  kpiTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  kpiIconWrap: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  kpiValue: { fontSize: 22, fontWeight: '800' },
+  kpiLabel: { fontSize: 12, fontWeight: '700', marginTop: 10 },
+
+  // Quick Actions
+  groupLabel: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: THEME.muted,
+    textTransform: 'uppercase',
+    letterSpacing: 0.6,
+    marginTop: 4,
+  },
+  quickRow: { flexDirection: 'row', gap: 10 },
+  quickBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    backgroundColor: THEME.surface,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: THEME.border,
+    padding: 12,
+  },
+  quickIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  quickLabel: { fontSize: 13, fontWeight: '700', color: THEME.ink },
+
+  // Cards & Section Headings
+  card: {
+    backgroundColor: THEME.surface,
+    borderRadius: THEME.radiusCard,
+    borderWidth: 1,
+    borderColor: THEME.border,
+    padding: 16,
+  },
+  sectionHeading: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  sectionHeadingIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    backgroundColor: THEME.primarySoft,
+    borderWidth: 1,
+    borderColor: THEME.primaryBorder,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  sectionHeadingTitle: { fontSize: 15, fontWeight: '700', color: THEME.ink },
+  sectionHeadingSub: { fontSize: 12, color: THEME.muted, marginTop: 1 },
+  cardTitle: { fontSize: 15, fontWeight: '700', color: THEME.ink },
+  cardSubMuted: { fontSize: 12, color: THEME.muted, marginTop: 1 },
+  rowTitle: { fontSize: 14, fontWeight: '700', color: THEME.ink },
+  rowMeta: { fontSize: 12, color: THEME.muted, marginTop: 4 },
+  listRow: { borderTopWidth: 1, borderTopColor: THEME.borderSoft, paddingTop: 12, marginTop: 12 },
+
+  // Inputs
+  label: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: THEME.ink,
+    marginTop: 14,
+    marginBottom: 6,
+  },
+  labelInline: { fontSize: 13, fontWeight: '600', color: THEME.ink },
+  inputWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    minHeight: 48,
+    borderWidth: 1,
+    borderColor: THEME.border,
+    borderRadius: THEME.radiusControl,
+    paddingHorizontal: 12,
+    backgroundColor: THEME.canvas,
+  },
+  inputInner: { flex: 1, fontSize: 15, color: THEME.ink, paddingVertical: 10 },
+  textArea: {
+    minHeight: 96,
+    borderWidth: 1,
+    borderColor: THEME.border,
+    borderRadius: THEME.radiusControl,
+    paddingHorizontal: 12,
+    paddingTop: 12,
+    backgroundColor: THEME.canvas,
+    color: THEME.ink,
+    fontSize: 15,
+    textAlignVertical: 'top',
+  },
+
+  // Chips & Pickers
+  pickerGroup: { marginTop: 12 },
+  pickerLabelRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8 },
+  chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: THEME.radiusControl,
+    borderWidth: 1,
+    borderColor: THEME.border,
+    backgroundColor: THEME.surface,
+  },
+  chipActive: { backgroundColor: THEME.primarySoft, borderColor: THEME.primary },
+  chipText: { fontSize: 13, fontWeight: '600', color: THEME.muted },
+  chipTextActive: { color: THEME.primary, fontWeight: '700' },
+
+  // Buttons
+  primaryBtn: {
+    marginTop: 18,
+    minHeight: 50,
+    borderRadius: THEME.radiusControl,
+    backgroundColor: THEME.primary,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
   },
   primaryBtnText: { color: '#FFFFFF', fontWeight: '700', fontSize: 15 },
   secondaryBtn: {
-    marginTop: 10,
-    minHeight: 44,
-    borderRadius: 10,
+    marginTop: 12,
+    minHeight: 46,
+    borderRadius: THEME.radiusControl,
     borderWidth: 1,
-    borderColor: COLORS.border,
-    backgroundColor: COLORS.surface,
+    borderColor: THEME.primaryBorder,
+    backgroundColor: THEME.primarySoft,
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    gap: 8,
   },
-  secondaryBtnText: { color: COLORS.ink, fontWeight: '600', fontSize: 14 },
+  secondaryBtnText: { color: THEME.primary, fontWeight: '700', fontSize: 14 },
   dangerBtn: {
-    minHeight: 48,
-    borderRadius: 12,
-    backgroundColor: COLORS.dangerBg,
+    minHeight: 50,
+    borderRadius: THEME.radiusControl,
+    borderWidth: 1,
+    borderColor: THEME.dangerBorder,
+    backgroundColor: THEME.dangerBg,
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    gap: 8,
   },
-  dangerBtnText: { color: COLORS.dangerText, fontWeight: '700', fontSize: 15 },
-  qrBox: {
+  dangerBtnText: { color: THEME.dangerText, fontWeight: '700', fontSize: 15 },
+
+  // Banners & Badges
+  privacyBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 12,
+    padding: 12,
+    borderRadius: 12,
+    backgroundColor: THEME.successBg,
+    borderWidth: 1,
+    borderColor: THEME.successBorder,
+  },
+  privacyBannerText: { flex: 1, color: THEME.successText, fontSize: 12, fontWeight: '600' },
+  warnBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 8,
+    padding: 10,
+    borderRadius: 10,
+    backgroundColor: THEME.warnBg,
+    borderWidth: 1,
+    borderColor: THEME.warnBorder,
+  },
+  warnBannerText: { flex: 1, color: THEME.warnText, fontSize: 12, fontWeight: '600' },
+  statusBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: THEME.radiusPill,
+    borderWidth: 1,
+  },
+  statusDot: { width: 6, height: 6, borderRadius: 3 },
+  statusBadgeText: { fontSize: 10, fontWeight: '700', textTransform: 'uppercase' },
+  warnBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: THEME.warnBg,
+    borderWidth: 1,
+    borderColor: THEME.warnBorder,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: THEME.radiusPill,
+  },
+  warnBadgeText: { color: THEME.warnText, fontSize: 11, fontWeight: '700' },
+
+  // Pass Ticket
+  passCard: {
+    backgroundColor: THEME.surface,
+    borderRadius: 22,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: THEME.border,
+  },
+  passHeader: { backgroundColor: THEME.nav, padding: 20 },
+  passCode: { color: '#FFFFFF', fontSize: 24, fontWeight: '800', marginTop: 14 },
+  passPlate: { color: '#CBD5E1', fontSize: 14, marginTop: 4, fontWeight: '600' },
+  passPerforation: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: THEME.surface,
+    height: 20,
+    overflow: 'hidden',
+  },
+  notchLeft: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    backgroundColor: THEME.canvas,
+    marginLeft: -10,
+    borderWidth: 1,
+    borderColor: THEME.border,
+  },
+  notchRight: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    backgroundColor: THEME.canvas,
+    marginRight: -10,
+    borderWidth: 1,
+    borderColor: THEME.border,
+  },
+  dashedLine: {
+    flex: 1,
+    borderTopWidth: 1.5,
+    borderStyle: 'dashed',
+    borderColor: THEME.border,
+    marginHorizontal: 8,
+  },
+  passBody: { alignItems: 'center', padding: 24 },
+  qrFrame: {
     padding: 16,
     backgroundColor: '#FFFFFF',
-    borderRadius: 16,
+    borderRadius: 18,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: THEME.border,
   },
-  rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  statusPill: {
+  passHint: {
+    textAlign: 'center',
+    fontSize: 13,
+    color: THEME.muted,
+    marginTop: 16,
+    paddingHorizontal: 12,
+  },
+  passMetaStrip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginTop: 14,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: THEME.radiusPill,
+    backgroundColor: THEME.primarySoft,
+    borderWidth: 1,
+    borderColor: THEME.primaryBorder,
+  },
+  passMetaText: { color: THEME.primary, fontSize: 13, fontWeight: '700' },
+
+  // Steps & Queue
+  stepDivider: {
+    marginTop: 18,
+    paddingTop: 14,
+    borderTopWidth: 1,
+    borderTopColor: THEME.borderSoft,
+  },
+  stepLabel: {
     fontSize: 11,
-    fontWeight: '700',
-    textTransform: 'uppercase',
-    color: COLORS.primary,
-    backgroundColor: COLORS.selected,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 99,
+    fontWeight: '800',
+    color: THEME.primary,
+    letterSpacing: 0.7,
   },
-  warnBadge: {
-    backgroundColor: COLORS.warnBg,
-    paddingHorizontal: 10,
+  summaryStrip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: THEME.primarySoft,
+    borderWidth: 1,
+    borderColor: THEME.primaryBorder,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 12,
+  },
+  summaryStripText: { color: THEME.primary, fontSize: 13, fontWeight: '700' },
+  seqBadge: {
+    backgroundColor: THEME.nav,
+    paddingHorizontal: 9,
     paddingVertical: 4,
-    borderRadius: 99,
+    borderRadius: 8,
   },
-  warnBadgeText: { color: COLORS.warnText, fontSize: 11, fontWeight: '700' },
+  seqBadgeText: { color: '#FFFFFF', fontSize: 12, fontWeight: '800' },
+  metaList: { marginTop: 10, gap: 6 },
+  metaItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  metaItemText: { fontSize: 13, color: THEME.muted },
+  reasonBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginTop: 10,
+    padding: 9,
+    borderRadius: 10,
+    backgroundColor: THEME.infoBg,
+    borderWidth: 1,
+    borderColor: THEME.infoBorder,
+  },
+  reasonText: { flex: 1, fontSize: 12, color: THEME.infoText },
+
+  // Trips
+  tripIconWrap: {
+    width: 38,
+    height: 38,
+    borderRadius: 11,
+    backgroundColor: THEME.primarySoft,
+    borderWidth: 1,
+    borderColor: THEME.primaryBorder,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  routeBox: {
+    marginTop: 14,
+    padding: 12,
+    borderRadius: 12,
+    backgroundColor: THEME.canvas,
+    borderWidth: 1,
+    borderColor: THEME.borderSoft,
+  },
+  routeRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  routeDotOrigin: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: THEME.slateText,
+    marginHorizontal: 2,
+  },
+  routeLine: {
+    width: 2,
+    height: 14,
+    backgroundColor: THEME.border,
+    marginLeft: 6,
+    marginVertical: 2,
+  },
+  routeText: { fontSize: 13, fontWeight: '600', color: THEME.ink },
+  tonnageChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    alignSelf: 'flex-start',
+    marginTop: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: THEME.radiusPill,
+    backgroundColor: THEME.slateBg,
+  },
+  tonnageText: { fontSize: 12, fontWeight: '600', color: THEME.slateText },
+  podSection: {
+    marginTop: 14,
+    paddingTop: 14,
+    borderTopWidth: 1,
+    borderTopColor: THEME.borderSoft,
+  },
+
+  // Profile
+  profileHeader: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  avatar: {
+    width: 58,
+    height: 58,
+    borderRadius: 18,
+    backgroundColor: THEME.nav,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatarText: { color: '#6EE7B7', fontSize: 20, fontWeight: '800' },
+  profileName: { fontSize: 18, fontWeight: '800', color: THEME.ink },
+  profileEmail: { fontSize: 13, color: THEME.muted, marginTop: 2, marginBottom: 6 },
+  infoDivider: {
+    marginTop: 14,
+    paddingTop: 14,
+    borderTopWidth: 1,
+    borderTopColor: THEME.borderSoft,
+    gap: 10,
+  },
+  infoRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  infoText: { flex: 1, fontSize: 13, color: THEME.muted },
+
+  // Empty States
+  emptyCard: {
+    backgroundColor: THEME.surface,
+    borderRadius: THEME.radiusCard,
+    borderWidth: 1,
+    borderColor: THEME.border,
+    padding: 28,
+    alignItems: 'center',
+  },
+  emptyIconCircle: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: THEME.primarySoft,
+    borderWidth: 1,
+    borderColor: THEME.primaryBorder,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 12,
+  },
+  emptyTitle: { fontSize: 16, fontWeight: '700', color: THEME.ink },
+  emptySub: { fontSize: 13, color: THEME.muted, textAlign: 'center', marginTop: 4 },
+  emptyInline: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 10,
+    padding: 10,
+    borderRadius: 10,
+    backgroundColor: THEME.canvas,
+  },
+  emptyInlineText: { fontSize: 13, color: THEME.mutedLight },
+
+  // Helpers
+  rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  inlineRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+
+  // Modern Tab Bar
   tabBar: {
     flexDirection: 'row',
-    backgroundColor: COLORS.surface,
+    backgroundColor: THEME.surface,
     borderTopWidth: 1,
-    borderTopColor: COLORS.border,
-    minHeight: 56,
+    borderTopColor: THEME.border,
+    paddingTop: 8,
+    paddingBottom: Platform.OS === 'ios' ? 20 : 10,
+    paddingHorizontal: 6,
   },
   tabItem: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 10,
-    minHeight: 48,
+    gap: 3,
   },
-  tabText: { fontSize: 12, fontWeight: '600', color: COLORS.muted },
-  tabTextActive: { color: COLORS.primary, fontWeight: '700' },
-  tabIndicator: {
-    marginTop: 4,
-    height: 3,
-    width: 24,
-    borderRadius: 99,
-    backgroundColor: COLORS.primary,
+  tabIconPill: {
+    paddingHorizontal: 14,
+    paddingVertical: 4,
+    borderRadius: THEME.radiusPill,
   },
+  tabIconPillActive: {
+    backgroundColor: THEME.primarySoft,
+  },
+  tabText: { fontSize: 10, fontWeight: '600', color: THEME.mutedLight },
+  tabTextActive: { color: THEME.primary, fontWeight: '700' },
 });

@@ -26,7 +26,7 @@ const SESSION_KEY = 'coalflow_mobile_user';
 const TOKEN_KEY = 'coalflow_mobile_token';
 const QUEUE_KEY = 'coalflow_offline_queue';
 
-export const DEFAULT_API_URL = 'https://your-coalflow-portal.vercel.app/api/v1';
+export const DEFAULT_API_URL = 'https://coal-frontend-pugarch.vercel.app/api/v1';
 
 export async function getAuthToken(): Promise<string | null> {
   return AsyncStorage.getItem(TOKEN_KEY);
