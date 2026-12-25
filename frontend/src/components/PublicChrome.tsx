@@ -6,12 +6,10 @@ import { usePathname } from 'next/navigation';
 import {
   MapPin,
   Mail,
-  ShieldCheck,
   Menu,
   X,
   Plus,
   ArrowRight,
-  Globe,
   Phone,
   CheckCircle2,
   Sparkles,
@@ -142,50 +140,6 @@ export function PublicHeader({
 
   return (
     <header className="sticky top-0 z-40 w-full">
-      {/* Slim Top Utility Bar matching industrial reference */}
-      <div className="hidden md:block bg-[#050505] border-b border-white/10 text-neutral-300">
-        <div className="flex h-11 w-full items-center justify-between gap-4 px-4 sm:px-6 lg:px-10 text-[11px]">
-          <div className="flex items-center gap-7">
-            <div className="flex items-center gap-2">
-              <MapPin size={13} className="text-[#f59723] shrink-0" />
-              <div className="leading-tight">
-                <p className="font-semibold text-white">Talcher &amp; Angul, Odisha</p>
-                <p className="text-[10px] text-neutral-400">Asia/Kolkata (IST)</p>
-              </div>
-            </div>
-            <div className="flex items-center gap-2">
-              <Mail size={13} className="text-[#f59723] shrink-0" />
-              <div className="leading-tight">
-                <p className="font-semibold text-white">ops-support@coalflow.demo</p>
-                <p className="text-[10px] text-neutral-400">24×7 Gate &amp; Ops Desk</p>
-              </div>
-            </div>
-            <div className="flex items-center gap-2">
-              <ShieldCheck size={13} className="text-[#f59723] shrink-0" />
-              <div className="leading-tight">
-                <p className="font-semibold text-white">DPDP Act 2023</p>
-                <p className="text-[10px] text-neutral-400">Auditable Coal Logistics Ledger</p>
-              </div>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-4 text-[11px] text-neutral-400">
-            <span className="inline-flex items-center gap-1.5">
-              <Globe size={12} className="text-[#f59723]" />
-              EN · हिन्दी · ଓଡ଼ିଆ
-            </span>
-            <Link
-              href="/status"
-              prefetch={true}
-              className="inline-flex items-center gap-1.5 text-neutral-300 hover:text-[#f59723] transition"
-            >
-              <span className="h-1.5 w-1.5 rounded-full bg-[#f59723] animate-pulse" />
-              System Online
-            </Link>
-          </div>
-        </div>
-      </div>
-
       {/* Main Obsidian Navigation Bar */}
       <div
         className={`w-full border-b transition-colors duration-200 backdrop-blur-md ${
