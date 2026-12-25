@@ -21,6 +21,7 @@ import type { ActorSession } from '@/server/auth';
 import { getNavigation } from './navigation';
 import { LOCALES, DEFAULT_LOCALE, isSupportedLocale, t, type Locale } from '@/i18n';
 import { SpotlightTour } from './SpotlightTour';
+import { ThemeToggle } from './ThemeToggle';
 
 export function AppShell({
   actor,
@@ -399,6 +400,8 @@ export function AppShell({
                 ))}
               </select>
             </label>
+
+            <ThemeToggle variant="icon" />
 
             <button
               type="button"

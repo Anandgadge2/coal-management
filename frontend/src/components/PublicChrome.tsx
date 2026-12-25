@@ -19,6 +19,7 @@ import {
   FileText,
   LifeBuoy,
 } from 'lucide-react';
+import { ThemeToggle } from './ThemeToggle';
 
 export interface PublicHeaderProps {
   actorName?: string | null;
@@ -314,12 +315,13 @@ export function PublicHeader({
             </Link>
           </nav>
 
-          {/* Right Action CTA */}
-          <div className="hidden sm:flex items-center gap-3 shrink-0">
+          {/* Right Action CTA + Theme Toggle */}
+          <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+            <ThemeToggle variant="icon" />
             <Link
               href={actorName ? destination : '/login'}
               prefetch={true}
-              className="group inline-flex h-10 items-center gap-2 bg-[#f59723] px-5 text-xs font-bold uppercase tracking-wider text-black transition hover:bg-[#e0820f]"
+              className="hidden sm:inline-flex group h-10 items-center gap-2 bg-[#f59723] px-5 text-xs font-bold uppercase tracking-wider text-black transition hover:bg-[#e0820f]"
             >
               <span>{actorName ? `Open ${actorRole || 'Portal'}` : 'Sign In'}</span>
               <ArrowRight
@@ -327,18 +329,18 @@ export function PublicHeader({
                 className="transition-transform group-hover:translate-x-0.5"
               />
             </Link>
-          </div>
 
-          {/* Mobile Toggle */}
-          <button
-            type="button"
-            aria-label="Toggle menu"
-            aria-expanded={menuOpen}
-            onClick={() => setMenuOpen((v) => !v)}
-            className="inline-flex h-9 w-9 items-center justify-center border border-white/20 bg-[#141414] text-white lg:hidden"
-          >
-            {menuOpen ? <X size={18} /> : <Menu size={18} />}
-          </button>
+            {/* Mobile Toggle */}
+            <button
+              type="button"
+              aria-label="Toggle menu"
+              aria-expanded={menuOpen}
+              onClick={() => setMenuOpen((v) => !v)}
+              className="inline-flex h-9 w-9 items-center justify-center border border-white/20 bg-[#141414] text-white lg:hidden"
+            >
+              {menuOpen ? <X size={18} /> : <Menu size={18} />}
+            </button>
+          </div>
         </div>
 
         {/* Mobile Drawer */}

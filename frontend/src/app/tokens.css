@@ -1,5 +1,6 @@
-:root {
-  /* CoalFlow Obsidian & Industrial Amber Theme */
+:root,
+html[data-theme='dark'] {
+  /* CoalFlow Obsidian & Industrial Amber Theme (Default Dark) */
   --canvas: #070707;
   --surface: #111111;
   --surface-elevated: #171717;
@@ -22,4 +23,27 @@
   --radius-control: 2px;
   --rail: 268px;
   --focus-ring: #f59723;
+}
+
+html[data-theme='light'] {
+  /* CoalFlow Crisp Industrial Light Theme */
+  --canvas: #f8fafc;
+  --surface: #ffffff;
+  --surface-elevated: #f1f5f9;
+  --ink: #0f172a;
+  --muted: #475569;
+  --accent: #d97706;
+  --accent-hover: #b45309;
+  --tint: rgba(245, 151, 35, 0.12);
+  --tint-border: rgba(217, 119, 6, 0.35);
+  --line: #e2e8f0;
+  --line-soft: #f1f5f9;
+  --caution-fg: #92400e;
+  --caution-bg: #fffbeb;
+  --blocked-fg: #b91c1c;
+  --blocked-bg: #fff1f2;
+  --success-fg: #047857;
+  --success-bg: #ecfdf5;
+  --nav: #0f172a;
+  --focus-ring: #d97706;
 }

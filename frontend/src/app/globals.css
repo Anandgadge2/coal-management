@@ -440,6 +440,251 @@
   color: #ffffff;
 }
 
+/* Theme Toggle Button (Dark & Light) */
+.theme-toggle {
+  background-color: #121212;
+  border-color: rgba(255, 255, 255, 0.16);
+  color: #f59723;
+}
+.theme-toggle:hover {
+  background-color: #1c1c1c;
+  border-color: #f59723;
+}
+
+/* ============================================================================
+   Crisp Light Theme Override (html[data-theme='light'])
+   Higher specificity than default obsidian rules so clicking the theme button
+   switches BOTH public and authenticated workspaces cleanly to light mode.
+   ============================================================================ */
+html[data-theme='light'] .theme-toggle {
+  background-color: #ffffff;
+  border-color: #cbd5e1;
+  color: #0f172a;
+}
+html[data-theme='light'] .theme-toggle:hover {
+  background-color: #fff7ed;
+  border-color: #d97706;
+  color: #b45309;
+}
+
+html[data-theme='light'] .obsidian-texture {
+  background-color: #f8fafc;
+  background-image: none;
+  color: #0f172a;
+}
+
+html[data-theme='light'] .kpi-card,
+html[data-theme='light'] .kpi-emerald,
+html[data-theme='light'] .kpi-blue,
+html[data-theme='light'] .kpi-amber,
+html[data-theme='light'] .kpi-rose,
+html[data-theme='light'] .kpi-slate,
+html[data-theme='light'] .kpi-teal {
+  background-color: #ffffff;
+  border-color: #e2e8f0;
+  color: #0f172a;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+html[data-theme='light'] .kpi-card:hover {
+  background-color: #ffffff;
+  border-color: #d97706;
+}
+
+/* Light surfaces inside authenticated AppShell */
+html[data-theme='light'] .obsidian-app .bg-white,
+html[data-theme='light'] .obsidian-app .bg-white\/95,
+html[data-theme='light'] .obsidian-app .bg-white\/90,
+html[data-theme='light'] .obsidian-app .bg-white\/80,
+html[data-theme='light'] .obsidian-app aside,
+html[data-theme='light'] .obsidian-app header,
+html[data-theme='light'] .obsidian-app .register,
+html[data-theme='light'] .obsidian-app .confirm,
+html[data-theme='light'] .obsidian-app .secondary,
+html[data-theme='light'] .obsidian-app .refresh,
+html[data-theme='light'] .obsidian-app .roles button,
+html[data-theme='light'] .obsidian-app .stats > *,
+html[data-theme='light'] .obsidian-app .bg-\[\#0a0a0a\],
+html[data-theme='light'] .obsidian-app .bg-\[\#080808\]\/95,
+html[data-theme='light'] .obsidian-app .bg-\[\#111111\],
+html[data-theme='light'] .obsidian-app .bg-\[\#121212\],
+html[data-theme='light'] .obsidian-app .bg-\[\#141414\] {
+  background-color: #ffffff;
+  border-color: #e2e8f0;
+  color: #0f172a;
+}
+
+html[data-theme='light'] .obsidian-app .bg-slate-50,
+html[data-theme='light'] .obsidian-app .bg-slate-50\/70,
+html[data-theme='light'] .obsidian-app .bg-slate-50\/50,
+html[data-theme='light'] .obsidian-app .bg-gray-50,
+html[data-theme='light'] .obsidian-app thead,
+html[data-theme='light'] .obsidian-app .register details div {
+  background-color: #f8fafc;
+}
+
+html[data-theme='light'] .obsidian-app .bg-slate-100,
+html[data-theme='light'] .obsidian-app .bg-gray-100,
+html[data-theme='light'] .obsidian-app .bg-slate-200 {
+  background-color: #f1f5f9;
+}
+
+/* Light typography inside authenticated AppShell */
+html[data-theme='light'] .obsidian-app .text-slate-950,
+html[data-theme='light'] .obsidian-app .text-slate-900,
+html[data-theme='light'] .obsidian-app .text-gray-950,
+html[data-theme='light'] .obsidian-app .text-gray-900,
+html[data-theme='light'] .obsidian-app .tools h2,
+html[data-theme='light'] .obsidian-app .listing strong,
+html[data-theme='light'] .obsidian-app h1,
+html[data-theme='light'] .obsidian-app h2,
+html[data-theme='light'] .obsidian-app strong {
+  color: #0f172a;
+}
+
+html[data-theme='light'] .obsidian-app .text-white:not(.bg-\[\#f59723\]):not(button.bg-emerald-700) {
+  color: #0f172a;
+}
+
+html[data-theme='light'] .obsidian-app .text-neutral-100,
+html[data-theme='light'] .obsidian-app .text-neutral-200,
+html[data-theme='light'] .obsidian-app .text-slate-800,
+html[data-theme='light'] .obsidian-app .text-slate-700 {
+  color: #334155;
+}
+
+html[data-theme='light'] .obsidian-app .text-neutral-300,
+html[data-theme='light'] .obsidian-app .text-neutral-400,
+html[data-theme='light'] .obsidian-app .text-neutral-500,
+html[data-theme='light'] .obsidian-app .text-slate-600,
+html[data-theme='light'] .obsidian-app .text-slate-500,
+html[data-theme='light'] .obsidian-app thead th {
+  color: #475569;
+}
+
+html[data-theme='light'] .obsidian-app .border-white\/10,
+html[data-theme='light'] .obsidian-app .border-white\/15,
+html[data-theme='light'] .obsidian-app .border-white\/20,
+html[data-theme='light'] .obsidian-app .border-slate-100,
+html[data-theme='light'] .obsidian-app .border-slate-200,
+html[data-theme='light'] .obsidian-app .border-slate-300,
+html[data-theme='light'] .obsidian-app .register article,
+html[data-theme='light'] .obsidian-app .divide-slate-100 > :not(:first-child),
+html[data-theme='light'] .obsidian-app .divide-slate-200 > :not(:first-child) {
+  border-color: #e2e8f0;
+}
+
+html[data-theme='light'] .obsidian-app input:not([type='checkbox']):not([type='radio']):not([type='range']),
+html[data-theme='light'] .obsidian-app select,
+html[data-theme='light'] .obsidian-app textarea,
+html[data-theme='light'] .obsidian-app .field,
+html[data-theme='light'] .obsidian-app .tools select,
+html[data-theme='light'] .obsidian-app .dateField input {
+  background-color: #ffffff;
+  color: #0f172a;
+  border-color: #cbd5e1;
+}
+html[data-theme='light'] .obsidian-app .field input {
+  background-color: transparent;
+  color: #0f172a;
+  border-color: transparent;
+}
+html[data-theme='light'] .obsidian-app option {
+  background-color: #ffffff;
+  color: #0f172a;
+}
+
+html[data-theme='light'] .obsidian-app .text-emerald-950,
+html[data-theme='light'] .obsidian-app .text-emerald-900,
+html[data-theme='light'] .obsidian-app .text-emerald-800 { color: #065f46; }
+html[data-theme='light'] .obsidian-app .text-blue-950,
+html[data-theme='light'] .obsidian-app .text-blue-900,
+html[data-theme='light'] .obsidian-app .text-blue-800 { color: #1e40af; }
+html[data-theme='light'] .obsidian-app .text-teal-950,
+html[data-theme='light'] .obsidian-app .text-teal-900,
+html[data-theme='light'] .obsidian-app .text-teal-800 { color: #115e59; }
+html[data-theme='light'] .obsidian-app .text-amber-950,
+html[data-theme='light'] .obsidian-app .text-amber-900,
+html[data-theme='light'] .obsidian-app .text-amber-800 { color: #92400e; }
+html[data-theme='light'] .obsidian-app .text-rose-950,
+html[data-theme='light'] .obsidian-app .text-rose-900,
+html[data-theme='light'] .obsidian-app .text-rose-800 { color: #9f1239; }
+
+html[data-theme='light'] .obsidian-app button.bg-white,
+html[data-theme='light'] .obsidian-app a.bg-white {
+  background-color: #ffffff;
+  color: #0f172a;
+  border-color: #cbd5e1;
+}
+
+html[data-theme='light'] .obsidian-app .hover\:bg-white\/\[0\.06\]:hover,
+html[data-theme='light'] .obsidian-app tbody tr:hover {
+  background-color: #f1f5f9;
+}
+
+/* Light theme skeleton & scrollbar */
+html[data-theme='light'] .skeleton-shimmer {
+  background: linear-gradient(90deg, #e2e8f0 0%, #f1f5f9 45%, #f8fafc 50%, #f1f5f9 55%, #e2e8f0 100%);
+  background-size: 200% 100%;
+}
+html[data-theme='light'] ::-webkit-scrollbar-track { background: #f1f5f9; }
+html[data-theme='light'] ::-webkit-scrollbar-thumb { background: #cbd5e1; }
+html[data-theme='light'] ::-webkit-scrollbar-thumb:hover { background: #d97706; }
+
+/* Light theme public header & cards (keeps dark mining photo hero intact) */
+html[data-theme='light'] header .bg-\[\#0a0a0a\]\/92,
+html[data-theme='light'] header .bg-\[\#080808\]\/98 {
+  background-color: rgba(255, 255, 255, 0.95);
+  border-color: #e2e8f0;
+}
+html[data-theme='light'] header .bg-\[\#050505\] {
+  background-color: #f1f5f9;
+  border-color: #e2e8f0;
+  color: #334155;
+}
+html[data-theme='light'] header .bg-\[\#050505\] .text-white,
+html[data-theme='light'] header .text-white {
+  color: #0f172a;
+}
+html[data-theme='light'] header .text-neutral-200,
+html[data-theme='light'] header .text-neutral-300,
+html[data-theme='light'] header .text-neutral-400 {
+  color: #475569;
+}
+html[data-theme='light'] header .bg-\[\#101010\],
+html[data-theme='light'] header .bg-\[\#0b0b0b\],
+html[data-theme='light'] header .bg-\[\#141414\] {
+  background-color: #ffffff;
+  border-color: #e2e8f0;
+}
+html[data-theme='light'] main > section.bg-\[\#0b0b0b\],
+html[data-theme='light'] main > section:not(.relative) .bg-\[\#111111\],
+html[data-theme='light'] main > div .bg-\[\#111111\] {
+  background-color: #ffffff;
+  border-color: #e2e8f0;
+}
+html[data-theme='light'] main > section:not(.relative) .bg-\[\#0a0a0a\] {
+  background-color: #f8fafc;
+  border-color: #e2e8f0;
+}
+html[data-theme='light'] main > section:not(.relative) .text-white,
+html[data-theme='light'] main > div .text-white {
+  color: #0f172a;
+}
+html[data-theme='light'] main > section:not(.relative) .text-neutral-300,
+html[data-theme='light'] main > section:not(.relative) .text-neutral-400,
+html[data-theme='light'] main > div .text-neutral-300,
+html[data-theme='light'] main > div .text-neutral-400 {
+  color: #475569;
+}
+html[data-theme='light'] main > section:not(.relative) .border-white\/10,
+html[data-theme='light'] main > div .border-white\/10 {
+  border-color: #e2e8f0;
+}
+html[data-theme='light'] main > section:not(.relative) .divide-white\/8 > :not(:first-child),
+html[data-theme='light'] main > div .divide-white\/8 > :not(:first-child) {
+  border-color: #e2e8f0;
+}
+
 /* Staggered login entrance & gentle ambient motion */
 @keyframes floatSlow {
   0%, 100% { transform: translateY(0px) scale(1); }
