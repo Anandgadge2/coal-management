@@ -8,7 +8,7 @@ export default function Loading() {
     <div
       role="status"
       aria-label="Loading workspace"
-      className="flex min-h-screen obsidian-texture text-neutral-100"
+      className="obsidian-app flex min-h-screen obsidian-texture text-neutral-100"
     >
       {/* Persistent Dark Sidebar Skeleton */}
       <aside
