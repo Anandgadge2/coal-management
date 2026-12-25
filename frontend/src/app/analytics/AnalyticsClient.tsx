@@ -72,10 +72,10 @@ export function AnalyticsClient({ rows }: { rows: AnalyticsListingRow[] }) {
   // Donut segments for approved coal breakdown
   const donutTotal = Math.max(1, totals.liftedKg + totals.heldKg + totals.expiredKg + freeKg);
   const segments = [
-    { label: 'Lifted', value: totals.liftedKg, color: '#047857' },
-    { label: 'Held at gate', value: totals.heldKg, color: '#d97706' },
-    { label: 'Free eligible', value: freeKg, color: '#2563eb' },
-    { label: 'Expired', value: totals.expiredKg, color: '#e11d48' },
+    { label: 'Lifted', value: totals.liftedKg, color: '#10b981' },
+    { label: 'Held at gate', value: totals.heldKg, color: '#f59723' },
+    { label: 'Free eligible', value: freeKg, color: '#3b82f6' },
+    { label: 'Expired', value: totals.expiredKg, color: '#f43f5e' },
   ];
   const radius = 58;
   const circumference = 2 * Math.PI * radius;

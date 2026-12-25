@@ -1,5 +1,5 @@
 import { redirect } from 'next/navigation';
-import { requireSessionActor } from '@/server/auth';
+import { requirePermission } from '@/server/auth';
 import { query } from '@/server/db';
 import { AppShell } from '@/components/AppShell';
 import { ReportsClient } from './ReportsClient';
@@ -7,12 +7,7 @@ import { ReportsClient } from './ReportsClient';
 export const dynamic = 'force-dynamic';
 
 export default async function ReportsPage() {
-  const actor = await requireSessionActor([
-    'supplier_officer',
-    'buyer',
-    'supervisor',
-    'administrator',
-  ]).catch(() => null);
+  const actor = await requirePermission('reports.view').catch(() => null);
   if (!actor) redirect('/login');
 
   const isBuyer = actor.membership.role === 'buyer';
@@ -21,65 +16,74 @@ export default async function ReportsPage() {
     ? 'WHERE a.buyer_id=$1'
     : 'WHERE ($1::uuid IS NULL OR a.site_id=$1)';
   const params = [isBuyer ? actor.membership.orgId : actor.membership.siteId];
-  const liftingRes = await query<{
-    allocation_id: string;
-    buyer_name: string;
-    site_name: string;
-    service_day: string;
-    released_kg: string;
-    held_kg: string;
-    lifted_kg: string;
-    expired_kg: string;
-  }>(
-    `SELECT a.id AS allocation_id, o.name AS buyer_name, s.name AS site_name,
-            b.service_day::text, b.released_kg::text, b.held_kg::text,
-            b.lifted_kg::text, b.expired_kg::text
-     FROM buckets b
-     JOIN allocations a ON a.id = b.allocation_id
-     JOIN organisations o ON o.id = a.buyer_id
-     JOIN sites s ON s.id = a.site_id
-     ${scope}
-     ORDER BY b.service_day ASC`,
-    params,
-  );
 
-  const gateRes = isBuyer
-    ? { rows: [] }
-    : await query<{
-        id: string;
-        plate: string;
-        admitted_site_day: string;
-        reserved_kg: string;
-        slip_ref: string | null;
-        net_kg: string | null;
-        posted_at: string | null;
-        exception_reason: string | null;
-      }>(
-        `SELECT v.id, veh.plate, v.admitted_site_day::text, v.reserved_kg::text,
-                v.slip_ref, v.net_kg::text, v.posted_at, v.exception_reason
-         FROM visits v
-         JOIN trips t ON t.id = v.trip_id
-         JOIN vehicles veh ON veh.id = t.vehicle_id
-         WHERE ($1::uuid IS NULL OR v.site_id=$1)
-         ORDER BY v.admitted_at DESC
-         LIMIT 50`,
-        params,
-      );
-
-  // Ledger reconciliation check: compare bucket sums vs ledger entries
-  const reconRes = await query<{
-    bucket_released: string;
-    ledger_released: string;
-    bucket_lifted: string;
-    ledger_lifted: string;
-  }>(
-    `WITH scoped AS (SELECT b.* FROM buckets b JOIN allocations a ON a.id=b.allocation_id ${scope}) SELECT
-       COALESCE((SELECT SUM(released_kg) FROM scoped), 0)::text AS bucket_released,
-       COALESCE((SELECT SUM(kg) FROM ledger JOIN scoped ON scoped.id=ledger.bucket_id WHERE kind = 'release'), 0)::text AS ledger_released,
-       COALESCE((SELECT SUM(lifted_kg) FROM scoped), 0)::text AS bucket_lifted,
-       COALESCE((SELECT SUM(kg) FROM ledger JOIN scoped ON scoped.id=ledger.bucket_id WHERE kind = 'lift'), 0)::text AS ledger_lifted`,
-    params,
-  );
+  const [liftingRes, gateRes, reconRes] = await Promise.all([
+    query<{
+      allocation_id: string;
+      buyer_name: string;
+      site_name: string;
+      service_day: string;
+      released_kg: string;
+      held_kg: string;
+      lifted_kg: string;
+      expired_kg: string;
+    }>(
+      `SELECT a.id AS allocation_id, o.name AS buyer_name, s.name AS site_name,
+              b.service_day::text, b.released_kg::text, b.held_kg::text,
+              b.lifted_kg::text, b.expired_kg::text
+       FROM buckets b
+       JOIN allocations a ON a.id = b.allocation_id
+       JOIN organisations o ON o.id = a.buyer_id
+       JOIN sites s ON s.id = a.site_id
+       ${scope}
+       ORDER BY b.service_day ASC`,
+      params,
+    ),
+    isBuyer
+      ? Promise.resolve({ rows: [] as Array<{
+          id: string;
+          plate: string;
+          admitted_site_day: string;
+          reserved_kg: string;
+          slip_ref: string | null;
+          net_kg: string | null;
+          posted_at: string | null;
+          exception_reason: string | null;
+        }> })
+      : query<{
+          id: string;
+          plate: string;
+          admitted_site_day: string;
+          reserved_kg: string;
+          slip_ref: string | null;
+          net_kg: string | null;
+          posted_at: string | null;
+          exception_reason: string | null;
+        }>(
+          `SELECT v.id, veh.plate, v.admitted_site_day::text, v.reserved_kg::text,
+                  v.slip_ref, v.net_kg::text, v.posted_at, v.exception_reason
+           FROM visits v
+           JOIN trips t ON t.id = v.trip_id
+           JOIN vehicles veh ON veh.id = t.vehicle_id
+           WHERE ($1::uuid IS NULL OR v.site_id=$1)
+           ORDER BY v.admitted_at DESC
+           LIMIT 50`,
+          params,
+        ),
+    query<{
+      bucket_released: string;
+      ledger_released: string;
+      bucket_lifted: string;
+      ledger_lifted: string;
+    }>(
+      `WITH scoped AS (SELECT b.* FROM buckets b JOIN allocations a ON a.id=b.allocation_id ${scope}) SELECT
+         COALESCE((SELECT SUM(released_kg) FROM scoped), 0)::text AS bucket_released,
+         COALESCE((SELECT SUM(kg) FROM ledger JOIN scoped ON scoped.id=ledger.bucket_id WHERE kind = 'release'), 0)::text AS ledger_released,
+         COALESCE((SELECT SUM(lifted_kg) FROM scoped), 0)::text AS bucket_lifted,
+         COALESCE((SELECT SUM(kg) FROM ledger JOIN scoped ON scoped.id=ledger.bucket_id WHERE kind = 'lift'), 0)::text AS ledger_lifted`,
+      params,
+    ),
+  ]);
 
   const recon = reconRes.rows[0]!;
   const isReconciled =

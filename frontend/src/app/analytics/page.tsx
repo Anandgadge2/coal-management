@@ -1,5 +1,5 @@
 import { redirect } from 'next/navigation';
-import { requireSessionActor } from '@/server/auth';
+import { requirePermission } from '@/server/auth';
 import { query } from '@/server/db';
 import { AppShell } from '@/components/AppShell';
 import { AnalyticsClient } from './AnalyticsClient';
@@ -7,12 +7,7 @@ import { AnalyticsClient } from './AnalyticsClient';
 export const dynamic = 'force-dynamic';
 
 export default async function AnalyticsPage() {
-  const actor = await requireSessionActor([
-    'supplier_officer',
-    'buyer',
-    'supervisor',
-    'administrator',
-  ]).catch(() => null);
+  const actor = await requirePermission('reports.view').catch(() => null);
   if (!actor) redirect('/login');
 
   const res = await query<{
