@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { motion, MotionConfig, AnimatePresence } from 'framer-motion';
 import {
   ArrowRight,
+  ArrowUpRight,
   ChevronLeft,
   ChevronRight,
   Pause,
@@ -46,27 +47,30 @@ const HERO_SLIDES = [
     image: '/haul.webp',
     label: 'Dispatch',
     alt: 'Loaded coal haul truck moving along mine road',
-    badge: 'Multi-supplier coal logistics platform',
-    titleLine1: 'Fair allocation,',
-    titleAccent: 'from pit to gate.',
+    titleTop: 'FAIR',
+    titleMid: 'ALLOCATION',
+    titleAccent: 'PIT TO GATE',
+    calloutTitle: 'MINING WITH PRECISION',
     body: 'Coordinate monthly supply windows, strict FCFS buyer queues, rolling or fixed quota buckets, multi-carrier nominations, QR gate passes, manual weighbridge slips, and private grievance routing in one auditable PostgreSQL ledger.',
   },
   {
     image: '/loading.webp',
     label: 'Allocation',
     alt: 'Excavator loading coal into heavy mining haul truck',
-    badge: 'Rolling & fixed 3-day quota engine',
-    titleLine1: 'Plan supply.',
-    titleAccent: 'Control every tonne.',
+    titleTop: 'PLAN',
+    titleMid: 'EVERY TONNE',
+    titleAccent: 'WITH CONTROL',
+    calloutTitle: '3-DAY QUOTA ENGINE',
     body: 'Publish lifting windows, approve buyer requests strictly in committed receipt order, and watch daily integer-kg quota buckets release and reconcile atomically.',
   },
   {
     image: '/pit.webp',
     label: 'Reconciliation',
     alt: 'Wide view of open-pit coal mining operations',
-    badge: 'Audit-ready weighbridge & receipts',
-    titleLine1: 'Every lift,',
-    titleAccent: 'accounted for.',
+    titleTop: 'EVERY LIFT',
+    titleMid: 'ACCOUNTED',
+    titleAccent: 'IN REAL TIME',
+    calloutTitle: 'AUDIT-READY SLIPS',
     body: 'Match tare and gross weighbridge slips against active gate holds, flag excess loads before exit, and confirm destination delivery with zero double counting.',
   },
 ];
@@ -75,29 +79,23 @@ const WORKFLOW_STEPS = [
   {
     num: '01',
     icon: Boxes,
-    title: 'Supply & FCFS allocation',
+    title: 'Supply & FCFS Allocation',
     text: 'Publish monthly lifting windows, receive buyer requests in strict receipt order, and release daily quota buckets with zero rounding drift.',
     href: '/workflow#supply',
-    tone: 'kpi-blue',
-    iconCls: 'bg-blue-200/70 text-blue-800',
   },
   {
     num: '02',
     icon: Truck,
-    title: 'Multi-carrier dispatch & QR',
+    title: 'Multi-Carrier Dispatch & QR',
     text: 'Nominate multiple transporters under one parent balance, schedule compliant trucks & drivers, and verify opaque QR passes at the gate.',
     href: '/workflow#dispatch',
-    tone: 'kpi-teal',
-    iconCls: 'bg-teal-200/70 text-teal-800',
   },
   {
     num: '03',
     icon: Scale,
-    title: 'Manual weights & reports',
+    title: 'Manual Weights & Reports',
     text: 'Post tare/gross slips, auto-release unused holds, flag excess weight exceptions, and export reconciled CSV statements in IST.',
     href: '/workflow#weights',
-    tone: 'kpi-emerald',
-    iconCls: 'bg-emerald-200/80 text-emerald-800',
   },
 ];
 
@@ -106,31 +104,37 @@ const CAPABILITIES = [
     icon: ListOrdered,
     title: 'Strict FCFS Request Queue',
     text: 'Committed receipt order enforced under PostgreSQL transaction locks — no skipping or silent partial grants.',
+    pct: 100,
   },
   {
     icon: Layers,
     title: 'Rolling & Fixed 3-Day Windows',
     text: 'Integer kg arithmetic across eligible service days with side-by-side policy previews before activation.',
+    pct: 96,
   },
   {
     icon: Truck,
     title: 'Dual-Mode QR Passes',
     text: 'Supports both trip QR and reusable vehicle QR credentials with instant revocation and plate verification.',
+    pct: 98,
   },
   {
     icon: BarChart3,
     title: 'Live Analytics & Reconciliation',
     text: 'Interactive breakdown charts, sortable Sr. No. tables, insightful filters, and reconciled exports.',
+    pct: 94,
   },
   {
     icon: MessageSquareWarning,
     title: 'Private Incident Case Desk',
     text: 'Driver grievances stay isolated from employers and route to authorised Revenue, RTO, or liaison officers.',
+    pct: 100,
   },
   {
     icon: KeyRound,
     title: 'Dynamic RBAC & Governance',
     text: 'Create custom roles, toggle granular permissions live, and keep optional GPS/Finance disabled by default.',
+    pct: 95,
   },
 ];
 
@@ -166,7 +170,7 @@ export function Landing({
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
+      <div className="min-h-screen flex flex-col obsidian-texture text-neutral-100">
         <PublicHeader
           actorName={actorName}
           actorRole={actorRole}
@@ -174,215 +178,222 @@ export function Landing({
         />
 
         <main className="flex-1">
-          {/* Full-Bleed Vivid Hero Carousel (photos unobstructed on the right) */}
-          <section className="relative overflow-hidden bg-[#0a1d26] text-white min-h-[540px] sm:min-h-[600px] lg:min-h-[640px] flex items-center">
+          {/* Full-Bleed Industrial Hero Carousel matching MINEX reference */}
+          <section className="relative overflow-hidden bg-[#050505] text-white min-h-[560px] sm:min-h-[620px] lg:min-h-[660px] flex items-center border-b border-white/10">
             <AnimatePresence mode="wait">
               <motion.img
                 key={currentSlide.image}
                 src={currentSlide.image}
                 alt={currentSlide.alt}
-                initial={{ opacity: 0, scale: 1.05 }}
-                animate={{ opacity: 0.92, scale: 1.01 }}
-                exit={{ opacity: 0, scale: 1.0 }}
-                transition={{ duration: 0.8, ease: EASE }}
+                initial={{ opacity: 0, scale: 1.04 }}
+                animate={{ opacity: 0.72, scale: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.75, ease: EASE }}
                 className="pointer-events-none select-none absolute inset-0 h-full w-full object-cover object-center"
               />
             </AnimatePresence>
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#07151c]/92 via-[#07151c]/55 to-transparent"
+              className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#050505]/92 via-[#050505]/55 to-[#050505]/35"
             />
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#07151c]/70 to-transparent"
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-[#070707] to-transparent"
             />
 
-            <div className="relative z-10 w-full px-4 py-14 sm:px-6 sm:py-20 lg:px-12">
-              <div className="max-w-2xl">
-                <AnimatePresence mode="wait">
-                  <motion.div
-                    key={slideIdx}
-                    initial={{ opacity: 0, y: 12 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -8 }}
-                    transition={{ duration: 0.35, ease: EASE }}
-                  >
-                    <span className="inline-flex items-center gap-2 rounded-full border border-emerald-400/40 bg-emerald-950/70 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-emerald-300 backdrop-blur-xs">
-                      <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
-                      {currentSlide.badge}
-                    </span>
-
-                    <h1 className="mt-5 text-3xl sm:text-5xl xl:text-6xl font-bold tracking-tight leading-[1.06] drop-shadow-sm">
-                      {currentSlide.titleLine1}
-                      <br />
-                      <span className="text-emerald-400">{currentSlide.titleAccent}</span>
-                    </h1>
-
-                    <p className="mt-5 text-sm sm:text-base leading-relaxed text-slate-100 max-w-xl drop-shadow-xs">
-                      {currentSlide.body}
-                    </p>
-                  </motion.div>
-                </AnimatePresence>
-
-                <div className="mt-8 flex flex-wrap items-center gap-3">
-                  <Link
-                    href={destination}
-                    className="inline-flex h-11 items-center gap-2 rounded-xl bg-emerald-600 px-6 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-500"
-                  >
-                    {actorName ? 'Go to workspace' : 'Open portal'}
-                    <ArrowRight size={16} />
-                  </Link>
-                  <Link
-                    href="/guide"
-                    className="inline-flex h-11 items-center gap-2 rounded-xl border border-white/30 bg-black/30 px-5 text-sm font-semibold text-white backdrop-blur-sm transition hover:bg-black/45"
-                  >
-                    Read field guide
-                  </Link>
-                </div>
-
-                {/* Carousel Controls */}
-                <div className="mt-8 flex flex-wrap items-center gap-2">
-                  {HERO_SLIDES.map((s, idx) => (
-                    <button
-                      key={s.label}
-                      type="button"
-                      onClick={() => setSlideIdx(idx)}
-                      className={`h-8 rounded-full px-3.5 text-xs font-semibold transition border backdrop-blur-xs ${
-                        idx === slideIdx
-                          ? 'border-emerald-400 bg-emerald-600/80 text-white'
-                          : 'border-white/25 bg-black/35 text-slate-100 hover:border-white/50 hover:text-white'
-                      }`}
+            <div className="relative z-10 w-full px-4 py-16 sm:px-6 sm:py-20 lg:px-10">
+              <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-10">
+                {/* Left Stacked Uppercase Hero Headline */}
+                <div className="max-w-2xl">
+                  <AnimatePresence mode="wait">
+                    <motion.div
+                      key={slideIdx}
+                      initial={{ opacity: 0, y: 12 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -8 }}
+                      transition={{ duration: 0.35, ease: EASE }}
                     >
-                      {s.label}
-                    </button>
-                  ))}
-                  <div className="ml-auto sm:ml-2 inline-flex items-center gap-1">
-                    <button
-                      type="button"
-                      aria-label="Previous slide"
-                      onClick={() =>
-                        setSlideIdx((i) => (i - 1 + HERO_SLIDES.length) % HERO_SLIDES.length)
-                      }
-                      className="inline-grid h-8 w-8 place-items-center rounded-full border border-white/30 bg-black/35 text-white backdrop-blur-xs hover:bg-black/55"
+                      <h1 className="text-4xl sm:text-6xl xl:text-7xl font-bold uppercase tracking-tight leading-[0.98]">
+                        <span className="text-[#f59723]">{currentSlide.titleTop}</span>
+                        <br />
+                        <span className="text-white">{currentSlide.titleMid}</span>
+                        <br />
+                        <span className="text-[#f59723]">{currentSlide.titleAccent}</span>
+                      </h1>
+
+                      <p className="mt-5 text-sm sm:text-base leading-relaxed text-neutral-300 max-w-xl">
+                        {currentSlide.body}
+                      </p>
+                    </motion.div>
+                  </AnimatePresence>
+
+                  <div className="mt-8 flex flex-wrap items-center gap-3">
+                    <Link
+                      href={actorName ? destination : '/login'}
+                      prefetch={true}
+                      className="inline-flex h-11 items-center gap-2 border border-[#f59723] bg-[#f59723] px-6 text-xs font-bold uppercase tracking-wider text-black transition hover:bg-[#e0820f]"
                     >
-                      <ChevronLeft size={15} />
-                    </button>
-                    <button
-                      type="button"
-                      aria-label={playing ? 'Pause slideshow' : 'Play slideshow'}
-                      onClick={() => setPlaying((p) => !p)}
-                      className="inline-grid h-8 w-8 place-items-center rounded-full border border-white/30 bg-black/35 text-white backdrop-blur-xs hover:bg-black/55"
+                      {actorName ? 'Go to Workspace' : 'Open Portal'}
+                      <ArrowRight size={15} />
+                    </Link>
+                    <Link
+                      href="/guide"
+                      prefetch={true}
+                      className="inline-flex h-11 items-center gap-2 border border-white/35 bg-black/40 px-6 text-xs font-bold uppercase tracking-wider text-white transition hover:border-[#f59723] hover:text-[#f59723]"
                     >
-                      {playing ? <Pause size={13} /> : <Play size={13} />}
-                    </button>
-                    <button
-                      type="button"
-                      aria-label="Next slide"
-                      onClick={() => setSlideIdx((i) => (i + 1) % HERO_SLIDES.length)}
-                      className="inline-grid h-8 w-8 place-items-center rounded-full border border-white/30 bg-black/35 text-white backdrop-blur-xs hover:bg-black/55"
-                    >
-                      <ChevronRight size={15} />
-                    </button>
+                      Discover More
+                    </Link>
+                  </div>
+
+                  {/* Carousel Controls */}
+                  <div className="mt-8 flex flex-wrap items-center gap-2">
+                    {HERO_SLIDES.map((s, idx) => (
+                      <button
+                        key={s.label}
+                        type="button"
+                        onClick={() => setSlideIdx(idx)}
+                        className={`h-8 px-3.5 text-[11px] font-bold uppercase tracking-wider transition border ${
+                          idx === slideIdx
+                            ? 'border-[#f59723] bg-[#f59723] text-black'
+                            : 'border-white/25 bg-black/45 text-neutral-200 hover:border-[#f59723] hover:text-[#f59723]'
+                        }`}
+                      >
+                        {s.label}
+                      </button>
+                    ))}
+                    <div className="ml-auto sm:ml-2 inline-flex items-center gap-1">
+                      <button
+                        type="button"
+                        aria-label="Previous slide"
+                        onClick={() =>
+                          setSlideIdx((i) => (i - 1 + HERO_SLIDES.length) % HERO_SLIDES.length)
+                        }
+                        className="inline-grid h-8 w-8 place-items-center border border-white/25 bg-black/45 text-white hover:border-[#f59723] hover:text-[#f59723]"
+                      >
+                        <ChevronLeft size={15} />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={playing ? 'Pause slideshow' : 'Play slideshow'}
+                        onClick={() => setPlaying((p) => !p)}
+                        className="inline-grid h-8 w-8 place-items-center border border-white/25 bg-black/45 text-white hover:border-[#f59723] hover:text-[#f59723]"
+                      >
+                        {playing ? <Pause size={13} /> : <Play size={13} />}
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="Next slide"
+                        onClick={() => setSlideIdx((i) => (i + 1) % HERO_SLIDES.length)}
+                        className="inline-grid h-8 w-8 place-items-center border border-white/25 bg-black/45 text-white hover:border-[#f59723] hover:text-[#f59723]"
+                      >
+                        <ChevronRight size={15} />
+                      </button>
+                    </div>
                   </div>
                 </div>
 
-                <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-slate-100/90">
-                  <span className="inline-flex items-center gap-1.5">
-                    <Globe size={14} className="text-emerald-400" />
-                    English · हिन्दी · ଓଡ଼ିଆ
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <Clock3 size={14} className="text-emerald-400" />
-                    Asia/Kolkata (IST)
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <Lock size={14} className="text-emerald-400" />
-                    DPDP Act 2023 &amp; TLS
-                  </span>
+                {/* Right Precision Callout */}
+                <div className="hidden lg:block max-w-xs border-l-2 border-[#f59723] pl-5 py-2 bg-black/40 backdrop-blur-xs">
+                  <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#f59723]">
+                    {currentSlide.calloutTitle}
+                  </p>
+                  <p className="mt-2 text-xs leading-relaxed text-neutral-300">
+                    Integer-kg PostgreSQL ledger across every siding, weighbridge slip, and
+                    gate pass in Asia/Kolkata (IST).
+                  </p>
+                  <div className="mt-3 flex flex-wrap gap-3 text-[10px] font-semibold uppercase tracking-wider text-neutral-400">
+                    <span className="inline-flex items-center gap-1">
+                      <Globe size={11} className="text-[#f59723]" /> EN · HI · OR
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <Lock size={11} className="text-[#f59723]" /> DPDP 2023
+                    </span>
+                  </div>
                 </div>
               </div>
             </div>
           </section>
 
-          {/* Live Operations KPI Snapshot Strip */}
-          <section className="border-b border-slate-200 bg-white w-full px-4 py-8 sm:px-6 lg:px-10">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5">
+          {/* Corridor Snapshot KPI Row (matching 12B+ / 99.9% amber reference metrics) */}
+          <section className="border-b border-white/10 bg-[#0b0b0b] w-full px-4 py-10 sm:px-6 lg:px-10">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-6">
               <div className="flex items-center gap-2">
-                <Activity size={16} className="text-emerald-700" />
-                <p className="text-xs font-bold uppercase tracking-wider text-slate-800">
-                  Live Corridor Snapshot · Odisha Pilot Ledger
+                <Activity size={15} className="text-[#f59723]" />
+                <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#f59723]">
+                  Live Corridor Snapshot · Odisha Ledger
                 </p>
               </div>
               <Link
                 href="/status"
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 hover:underline"
+                prefetch={true}
+                className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-neutral-300 hover:text-[#f59723]"
               >
-                <span className="h-2 w-2 rounded-full bg-emerald-500" />
-                All services operational
+                <span className="h-2 w-2 rounded-full bg-[#f59723] animate-pulse" />
+                All Systems Operational
                 <ArrowRight size={12} />
               </Link>
             </div>
 
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
-              <div className="kpi-card kpi-emerald p-4 sm:p-5">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-900">
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
+              <div className="kpi-card p-5">
+                <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-neutral-400">
                   Published Supply
                 </p>
-                <p className="mt-1.5 font-mono text-xl sm:text-2xl font-bold tabular-nums text-slate-950">
+                <p className="mt-2 font-mono text-2xl sm:text-3xl font-bold tabular-nums text-[#f59723]">
                   {formatNum(stats.publishedTonnes)}
-                  <span className="ml-1 text-xs font-semibold text-emerald-800">MT</span>
+                  <span className="ml-1 text-xs font-semibold text-neutral-300">MT</span>
                 </p>
-                <p className="mt-1 text-[11px] text-emerald-900/80">
+                <p className="mt-1 text-[11px] text-neutral-500">
                   {stats.activeSites} active mine gates
                 </p>
               </div>
 
-              <div className="kpi-card kpi-blue p-4 sm:p-5">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-blue-900">
+              <div className="kpi-card p-5">
+                <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-neutral-400">
                   Lifted &amp; Settled
                 </p>
-                <p className="mt-1.5 font-mono text-xl sm:text-2xl font-bold tabular-nums text-slate-950">
+                <p className="mt-2 font-mono text-2xl sm:text-3xl font-bold tabular-nums text-white">
                   {formatNum(stats.liftedTonnes)}
-                  <span className="ml-1 text-xs font-semibold text-blue-800">MT</span>
+                  <span className="ml-1 text-xs font-semibold text-[#f59723]">MT</span>
                 </p>
-                <p className="mt-1 text-[11px] text-blue-900/80">
+                <p className="mt-1 text-[11px] text-neutral-500">
                   {stats.fulfillmentPct}% fulfillment rate
                 </p>
               </div>
 
-              <div className="kpi-card kpi-teal p-4 sm:p-5">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-teal-900">
+              <div className="kpi-card p-5">
+                <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-neutral-400">
                   Active Dispatches
                 </p>
-                <p className="mt-1.5 font-mono text-xl sm:text-2xl font-bold tabular-nums text-slate-950">
+                <p className="mt-2 font-mono text-2xl sm:text-3xl font-bold tabular-nums text-[#f59723]">
                   {formatNum(stats.activeTrips)}
                 </p>
-                <p className="mt-1 text-[11px] text-teal-900/80">
+                <p className="mt-1 text-[11px] text-neutral-500">
                   QR passes &amp; gate holds
                 </p>
               </div>
 
-              <div className="kpi-card kpi-amber p-4 sm:p-5">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-amber-900">
+              <div className="kpi-card p-5">
+                <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-neutral-400">
                   FCFS Queue
                 </p>
-                <p className="mt-1.5 font-mono text-xl sm:text-2xl font-bold tabular-nums text-slate-950">
+                <p className="mt-2 font-mono text-2xl sm:text-3xl font-bold tabular-nums text-white">
                   {formatNum(stats.pendingRequests)}
                 </p>
-                <p className="mt-1 text-[11px] text-amber-900/80">
+                <p className="mt-1 text-[11px] text-neutral-500">
                   Pending receipt review
                 </p>
               </div>
 
-              <div className="kpi-card kpi-slate p-4 sm:p-5 col-span-2 md:col-span-1">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-700">
+              <div className="kpi-card p-5 col-span-2 md:col-span-1">
+                <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-neutral-400">
                   Gate Turnaround
                 </p>
-                <p className="mt-1.5 font-mono text-xl sm:text-2xl font-bold tabular-nums text-slate-950">
+                <p className="mt-2 font-mono text-2xl sm:text-3xl font-bold tabular-nums text-[#f59723]">
                   {stats.avgTurnaroundMin}
-                  <span className="ml-1 text-xs font-semibold text-slate-600">min</span>
+                  <span className="ml-1 text-xs font-semibold text-neutral-300">min</span>
                 </p>
-                <p className="mt-1 text-[11px] text-slate-600">
+                <p className="mt-1 text-[11px] text-neutral-500">
                   {stats.activeRoles} configured RBAC roles
                 </p>
               </div>
@@ -390,33 +401,34 @@ export function Landing({
           </section>
 
           {/* Active Monthly Supply Windows Table */}
-          <section className="w-full px-4 py-12 sm:px-6 lg:px-10">
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
+          <section className="w-full px-4 py-14 sm:px-6 lg:px-10">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-7">
               <div>
-                <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">
-                  Active supply windows
+                <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#f59723]">
+                  Active Supply Windows
                 </p>
-                <h2 className="mt-1 text-2xl sm:text-3xl font-bold tracking-tight text-slate-950">
-                  Published coal lifting schedules
+                <h2 className="mt-1.5 text-2xl sm:text-4xl font-bold uppercase tracking-tight text-white">
+                  Published Coal <span className="text-[#f59723]">Lifting Schedules</span>
                 </h2>
-                <p className="mt-1.5 text-sm text-slate-600 max-w-2xl">
+                <p className="mt-2 text-sm text-neutral-400 max-w-2xl">
                   Real-time snapshot of open lifting windows across participating sidings and
                   weighbridges. Sign in to submit FCFS requests or manage allocations.
                 </p>
               </div>
               <Link
                 href={actorName ? '/offers' : '/login'}
-                className="inline-flex h-10 items-center gap-2 rounded-xl bg-emerald-700 px-4 text-xs font-semibold text-white hover:bg-emerald-800 shrink-0"
+                prefetch={true}
+                className="inline-flex h-10 items-center gap-2 bg-[#f59723] px-5 text-xs font-bold uppercase tracking-wider text-black hover:bg-[#e0820f] shrink-0"
               >
-                {actorName ? 'Open buyer offers' : 'Sign in to bid'}
+                {actorName ? 'Open Buyer Offers' : 'Sign In to Bid'}
                 <ArrowRight size={14} />
               </Link>
             </div>
 
-            <div className="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-xs">
+            <div className="border border-white/10 bg-[#111111] overflow-hidden">
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                  <thead className="bg-[#0a0a0a] border-b border-white/10 text-[10px] font-bold uppercase tracking-[0.16em] text-neutral-400">
                     <tr>
                       <th className="px-5 py-3.5">Window ID</th>
                       <th className="px-5 py-3.5">Site / Siding</th>
@@ -428,7 +440,7 @@ export function Landing({
                       <th className="px-5 py-3.5 text-right">Status</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-white/8">
                     {listings.map((row) => {
                       const pct =
                         row.totalTonnes > 0
@@ -436,48 +448,51 @@ export function Landing({
                           : 0;
                       const remaining = Math.max(0, row.totalTonnes - row.approvedTonnes);
                       return (
-                        <tr key={`${row.id}-${row.siteCode}`} className="hover:bg-slate-50/70 transition">
-                          <td className="px-5 py-4 font-mono font-bold text-slate-900">
+                        <tr
+                          key={`${row.id}-${row.siteCode}`}
+                          className="hover:bg-white/[0.03] transition"
+                        >
+                          <td className="px-5 py-4 font-mono font-bold text-[#f59723]">
                             {row.id}
                           </td>
                           <td className="px-5 py-4">
-                            <p className="font-semibold text-slate-950">{row.siteName}</p>
-                            <p className="text-[11px] font-mono text-slate-400">{row.siteCode}</p>
+                            <p className="font-semibold text-white">{row.siteName}</p>
+                            <p className="text-[11px] font-mono text-neutral-500">{row.siteCode}</p>
                           </td>
-                          <td className="px-5 py-4 text-slate-700 font-medium">{row.grade}</td>
+                          <td className="px-5 py-4 text-neutral-300 font-medium">{row.grade}</td>
                           <td className="px-5 py-4">
-                            <span className="rounded-lg bg-slate-100 border border-slate-200 px-2 py-0.5 text-[11px] font-semibold text-slate-700">
+                            <span className="border border-white/15 bg-black/50 px-2.5 py-0.5 text-[11px] font-semibold text-neutral-200">
                               {row.policyLabel}
                             </span>
                           </td>
-                          <td className="px-5 py-4 text-slate-600 whitespace-nowrap">
+                          <td className="px-5 py-4 text-neutral-400 whitespace-nowrap">
                             {row.windowLabel}
                           </td>
                           <td className="px-5 py-4 min-w-[200px]">
-                            <div className="flex items-center justify-between text-[11px] mb-1">
-                              <span className="font-mono font-semibold text-slate-900">
+                            <div className="flex items-center justify-between text-[11px] mb-1.5">
+                              <span className="font-mono font-semibold text-white">
                                 {formatNum(row.approvedTonnes)} / {formatNum(row.totalTonnes)} MT
                               </span>
-                              <span className="font-mono text-emerald-700 font-bold">{pct}%</span>
+                              <span className="font-mono text-[#f59723] font-bold">{pct}%</span>
                             </div>
-                            <div className="h-2 w-full rounded-full bg-slate-100 overflow-hidden">
+                            <div className="h-1.5 w-full bg-white/10 overflow-hidden">
                               <div
-                                className="h-full rounded-full bg-emerald-600"
+                                className="h-full bg-[#f59723]"
                                 style={{ width: `${pct}%` }}
                               />
                             </div>
-                            <p className="mt-1 text-[10px] text-slate-500 font-mono">
+                            <p className="mt-1 text-[10px] text-neutral-500 font-mono">
                               {formatNum(remaining)} MT remaining
                             </p>
                           </td>
                           <td className="px-5 py-4 text-center">
-                            <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-amber-50 border border-amber-200 px-2 font-mono text-[11px] font-bold text-amber-800">
+                            <span className="inline-flex h-6 min-w-6 items-center justify-center border border-[#f59723]/40 bg-[#f59723]/10 px-2 font-mono text-[11px] font-bold text-[#f59723]">
                               {row.pendingRequests}
                             </span>
                           </td>
                           <td className="px-5 py-4 text-right">
-                            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[10px] font-bold uppercase text-emerald-800">
-                              <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
+                            <span className="inline-flex items-center gap-1.5 border border-[#f59723]/40 bg-[#f59723]/15 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#f59723]">
+                              <span className="h-1.5 w-1.5 rounded-full bg-[#f59723]" />
                               Open
                             </span>
                           </td>
@@ -490,134 +505,199 @@ export function Landing({
             </div>
           </section>
 
-          {/* 3-Step Workflow Section */}
-          <section id="workflow" className="border-t border-slate-200 bg-white w-full px-4 py-14 sm:px-6 sm:py-16 lg:px-10">
+          {/* 3-Step Workflow Section matching dark bordered cards with amber arrow */}
+          <section
+            id="workflow"
+            className="border-t border-white/10 bg-[#0b0b0b] w-full px-4 py-16 sm:px-6 lg:px-10"
+          >
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
               <div className="max-w-2xl">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">
-                  End-to-end operations
+                <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#f59723]">
+                  End-to-End Operations
                 </p>
-                <h2 className="mt-1.5 text-2xl sm:text-3xl font-bold tracking-tight text-slate-950">
-                  One ledger from supplier listing to final delivery
+                <h2 className="mt-1.5 text-2xl sm:text-4xl font-bold uppercase tracking-tight text-white">
+                  Powering <span className="text-[#f59723]">Pit-to-Gate</span> Logistics
                 </h2>
-                <p className="mt-2 text-sm text-slate-600">
+                <p className="mt-2 text-sm text-neutral-400">
                   Every tonne is tracked in integer kilograms across immutable PostgreSQL buckets,
                   gate holds, weighbridge slips, and destination receipts.
                 </p>
               </div>
               <Link
                 href="/workflow"
-                className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 hover:underline shrink-0"
+                prefetch={true}
+                className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#f59723] hover:underline shrink-0"
               >
-                Explore all 6 stages <ArrowRight size={13} />
+                Explore All 6 Stages <ArrowRight size={13} />
               </Link>
             </div>
 
-            <div className="mt-8 grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
-              {WORKFLOW_STEPS.map(({ num, icon: Icon, title, text, href, tone, iconCls }) => (
+            <div className="mt-10 grid grid-cols-1 md:grid-cols-3 gap-5">
+              {WORKFLOW_STEPS.map(({ num, icon: Icon, title, text, href }) => (
                 <Link
                   key={num}
                   href={href}
-                  className={`kpi-card ${tone} block p-5 sm:p-6`}
+                  prefetch={true}
+                  className="group kpi-card flex flex-col justify-between p-6 min-h-[220px]"
                 >
-                  <div className="flex items-center justify-between gap-3">
-                    <span className={`inline-grid h-10 w-10 place-items-center rounded-xl ${iconCls}`}>
-                      <Icon size={20} />
-                    </span>
-                    <span className="font-mono text-xs font-bold text-slate-500">{num}</span>
+                  <div>
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="inline-grid h-10 w-10 place-items-center border border-[#f59723]/30 bg-[#f59723]/10 text-[#f59723]">
+                        <Icon size={20} />
+                      </span>
+                      <span className="font-mono text-xs font-bold text-[#f59723]">{num}</span>
+                    </div>
+                    <h3 className="mt-5 text-base font-bold uppercase tracking-wide text-white group-hover:text-[#f59723] transition">
+                      {title}
+                    </h3>
+                    <p className="mt-2 text-xs leading-relaxed text-neutral-400">{text}</p>
                   </div>
-                  <h3 className="mt-4 text-base font-bold text-slate-950">{title}</h3>
-                  <p className="mt-2 text-sm leading-relaxed text-slate-700">{text}</p>
-                  <span className="mt-4 inline-flex items-center gap-1 text-xs font-bold text-emerald-800">
-                    Explore workflow <ArrowRight size={13} />
-                  </span>
+                  <div className="mt-6 flex items-center justify-between border-t border-white/10 pt-3">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-neutral-300 group-hover:text-[#f59723]">
+                      Explore Stage
+                    </span>
+                    <ArrowUpRight
+                      size={16}
+                      className="text-[#f59723] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                    />
+                  </div>
                 </Link>
               ))}
             </div>
           </section>
 
-          {/* Capabilities Grid */}
+          {/* Full-Width Mid-Page Industrial CTA Banner matching reference */}
+          <section className="relative overflow-hidden border-y border-white/10 bg-[#050505]">
+            <img
+              src="/pit.webp"
+              alt=""
+              aria-hidden="true"
+              className="pointer-events-none select-none absolute inset-0 h-full w-full object-cover opacity-30"
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 bg-black/65"
+            />
+            <div className="relative z-10 px-4 py-16 sm:px-6 sm:py-20 text-center max-w-3xl mx-auto">
+              <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#f59723]">
+                Enterprise Dispatch Ledger
+              </p>
+              <h2 className="mt-2 text-2xl sm:text-4xl font-bold uppercase tracking-tight text-white">
+                Experience Industry-Leading Coal Logistics Today!
+              </h2>
+              <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+                <Link
+                  href="/support"
+                  prefetch={true}
+                  className="inline-flex h-11 items-center border border-white/40 bg-black/40 px-7 text-xs font-bold uppercase tracking-wider text-white transition hover:border-[#f59723] hover:bg-[#f59723] hover:text-black"
+                >
+                  Contact Us
+                </Link>
+                <Link
+                  href="/login"
+                  prefetch={true}
+                  className="inline-flex h-11 items-center gap-2 bg-[#f59723] px-7 text-xs font-bold uppercase tracking-wider text-black transition hover:bg-[#e0820f]"
+                >
+                  Open Portal <ArrowRight size={14} />
+                </Link>
+              </div>
+            </div>
+          </section>
+
+          {/* Capabilities Section with Thin Amber Progress Bars */}
           <section
             id="capabilities"
-            className="border-y border-slate-200 bg-white w-full px-4 py-14 sm:px-6 sm:py-16 lg:px-10"
+            className="w-full px-4 py-16 sm:px-6 lg:px-10"
           >
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
               <div className="max-w-2xl">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">
-                  Platform capabilities
+                <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#f59723]">
+                  Platform Capabilities
                 </p>
-                <h2 className="mt-1.5 text-2xl sm:text-3xl font-bold tracking-tight text-slate-950">
-                  Built for operational fairness and audit precision
+                <h2 className="mt-1.5 text-2xl sm:text-4xl font-bold uppercase tracking-tight text-white">
+                  Reliable <span className="text-[#f59723]">Coal Ledger</span> Solutions
                 </h2>
               </div>
               <Link
                 href="/capabilities"
-                className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 hover:underline shrink-0"
+                prefetch={true}
+                className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#f59723] hover:underline shrink-0"
               >
-                View full catalog <ArrowRight size={13} />
+                View Full Catalog <ArrowRight size={13} />
               </Link>
             </div>
 
-            <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
-              {CAPABILITIES.map(({ icon: Icon, title, text }) => (
+            <div className="mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+              {CAPABILITIES.map(({ icon: Icon, title, text, pct }) => (
                 <div
                   key={title}
-                  className="rounded-2xl border border-slate-200 bg-slate-50/70 p-5 transition hover:border-emerald-300 hover:bg-emerald-50/40"
+                  className="border border-white/10 bg-[#111111] p-6 transition hover:border-[#f59723]/55"
                 >
-                  <span className="inline-grid h-10 w-10 place-items-center rounded-xl bg-emerald-100 text-emerald-800">
-                    <Icon size={18} />
-                  </span>
-                  <h3 className="mt-3.5 text-sm font-bold text-slate-950">{title}</h3>
-                  <p className="mt-1.5 text-xs leading-relaxed text-slate-600">{text}</p>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-grid h-10 w-10 place-items-center border border-[#f59723]/30 bg-[#f59723]/10 text-[#f59723]">
+                      <Icon size={18} />
+                    </span>
+                    <span className="font-mono text-xs font-bold text-[#f59723]">{pct}%</span>
+                  </div>
+                  <h3 className="mt-4 text-sm font-bold uppercase tracking-wide text-white">
+                    {title}
+                  </h3>
+                  <p className="mt-2 text-xs leading-relaxed text-neutral-400">{text}</p>
+                  <div className="mt-4 h-[3px] w-full bg-white/10 overflow-hidden">
+                    <div className="h-full bg-[#f59723]" style={{ width: `${pct}%` }} />
+                  </div>
                 </div>
               ))}
             </div>
           </section>
 
           {/* Security & DPDP Strip */}
-          <section id="security" className="w-full px-4 py-14 sm:px-6 lg:px-10">
-            <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-              <div className="max-w-2xl space-y-2">
-                <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-emerald-800">
+          <section id="security" className="w-full px-4 pb-16 sm:px-6 lg:px-10">
+            <div className="border border-[#f59723]/35 bg-[#111111] p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+              <div className="max-w-2xl space-y-2.5">
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.2em] text-[#f59723]">
                   <ShieldCheck size={15} />
-                  DPDP Act 2023 &amp; VAPT hardened
+                  DPDP Act 2023 &amp; VAPT Hardened
                 </span>
-                <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-950">
-                  Strict PostgreSQL integrity, private grievances &amp; role isolation
+                <h2 className="text-xl sm:text-2xl font-bold uppercase tracking-tight text-white">
+                  Strict PostgreSQL Integrity, Private Grievances &amp; Role Isolation
                 </h2>
-                <div className="flex flex-wrap gap-x-5 gap-y-1.5 pt-1 text-xs font-medium text-emerald-950">
+                <div className="flex flex-wrap gap-x-5 gap-y-1.5 pt-1 text-xs font-medium text-neutral-300">
                   <span className="inline-flex items-center gap-1.5">
-                    <CheckCircle2 size={14} className="text-emerald-700" /> TLS + HSTS + CSP
+                    <CheckCircle2 size={14} className="text-[#f59723]" /> TLS + HSTS + CSP
                   </span>
                   <span className="inline-flex items-center gap-1.5">
-                    <CheckCircle2 size={14} className="text-emerald-700" /> HttpOnly sessions
+                    <CheckCircle2 size={14} className="text-[#f59723]" /> HttpOnly Sessions
                   </span>
                   <span className="inline-flex items-center gap-1.5">
-                    <CheckCircle2 size={14} className="text-emerald-700" /> Rate-limited auth
+                    <CheckCircle2 size={14} className="text-[#f59723]" /> Rate-Limited Auth
                   </span>
                   <span className="inline-flex items-center gap-1.5">
-                    <CheckCircle2 size={14} className="text-emerald-700" /> Optional GPS/Finance off
+                    <CheckCircle2 size={14} className="text-[#f59723]" /> Optional GPS/Finance Off
                   </span>
                 </div>
               </div>
               <div className="flex flex-wrap items-center gap-2.5 shrink-0">
                 <Link
                   href="/security"
-                  className="inline-flex h-10 items-center rounded-xl border border-emerald-300 bg-white px-4 text-xs font-semibold text-emerald-900 transition hover:bg-emerald-100/60"
+                  prefetch={true}
+                  className="inline-flex h-10 items-center border border-white/25 bg-black/40 px-4 text-xs font-bold uppercase tracking-wider text-white transition hover:border-[#f59723] hover:text-[#f59723]"
                 >
-                  Security controls
+                  Security Controls
                 </Link>
                 <Link
                   href="/privacy"
-                  className="inline-flex h-10 items-center rounded-xl border border-emerald-300 bg-white px-4 text-xs font-semibold text-emerald-900 transition hover:bg-emerald-100/60"
+                  prefetch={true}
+                  className="inline-flex h-10 items-center border border-white/25 bg-black/40 px-4 text-xs font-bold uppercase tracking-wider text-white transition hover:border-[#f59723] hover:text-[#f59723]"
                 >
-                  Privacy notice
+                  Privacy Notice
                 </Link>
                 <Link
                   href="/login"
-                  className="inline-flex h-10 items-center gap-2 rounded-xl bg-emerald-700 px-5 text-xs font-semibold text-white shadow-xs transition hover:bg-emerald-800"
+                  prefetch={true}
+                  className="inline-flex h-10 items-center gap-2 bg-[#f59723] px-5 text-xs font-bold uppercase tracking-wider text-black transition hover:bg-[#e0820f]"
                 >
-                  Sign in to portal
+                  Sign In
                   <ArrowRight size={14} />
                 </Link>
               </div>

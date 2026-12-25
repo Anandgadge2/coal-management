@@ -18,108 +18,108 @@ export default async function PrivacyPage() {
 
   const body = (
     <div className="space-y-5">
-      {/* 4-Card Premium Tinted Compliance Summary Strip */}
+      {/* 4-Card Obsidian & Amber Compliance Summary Strip */}
       <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-        <div className="kpi-card kpi-blue p-4 sm:p-5">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-blue-900/80">
+        <div className="kpi-card p-4 sm:p-5">
+          <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-neutral-400">
             Framework
           </p>
-          <p className="mt-2 text-base font-bold text-slate-950">DPDP Act 2023</p>
-          <p className="mt-0.5 text-[11px] font-medium text-blue-900/70">India digital privacy</p>
+          <p className="mt-2 text-base font-bold text-[#f59723]">DPDP Act 2023</p>
+          <p className="mt-0.5 text-[11px] font-medium text-neutral-500">India digital privacy</p>
         </div>
-        <div className="kpi-card kpi-teal p-4 sm:p-5">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-teal-900/80">
-            Transport security
+        <div className="kpi-card p-4 sm:p-5">
+          <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-neutral-400">
+            Transport Security
           </p>
-          <p className="mt-2 font-mono text-base font-bold text-teal-800">TLS + HSTS</p>
-          <p className="mt-0.5 text-[11px] font-medium text-teal-900/70">Strict verify-full DB</p>
+          <p className="mt-2 font-mono text-base font-bold text-white">TLS + HSTS</p>
+          <p className="mt-0.5 text-[11px] font-medium text-neutral-500">Strict verify-full DB</p>
         </div>
-        <div className="kpi-card kpi-amber p-4 sm:p-5">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-amber-900">
-            Session cookies
+        <div className="kpi-card p-4 sm:p-5">
+          <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-neutral-400">
+            Session Cookies
           </p>
-          <p className="mt-2 font-mono text-base font-bold text-amber-950">HttpOnly</p>
-          <p className="mt-0.5 text-[11px] font-medium text-amber-800">SameSite=Lax + Secure</p>
+          <p className="mt-2 font-mono text-base font-bold text-[#f59723]">HttpOnly</p>
+          <p className="mt-0.5 text-[11px] font-medium text-neutral-500">SameSite=Lax + Secure</p>
         </div>
-        <div className="kpi-card kpi-emerald p-4 sm:p-5">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-900">
+        <div className="kpi-card p-4 sm:p-5">
+          <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-neutral-400">
             Optional GPS
           </p>
-          <p className="mt-2 text-base font-bold text-emerald-950">Disabled by default</p>
-          <p className="mt-0.5 text-[11px] font-medium text-emerald-800">Data minimization</p>
+          <p className="mt-2 text-base font-bold text-white">Disabled by default</p>
+          <p className="mt-0.5 text-[11px] font-medium text-neutral-500">Data minimization</p>
         </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-3">
+        <section className="border border-white/10 bg-[#111111] p-6 space-y-3">
           <div className="flex items-center gap-2">
-            <UserCheck size={17} className="text-[var(--accent)]" />
-            <h2 className="text-sm font-bold text-slate-950">Your DPDP rights</h2>
+            <UserCheck size={17} className="text-[#f59723]" />
+            <h2 className="text-sm font-bold uppercase tracking-wide text-white">Your DPDP Rights</h2>
           </div>
-          <ul className="space-y-2 text-xs leading-relaxed text-slate-600 list-disc pl-4">
+          <ul className="space-y-2 text-xs leading-relaxed text-neutral-400 list-disc pl-4">
             <li>
-              <strong className="text-slate-900">Right to access:</strong> Export your profile,
+              <strong className="text-white">Right to access:</strong> Export your profile,
               active organisation scope, preferences, and onboarding history via{' '}
-              <code className="font-mono text-[11px]">GET /api/v1/me/privacy</code>.
+              <code className="font-mono text-[11px] text-[#f59723]">GET /api/v1/me/privacy</code>.
             </li>
             <li>
-              <strong className="text-slate-900">Right to correction &amp; erasure:</strong> Submit
+              <strong className="text-white">Right to correction &amp; erasure:</strong> Submit
               an audited request via{' '}
-              <code className="font-mono text-[11px]">POST /api/v1/me/privacy</code>.
+              <code className="font-mono text-[11px] text-[#f59723]">POST /api/v1/me/privacy</code>.
             </li>
             <li>
-              <strong className="text-slate-900">Private grievance redressal:</strong> Driver
+              <strong className="text-white">Private grievance redressal:</strong> Driver
               incident narratives are isolated from employers and routed only to authorised
               officers.
             </li>
           </ul>
         </section>
 
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-3">
+        <section className="border border-white/10 bg-[#111111] p-6 space-y-3">
           <div className="flex items-center gap-2">
-            <Database size={17} className="text-[var(--accent)]" />
-            <h2 className="text-sm font-bold text-slate-950">Purpose &amp; retention</h2>
+            <Database size={17} className="text-[#f59723]" />
+            <h2 className="text-sm font-bold uppercase tracking-wide text-white">Purpose &amp; Retention</h2>
           </div>
-          <p className="text-xs leading-relaxed text-slate-600">
+          <p className="text-xs leading-relaxed text-neutral-400">
             Personal fields (display name, work email, role membership, locale) are processed
             strictly for authenticated coal allocation, gate verification, weighbridge posting,
             and grievance routing. Emails are masked in authentication audit logs.
           </p>
-          <p className="text-xs leading-relaxed text-slate-600">
+          <p className="text-xs leading-relaxed text-neutral-400">
             Quota ledgers, weighbridge slips, and audit trails are immutable statutory records and
             are retained separately from redactable personal profile fields.
           </p>
         </section>
 
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-3">
+        <section className="border border-white/10 bg-[#111111] p-6 space-y-3">
           <div className="flex items-center gap-2">
-            <Lock size={17} className="text-[var(--accent)]" />
-            <h2 className="text-sm font-bold text-slate-950">Implemented VAPT safeguards</h2>
+            <Lock size={17} className="text-[#f59723]" />
+            <h2 className="text-sm font-bold uppercase tracking-wide text-white">Implemented VAPT Safeguards</h2>
           </div>
-          <ul className="space-y-1.5 text-xs text-slate-600 list-disc pl-4">
+          <ul className="space-y-1.5 text-xs text-neutral-400 list-disc pl-4">
             <li>
-              HSTS, CSP (<code className="font-mono">frame-ancestors &apos;none&apos;</code>),{' '}
-              <code className="font-mono">X-Frame-Options: DENY</code>, <code className="font-mono">nosniff</code>,
+              HSTS, CSP (<code className="font-mono text-neutral-300">frame-ancestors &apos;none&apos;</code>),{' '}
+              <code className="font-mono text-neutral-300">X-Frame-Options: DENY</code>, <code className="font-mono text-neutral-300">nosniff</code>,
               strict Referrer &amp; Permissions policies
             </li>
             <li>
-              <code className="font-mono">X-Powered-By</code> header disabled to reduce server fingerprinting
+              <code className="font-mono text-neutral-300">X-Powered-By</code> header disabled to reduce server fingerprinting
             </li>
             <li>
               Rate limiting &amp; constant-time credential verification on{' '}
-              <code className="font-mono">/api/v1/auth/login</code>
+              <code className="font-mono text-neutral-300">/api/v1/auth/login</code>
             </li>
             <li>Generic auth error messages to prevent account enumeration</li>
             <li>Same-origin check on cookie-authenticated sign-in writes</li>
           </ul>
         </section>
 
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-3">
+        <section className="border border-white/10 bg-[#111111] p-6 space-y-3">
           <div className="flex items-center gap-2">
-            <FileText size={17} className="text-[var(--accent)]" />
-            <h2 className="text-sm font-bold text-slate-950">Grievance Officer &amp; links</h2>
+            <FileText size={17} className="text-[#f59723]" />
+            <h2 className="text-sm font-bold uppercase tracking-wide text-white">Grievance Officer &amp; Links</h2>
           </div>
-          <p className="text-xs leading-relaxed text-slate-600">
+          <p className="text-xs leading-relaxed text-neutral-400">
             For privacy inquiries, consent withdrawal, or data correction requests, contact your
             organisation&apos;s designated Data Protection Officer (DPO) or use the CoalFlow
             in-app grievance workflow.
@@ -129,30 +129,30 @@ export default async function PrivacyPage() {
               <>
                 <Link
                   href="/profile"
-                  className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                  className="inline-flex h-9 items-center gap-1.5 border border-white/20 bg-black/50 px-3.5 text-xs font-bold uppercase tracking-wider text-white hover:border-[#f59723] hover:text-[#f59723]"
                 >
-                  <ShieldCheck size={14} /> My profile
+                  <ShieldCheck size={14} className="text-[#f59723]" /> My Profile
                 </Link>
                 <Link
                   href="/settings"
-                  className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                  className="inline-flex h-9 items-center gap-1.5 border border-white/20 bg-black/50 px-3.5 text-xs font-bold uppercase tracking-wider text-white hover:border-[#f59723] hover:text-[#f59723]"
                 >
-                  Settings &amp; governance
+                  Settings &amp; Governance
                 </Link>
               </>
             ) : (
               <>
                 <Link
                   href="/support"
-                  className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                  className="inline-flex h-9 items-center gap-1.5 border border-white/20 bg-black/50 px-3.5 text-xs font-bold uppercase tracking-wider text-white hover:border-[#f59723] hover:text-[#f59723]"
                 >
-                  <ShieldCheck size={14} /> Contact DPO
+                  <ShieldCheck size={14} className="text-[#f59723]" /> Contact DPO
                 </Link>
                 <Link
                   href="/terms"
-                  className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                  className="inline-flex h-9 items-center gap-1.5 border border-white/20 bg-black/50 px-3.5 text-xs font-bold uppercase tracking-wider text-white hover:border-[#f59723] hover:text-[#f59723]"
                 >
-                  Terms of service
+                  Terms of Service
                 </Link>
               </>
             )}
@@ -193,9 +193,9 @@ export default async function PrivacyPage() {
       action={
         <Link
           href="/login"
-          className="inline-flex h-10 items-center gap-2 rounded-xl bg-emerald-700 px-4 text-xs font-semibold text-white shadow-xs transition hover:bg-emerald-800"
+          className="inline-flex h-10 items-center gap-2 bg-[#f59723] px-5 text-xs font-bold uppercase tracking-wider text-black transition hover:bg-[#e0820f]"
         >
-          Sign in to export my data
+          Sign In to Export My Data
           <ArrowRight size={14} />
         </Link>
       }

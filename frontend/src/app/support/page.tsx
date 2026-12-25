@@ -19,9 +19,9 @@ export default function SupportPage() {
       action={
         <Link
           href="/login"
-          className="inline-flex h-10 items-center gap-2 rounded-xl bg-emerald-700 px-4 text-xs font-semibold text-white hover:bg-emerald-800"
+          className="inline-flex h-10 items-center gap-2 bg-[#f59723] px-5 text-xs font-bold uppercase tracking-wider text-black hover:bg-[#e0820f]"
         >
-          Sign in for private case desk
+          Sign In for Private Case Desk
           <ArrowRight size={14} />
         </Link>
       }

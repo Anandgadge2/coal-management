@@ -56,45 +56,45 @@ export default function TermsPage() {
       action={
         <Link
           href="/privacy"
-          className="inline-flex h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+          className="inline-flex h-10 items-center gap-2 border border-white/25 bg-black/50 px-4 text-xs font-bold uppercase tracking-wider text-white hover:border-[#f59723] hover:text-[#f59723]"
         >
-          <ShieldCheck size={14} />
+          <ShieldCheck size={14} className="text-[#f59723]" />
           DPDP Privacy Notice
         </Link>
       }
     >
-      <div className="max-w-4xl space-y-5">
+      <div className="max-w-4xl mx-auto space-y-5">
         {SECTIONS.map((s) => (
           <section
             key={s.num}
-            className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs space-y-2.5"
+            className="border border-white/10 bg-[#111111] p-6 space-y-2.5"
           >
             <div className="flex items-center gap-2.5">
-              <span className="inline-grid h-7 w-7 place-items-center rounded-lg bg-emerald-50 font-mono text-[11px] font-bold text-emerald-800 border border-emerald-200">
+              <span className="inline-grid h-7 w-7 place-items-center border border-[#f59723]/40 bg-[#f59723]/10 font-mono text-[11px] font-bold text-[#f59723]">
                 {s.num}
               </span>
-              <h2 className="text-base font-bold text-slate-950">{s.title}</h2>
+              <h2 className="text-base font-bold uppercase tracking-wide text-white">{s.title}</h2>
             </div>
-            <p className="text-sm leading-relaxed text-slate-600">{s.body}</p>
+            <p className="text-sm leading-relaxed text-neutral-400">{s.body}</p>
           </section>
         ))}
 
-        <div className="rounded-2xl border border-slate-200 bg-slate-100 p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="border border-[#f59723]/35 bg-[#111111] p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-start gap-3">
-            <Scale size={18} className="mt-0.5 text-emerald-700 shrink-0" />
+            <Scale size={18} className="mt-0.5 text-[#f59723] shrink-0" />
             <div>
-              <h3 className="text-sm font-bold text-slate-950">Questions about these terms?</h3>
-              <p className="text-xs text-slate-600 mt-0.5">
+              <h3 className="text-sm font-bold uppercase tracking-wide text-white">Questions About These Terms?</h3>
+              <p className="text-xs text-neutral-400 mt-0.5">
                 Reach the CoalFlow Governance &amp; Data Protection Officer through our support desk.
               </p>
             </div>
           </div>
           <Link
             href="/support"
-            className="inline-flex h-10 items-center gap-2 rounded-xl bg-emerald-700 px-4 text-xs font-semibold text-white hover:bg-emerald-800 shrink-0"
+            className="inline-flex h-10 items-center gap-2 bg-[#f59723] px-5 text-xs font-bold uppercase tracking-wider text-black hover:bg-[#e0820f] shrink-0"
           >
             <FileText size={14} />
-            Contact support
+            Contact Support
             <ArrowRight size={13} />
           </Link>
         </div>

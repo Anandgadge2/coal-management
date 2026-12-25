@@ -1,24 +1,25 @@
 :root {
-  /* CoalFlow Executive Color System (Emerald + Slate per UI_DOCUMENTATION.md) */
-  --canvas: #f8fafc;
-  --surface: #ffffff;
-  --ink: #0f172a;
-  --muted: #475569;
-  --accent: #047857;
-  --accent-hover: #065f46;
-  --tint: #ecfdf5;
-  --tint-border: #a7f3d0;
-  --line: #e2e8f0;
-  --line-soft: #f1f5f9;
-  --caution-fg: #92400e;
-  --caution-bg: #fffbeb;
-  --blocked-fg: #b91c1c;
-  --blocked-bg: #fff1f2;
-  --success-fg: #047857;
-  --success-bg: #ecfdf5;
-  --nav: #0f172a;
-  --radius: 16px;
-  --radius-control: 12px;
+  /* CoalFlow Obsidian & Industrial Amber Theme */
+  --canvas: #070707;
+  --surface: #111111;
+  --surface-elevated: #171717;
+  --ink: #f5f5f5;
+  --muted: #a3a3a3;
+  --accent: #f59723;
+  --accent-hover: #e0820f;
+  --tint: rgba(245, 151, 35, 0.12);
+  --tint-border: rgba(245, 151, 35, 0.35);
+  --line: rgba(255, 255, 255, 0.11);
+  --line-soft: rgba(255, 255, 255, 0.06);
+  --caution-fg: #fbbf24;
+  --caution-bg: rgba(245, 158, 11, 0.12);
+  --blocked-fg: #fb7185;
+  --blocked-bg: rgba(244, 63, 94, 0.12);
+  --success-fg: #f59723;
+  --success-bg: rgba(245, 151, 35, 0.12);
+  --nav: #050505;
+  --radius: 2px;
+  --radius-control: 2px;
   --rail: 268px;
-  --focus-ring: #059669;
+  --focus-ring: #f59723;
 }

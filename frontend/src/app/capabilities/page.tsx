@@ -131,9 +131,9 @@ export default function CapabilitiesPage() {
       action={
         <Link
           href="/login"
-          className="inline-flex h-10 items-center gap-2 rounded-xl bg-emerald-700 px-4 text-xs font-semibold text-white shadow-xs transition hover:bg-emerald-800"
+          className="inline-flex h-10 items-center gap-2 bg-[#f59723] px-5 text-xs font-bold uppercase tracking-wider text-black transition hover:bg-[#e0820f]"
         >
-          Open portal
+          Open Portal
           <ArrowRight size={14} />
         </Link>
       }
@@ -144,22 +144,22 @@ export default function CapabilitiesPage() {
           {CORE_MODULES.map(({ icon: Icon, category, title, text, highlights }) => (
             <article
               key={title}
-              className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs transition hover:border-emerald-300"
+              className="border border-white/10 bg-[#111111] p-6 transition hover:border-[#f59723]/55"
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="inline-grid h-10 w-10 place-items-center rounded-xl bg-emerald-100 text-emerald-800">
+                <span className="inline-grid h-10 w-10 place-items-center border border-[#f59723]/30 bg-[#f59723]/10 text-[#f59723]">
                   <Icon size={18} />
                 </span>
-                <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-600">
+                <span className="border border-white/15 bg-black/50 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#f59723]">
                   {category}
                 </span>
               </div>
-              <h2 className="mt-4 text-base font-bold text-slate-950">{title}</h2>
-              <p className="mt-2 text-xs leading-relaxed text-slate-600">{text}</p>
-              <ul className="mt-4 space-y-1.5 border-t border-slate-100 pt-3">
+              <h2 className="mt-4 text-base font-bold uppercase tracking-wide text-white">{title}</h2>
+              <p className="mt-2 text-xs leading-relaxed text-neutral-400">{text}</p>
+              <ul className="mt-4 space-y-1.5 border-t border-white/10 pt-3">
                 {highlights.map((h) => (
-                  <li key={h} className="flex items-center gap-2 text-[11px] font-medium text-slate-700">
-                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-600 shrink-0" />
+                  <li key={h} className="flex items-center gap-2 text-[11px] font-medium text-neutral-300">
+                    <span className="h-1.5 w-1.5 rounded-full bg-[#f59723] shrink-0" />
                     {h}
                   </li>
                 ))}
@@ -169,46 +169,46 @@ export default function CapabilitiesPage() {
         </section>
 
         {/* Role Portal Matrix */}
-        <section className="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-xs">
-          <div className="border-b border-slate-200 px-6 py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <section className="border border-white/10 bg-[#111111] overflow-hidden">
+          <div className="border-b border-white/10 px-6 py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">
-                Role-based access control
+              <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#f59723]">
+                Role-Based Access Control
               </p>
-              <h2 className="mt-1 text-lg font-bold text-slate-950">
-                Dedicated workspaces for every participant
+              <h2 className="mt-1 text-lg font-bold uppercase tracking-tight text-white">
+                Dedicated Workspaces For Every Participant
               </h2>
             </div>
             <Link
               href="/login"
-              className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-emerald-700 px-4 text-xs font-semibold text-white hover:bg-emerald-800 shrink-0"
+              className="inline-flex h-9 items-center gap-1.5 bg-[#f59723] px-4 text-xs font-bold uppercase tracking-wider text-black hover:bg-[#e0820f] shrink-0"
             >
-              Sign in with demo role
+              Sign In
               <ArrowRight size={13} />
             </Link>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-500 border-b border-slate-200">
+              <thead className="bg-[#0a0a0a] text-[10px] font-bold uppercase tracking-[0.16em] text-neutral-400 border-b border-white/10">
                 <tr>
                   <th className="px-6 py-3">Sr.</th>
                   <th className="px-6 py-3">Role</th>
-                  <th className="px-6 py-3">Primary operational responsibilities</th>
-                  <th className="px-6 py-3 text-right">Entry route</th>
+                  <th className="px-6 py-3">Primary Operational Responsibilities</th>
+                  <th className="px-6 py-3 text-right">Entry Route</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-white/8">
                 {ROLE_MATRIX.map((row, idx) => (
-                  <tr key={row.role} className="hover:bg-slate-50/70">
-                    <td className="px-6 py-3.5 font-mono text-slate-400">
+                  <tr key={row.role} className="hover:bg-white/[0.03]">
+                    <td className="px-6 py-3.5 font-mono text-neutral-500">
                       {String(idx + 1).padStart(2, '0')}
                     </td>
-                    <td className="px-6 py-3.5 font-semibold text-slate-900">{row.role}</td>
-                    <td className="px-6 py-3.5 text-slate-600">{row.focus}</td>
+                    <td className="px-6 py-3.5 font-semibold text-white">{row.role}</td>
+                    <td className="px-6 py-3.5 text-neutral-400">{row.focus}</td>
                     <td className="px-6 py-3.5 text-right">
                       <Link
                         href={row.portal}
-                        className="font-mono text-[11px] font-semibold text-emerald-700 hover:underline"
+                        className="font-mono text-[11px] font-semibold text-[#f59723] hover:underline"
                       >
                         {row.portal}
                       </Link>

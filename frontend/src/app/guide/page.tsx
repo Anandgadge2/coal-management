@@ -65,7 +65,7 @@ export default async function Guide() {
 
   const content = (
     <div className="space-y-5">
-      {/* High-contrast Quick-Jump Pills */}
+      {/* Obsidian & Amber Quick-Jump Pills */}
       <nav
         aria-label="Field guide sections"
         className="flex flex-wrap items-center gap-2"
@@ -74,9 +74,9 @@ export default async function Guide() {
           <a
             key={id}
             href={`#${id}`}
-            className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-700 shadow-2xs transition hover:border-[var(--accent)] hover:bg-[var(--tint)] hover:text-[var(--accent-hover)]"
+            className="inline-flex h-9 items-center gap-1.5 border border-white/15 bg-[#111111] px-3.5 text-xs font-semibold text-neutral-200 transition hover:border-[#f59723] hover:text-[#f59723]"
           >
-            <span className="font-mono text-[11px] text-slate-400">{num}</span>
+            <span className="font-mono text-[11px] text-[#f59723]">{num}</span>
             <span>{title}</span>
           </a>
         ))}
@@ -88,17 +88,17 @@ export default async function Guide() {
           <section
             id={id}
             key={id}
-            className="scroll-mt-24 rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-xs transition hover:border-slate-300"
+            className="scroll-mt-32 border border-white/10 bg-[#111111] p-5 sm:p-6 transition hover:border-[#f59723]/55"
           >
             <div className="flex items-center gap-3 mb-4">
-              <span className="inline-grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[var(--tint)] text-[var(--accent)]">
+              <span className="inline-grid h-10 w-10 shrink-0 place-items-center border border-[#f59723]/30 bg-[#f59723]/10 text-[#f59723]">
                 <Icon size={18} />
               </span>
               <div className="min-w-0">
-                <p className="font-mono text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                <p className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#f59723]">
                   Step {num}
                 </p>
-                <h2 className="text-base font-bold tracking-tight text-slate-950">
+                <h2 className="text-base font-bold uppercase tracking-wide text-white">
                   {title}
                 </h2>
               </div>
@@ -107,9 +107,9 @@ export default async function Guide() {
               {steps.map((step, idx) => (
                 <li
                   key={step}
-                  className="flex items-start gap-3 text-sm leading-relaxed text-slate-700"
+                  className="flex items-start gap-3 text-sm leading-relaxed text-neutral-300"
                 >
-                  <span className="mt-0.5 inline-grid h-5 w-5 shrink-0 place-items-center rounded-full bg-slate-100 font-mono text-[11px] font-bold text-slate-600">
+                  <span className="mt-0.5 inline-grid h-5 w-5 shrink-0 place-items-center border border-[#f59723]/40 bg-[#f59723]/10 font-mono text-[11px] font-bold text-[#f59723]">
                     {idx + 1}
                   </span>
                   <span>{step}</span>
@@ -152,15 +152,15 @@ export default async function Guide() {
         <>
           <Link
             href="/workflow"
-            className="inline-flex h-10 items-center rounded-xl border border-slate-200 bg-white px-4 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+            className="inline-flex h-10 items-center border border-white/25 bg-black/50 px-4 text-xs font-bold uppercase tracking-wider text-white transition hover:border-[#f59723] hover:text-[#f59723]"
           >
-            View workflow
+            View Workflow
           </Link>
           <Link
             href="/login"
-            className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-emerald-700 px-4 text-xs font-semibold text-white shadow-xs transition hover:bg-emerald-800"
+            className="inline-flex h-10 items-center gap-1.5 bg-[#f59723] px-5 text-xs font-bold uppercase tracking-wider text-black transition hover:bg-[#e0820f]"
           >
-            Sign in
+            Sign In
             <ArrowRight size={14} />
           </Link>
         </>

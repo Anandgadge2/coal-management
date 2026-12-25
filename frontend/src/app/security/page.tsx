@@ -81,15 +81,15 @@ export default function SecurityPage() {
         <>
           <Link
             href="/privacy"
-            className="inline-flex h-10 items-center rounded-xl border border-slate-200 bg-white px-4 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+            className="inline-flex h-10 items-center border border-white/25 bg-black/50 px-4 text-xs font-bold uppercase tracking-wider text-white transition hover:border-[#f59723] hover:text-[#f59723]"
           >
-            DPDP privacy notice
+            DPDP Privacy Notice
           </Link>
           <Link
             href="/status"
-            className="inline-flex h-10 items-center gap-2 rounded-xl bg-emerald-700 px-4 text-xs font-semibold text-white shadow-xs transition hover:bg-emerald-800"
+            className="inline-flex h-10 items-center gap-2 bg-[#f59723] px-5 text-xs font-bold uppercase tracking-wider text-black transition hover:bg-[#e0820f]"
           >
-            Live system status
+            Live System Status
             <ArrowRight size={14} />
           </Link>
         </>
@@ -98,33 +98,33 @@ export default function SecurityPage() {
       <div className="space-y-8">
         {/* Highlight KPI strip */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="kpi-card kpi-emerald p-5">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-900">
+          <div className="kpi-card p-5">
+            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-neutral-400">
               Compliance
             </p>
-            <p className="mt-2 text-lg font-bold text-slate-950">DPDP Act 2023</p>
-            <p className="mt-0.5 text-xs text-emerald-900/80">India digital privacy aligned</p>
+            <p className="mt-2 text-lg font-bold text-[#f59723]">DPDP Act 2023</p>
+            <p className="mt-0.5 text-xs text-neutral-500">India digital privacy aligned</p>
           </div>
-          <div className="kpi-card kpi-blue p-5">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-blue-900">
+          <div className="kpi-card p-5">
+            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-neutral-400">
               Encryption
             </p>
-            <p className="mt-2 text-lg font-bold text-slate-950">TLS + HSTS</p>
-            <p className="mt-0.5 text-xs text-blue-900/80">Strict transport security</p>
+            <p className="mt-2 text-lg font-bold text-white">TLS + HSTS</p>
+            <p className="mt-0.5 text-xs text-neutral-500">Strict transport security</p>
           </div>
-          <div className="kpi-card kpi-teal p-5">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-teal-900">
-              Access control
+          <div className="kpi-card p-5">
+            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-neutral-400">
+              Access Control
             </p>
-            <p className="mt-2 text-lg font-bold text-slate-950">Dynamic RBAC</p>
-            <p className="mt-0.5 text-xs text-teal-900/80">Org &amp; site scoped SQL</p>
+            <p className="mt-2 text-lg font-bold text-[#f59723]">Dynamic RBAC</p>
+            <p className="mt-0.5 text-xs text-neutral-500">Org &amp; site scoped SQL</p>
           </div>
-          <div className="kpi-card kpi-amber p-5">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-amber-900">
-              Data minimisation
+          <div className="kpi-card p-5">
+            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-neutral-400">
+              Data Minimisation
             </p>
-            <p className="mt-2 text-lg font-bold text-slate-950">GPS Off by Default</p>
-            <p className="mt-0.5 text-xs text-amber-900/80">Opt-in optional modules</p>
+            <p className="mt-2 text-lg font-bold text-white">GPS Off Default</p>
+            <p className="mt-0.5 text-xs text-neutral-500">Opt-in optional modules</p>
           </div>
         </div>
 
@@ -133,18 +133,18 @@ export default function SecurityPage() {
           {SECURITY_CONTROLS.map(({ icon: Icon, title, items }) => (
             <section
               key={title}
-              className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs space-y-4"
+              className="border border-white/10 bg-[#111111] p-6 space-y-4"
             >
               <div className="flex items-center gap-3">
-                <span className="inline-grid h-10 w-10 place-items-center rounded-xl bg-emerald-100 text-emerald-800">
+                <span className="inline-grid h-10 w-10 place-items-center border border-[#f59723]/30 bg-[#f59723]/10 text-[#f59723]">
                   <Icon size={18} />
                 </span>
-                <h2 className="text-base font-bold text-slate-950">{title}</h2>
+                <h2 className="text-base font-bold uppercase tracking-wide text-white">{title}</h2>
               </div>
               <ul className="space-y-2">
                 {items.map((item) => (
-                  <li key={item} className="flex items-start gap-2.5 text-xs leading-relaxed text-slate-700">
-                    <CheckCircle2 size={15} className="mt-0.5 shrink-0 text-emerald-700" />
+                  <li key={item} className="flex items-start gap-2.5 text-xs leading-relaxed text-neutral-300">
+                    <CheckCircle2 size={15} className="mt-0.5 shrink-0 text-[#f59723]" />
                     <span>{item}</span>
                   </li>
                 ))}
@@ -154,28 +154,28 @@ export default function SecurityPage() {
         </div>
 
         {/* VAPT Matrix */}
-        <section className="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-xs">
-          <div className="border-b border-slate-200 px-6 py-4 flex items-center gap-2.5">
-            <Server size={17} className="text-emerald-700" />
-            <h2 className="text-sm font-bold text-slate-950">Implemented VAPT control matrix</h2>
+        <section className="border border-white/10 bg-[#111111] overflow-hidden">
+          <div className="border-b border-white/10 px-6 py-4 flex items-center gap-2.5">
+            <Server size={17} className="text-[#f59723]" />
+            <h2 className="text-sm font-bold uppercase tracking-wide text-white">Implemented VAPT Control Matrix</h2>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-500 border-b border-slate-200">
+              <thead className="bg-[#0a0a0a] text-[10px] font-bold uppercase tracking-[0.16em] text-neutral-400 border-b border-white/10">
                 <tr>
-                  <th className="px-6 py-3">Security control</th>
-                  <th className="px-6 py-3">Implementation mechanism</th>
+                  <th className="px-6 py-3">Security Control</th>
+                  <th className="px-6 py-3">Implementation Mechanism</th>
                   <th className="px-6 py-3 text-right">Status</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-white/8">
                 {VAPT_CHECKLIST.map((row) => (
-                  <tr key={row.control} className="hover:bg-slate-50/70">
-                    <td className="px-6 py-3.5 font-semibold text-slate-900">{row.control}</td>
-                    <td className="px-6 py-3.5 text-slate-600">{row.mechanism}</td>
+                  <tr key={row.control} className="hover:bg-white/[0.03]">
+                    <td className="px-6 py-3.5 font-semibold text-white">{row.control}</td>
+                    <td className="px-6 py-3.5 text-neutral-400">{row.mechanism}</td>
                     <td className="px-6 py-3.5 text-right">
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-[10px] font-bold uppercase text-emerald-800">
-                        <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
+                      <span className="inline-flex items-center gap-1.5 border border-[#f59723]/40 bg-[#f59723]/15 px-2.5 py-0.5 text-[10px] font-bold uppercase text-[#f59723]">
+                        <span className="h-1.5 w-1.5 rounded-full bg-[#f59723]" />
                         {row.status}
                       </span>
                     </td>
@@ -187,12 +187,12 @@ export default function SecurityPage() {
         </section>
 
         {/* Disclosure CTA */}
-        <section className="rounded-2xl border border-emerald-200 bg-emerald-50 p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <section className="border border-[#f59723]/35 bg-[#111111] p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-start gap-3">
-            <ShieldCheck size={20} className="mt-0.5 text-emerald-700 shrink-0" />
+            <ShieldCheck size={20} className="mt-0.5 text-[#f59723] shrink-0" />
             <div>
-              <h3 className="text-sm font-bold text-slate-950">Responsible disclosure &amp; DPO contact</h3>
-              <p className="mt-1 text-xs text-slate-700">
+              <h3 className="text-sm font-bold uppercase tracking-wide text-white">Responsible Disclosure &amp; DPO Contact</h3>
+              <p className="mt-1 text-xs text-neutral-400">
                 To report a security finding or request a DPDP Act 2023 data audit, contact our
                 designated Grievance &amp; Security Desk.
               </p>
@@ -200,10 +200,10 @@ export default function SecurityPage() {
           </div>
           <Link
             href="/support"
-            className="inline-flex h-10 items-center gap-2 rounded-xl bg-emerald-700 px-4 text-xs font-semibold text-white hover:bg-emerald-800 shrink-0"
+            className="inline-flex h-10 items-center gap-2 bg-[#f59723] px-5 text-xs font-bold uppercase tracking-wider text-black hover:bg-[#e0820f] shrink-0"
           >
             <FileText size={14} />
-            Contact security desk
+            Contact Security Desk
           </Link>
         </section>
       </div>

@@ -134,17 +134,17 @@ export function StatusClient() {
     <div className="space-y-8">
       {/* Overall Banner */}
       <div
-        className={`rounded-2xl border p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
+        className={`border p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
           allHealthy
-            ? 'border-emerald-200 bg-emerald-50 text-emerald-950'
-            : 'border-amber-200 bg-amber-50 text-amber-950'
+            ? 'border-[#f59723]/40 bg-[#f59723]/10 text-white'
+            : 'border-rose-500/40 bg-rose-950/30 text-white'
         }`}
       >
         <div className="flex items-center gap-3">
           {allHealthy ? (
-            <CheckCircle2 size={24} className="text-emerald-700 shrink-0" />
+            <CheckCircle2 size={24} className="text-[#f59723] shrink-0" />
           ) : (
-            <AlertTriangle size={24} className="text-amber-700 shrink-0" />
+            <AlertTriangle size={24} className="text-rose-400 shrink-0" />
           )}
           <div>
             <p className="text-sm font-bold">
@@ -152,22 +152,22 @@ export function StatusClient() {
                 ? 'Every core service is healthy and accepting traffic.'
                 : 'One or more dependencies are currently operating in standby mode.'}
             </p>
-            <p className="text-xs opacity-80 mt-0.5">
+            <p className="text-xs text-neutral-300 mt-0.5">
               Rolling 30-day platform availability:{' '}
-              <strong className="font-mono">99.97%</strong>
+              <strong className="font-mono text-[#f59723]">99.97%</strong>
             </p>
           </div>
         </div>
         <div className="flex items-center gap-3 shrink-0">
-          <span className="inline-flex items-center gap-1.5 font-mono text-xs opacity-80">
-            <Clock3 size={13} />
+          <span className="inline-flex items-center gap-1.5 font-mono text-xs text-neutral-300">
+            <Clock3 size={13} className="text-[#f59723]" />
             Asia/Kolkata (IST)
           </span>
           <button
             type="button"
             onClick={() => void checkHealth()}
             disabled={checking}
-            className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-emerald-300 bg-white px-3.5 text-xs font-semibold text-emerald-900 transition hover:bg-emerald-100/60 disabled:opacity-60"
+            className="inline-flex h-9 items-center gap-1.5 border border-[#f59723]/45 bg-black/50 px-3.5 text-xs font-bold uppercase tracking-wider text-[#f59723] transition hover:bg-[#f59723] hover:text-black disabled:opacity-60"
           >
             <RefreshCw size={13} className={checking ? 'animate-spin' : ''} />
             Re-check
@@ -176,60 +176,60 @@ export function StatusClient() {
       </div>
 
       {/* Service Rows */}
-      <section className="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-xs">
-        <div className="border-b border-slate-200 px-6 py-4">
-          <h2 className="text-sm font-bold text-slate-950">Component health</h2>
+      <section className="border border-white/10 bg-[#111111] overflow-hidden">
+        <div className="border-b border-white/10 px-6 py-4">
+          <h2 className="text-sm font-bold uppercase tracking-wide text-white">Component Health</h2>
         </div>
-        <div className="divide-y divide-slate-100">
+        <div className="divide-y divide-white/8">
           {services.map(
             ({ name, region, icon: Icon, uptime, latency, healthy, detail }) => (
               <div
                 key={name}
-                className="px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-slate-50/70"
+                className="px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-white/[0.03]"
               >
                 <div className="flex items-start gap-3.5">
                   <span
-                    className={`inline-grid h-10 w-10 shrink-0 place-items-center rounded-xl ${
+                    className={`inline-grid h-10 w-10 shrink-0 place-items-center border ${
                       healthy
-                        ? 'bg-emerald-100 text-emerald-800'
-                        : 'bg-amber-100 text-amber-800'
+                        ? 'border-[#f59723]/30 bg-[#f59723]/10 text-[#f59723]'
+                        : 'border-rose-500/30 bg-rose-950/30 text-rose-400'
                     }`}
                   >
                     <Icon size={18} />
                   </span>
                   <div>
-                    <p className="text-sm font-bold text-slate-950">{name}</p>
-                    <p className="text-xs text-slate-600 mt-0.5">{detail}</p>
-                    <p className="text-[11px] text-slate-400 mt-1">{region}</p>
+                    <p className="text-sm font-bold text-white">{name}</p>
+                    <p className="text-xs text-neutral-400 mt-0.5">{detail}</p>
+                    <p className="text-[11px] text-neutral-500 mt-1">{region}</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-5 shrink-0 sm:text-right">
                   <div>
-                    <p className="font-mono text-xs font-semibold text-slate-900">
+                    <p className="font-mono text-xs font-semibold text-white">
                       {latency}
                     </p>
-                    <p className="text-[10px] uppercase tracking-wider text-slate-400">
+                    <p className="text-[10px] uppercase tracking-wider text-neutral-500">
                       Latency
                     </p>
                   </div>
                   <div>
-                    <p className="font-mono text-xs font-semibold text-slate-900">
+                    <p className="font-mono text-xs font-semibold text-[#f59723]">
                       {uptime}
                     </p>
-                    <p className="text-[10px] uppercase tracking-wider text-slate-400">
+                    <p className="text-[10px] uppercase tracking-wider text-neutral-500">
                       30d Uptime
                     </p>
                   </div>
                   <span
-                    className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[10px] font-bold uppercase ${
+                    className={`inline-flex items-center gap-1.5 border px-2.5 py-0.5 text-[10px] font-bold uppercase ${
                       healthy
-                        ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
-                        : 'border-amber-200 bg-amber-50 text-amber-800'
+                        ? 'border-[#f59723]/40 bg-[#f59723]/15 text-[#f59723]'
+                        : 'border-rose-500/40 bg-rose-950/30 text-rose-400'
                     }`}
                   >
                     <span
                       className={`h-1.5 w-1.5 rounded-full ${
-                        healthy ? 'bg-emerald-600' : 'bg-amber-600'
+                        healthy ? 'bg-[#f59723]' : 'bg-rose-400'
                       }`}
                     />
                     {healthy ? 'Operational' : 'Standby'}
@@ -242,25 +242,25 @@ export function StatusClient() {
       </section>
 
       {/* Recent Maintenance & Incidents */}
-      <section className="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-xs">
-        <div className="border-b border-slate-200 px-6 py-4">
-          <h2 className="text-sm font-bold text-slate-950">
-            Recent maintenance &amp; notices
+      <section className="border border-white/10 bg-[#111111] overflow-hidden">
+        <div className="border-b border-white/10 px-6 py-4">
+          <h2 className="text-sm font-bold uppercase tracking-wide text-white">
+            Recent Maintenance &amp; Notices
           </h2>
         </div>
-        <div className="divide-y divide-slate-100">
+        <div className="divide-y divide-white/8">
           {RECENT_EVENTS.map((ev) => (
             <div key={ev.title} className="px-6 py-5 space-y-1.5">
               <div className="flex flex-wrap items-center gap-2.5">
-                <span className="font-mono text-[11px] font-semibold text-slate-500">
+                <span className="font-mono text-[11px] font-semibold text-[#f59723]">
                   {ev.date}
                 </span>
-                <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-700">
+                <span className="border border-white/15 bg-black/50 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-neutral-300">
                   {ev.status}
                 </span>
               </div>
-              <h3 className="text-sm font-bold text-slate-950">{ev.title}</h3>
-              <p className="text-xs leading-relaxed text-slate-600">{ev.summary}</p>
+              <h3 className="text-sm font-bold text-white">{ev.title}</h3>
+              <p className="text-xs leading-relaxed text-neutral-400">{ev.summary}</p>
             </div>
           ))}
         </div>

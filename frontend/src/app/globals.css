@@ -59,59 +59,51 @@
   animation: pageEnter 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-/* Premium Executive KPI Card Variants (Solid Semantic Tints — no gradients) */
+/* Industrial Dark KPI Card Variants (Obsidian + Amber Hairlines) */
 .kpi-card {
   position: relative;
   overflow: hidden;
-  border-radius: 16px;
-  border: 1px solid #e2e8f0;
-  background-color: #ffffff;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  border-radius: 2px;
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  background-color: #111111;
+  box-shadow: none;
   transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 180ms cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 180ms ease;
+    border-color 180ms ease,
+    background-color 180ms ease;
 }
 
 .kpi-card:hover {
   transform: translateY(-2px);
-  box-shadow: 0 8px 20px -8px rgba(15, 23, 42, 0.12), 0 2px 6px rgba(15, 23, 42, 0.04);
+  border-color: rgba(245, 151, 35, 0.55);
+  background-color: #161616;
 }
 
-.kpi-emerald {
-  border-color: #6ee7b7;
-  background-color: #d1fae5;
-}
-.kpi-emerald:hover { border-color: #10b981; }
-
-.kpi-blue {
-  border-color: #93c5fd;
-  background-color: #dbeafe;
-}
-.kpi-blue:hover { border-color: #3b82f6; }
-
-.kpi-amber {
-  border-color: #fcd34d;
-  background-color: #fef3c7;
-}
-.kpi-amber:hover { border-color: #f59e0b; }
-
-.kpi-rose {
-  border-color: #fda4af;
-  background-color: #ffe4e6;
-}
-.kpi-rose:hover { border-color: #f43f5e; }
-
-.kpi-slate {
-  border-color: #cbd5e1;
-  background-color: #e2e8f0;
-}
-.kpi-slate:hover { border-color: #64748b; }
-
+.kpi-emerald,
+.kpi-blue,
+.kpi-amber,
+.kpi-rose,
+.kpi-slate,
 .kpi-teal {
-  border-color: #5eead4;
-  background-color: #ccfbf1;
+  border-color: rgba(255, 255, 255, 0.11);
+  background-color: #111111;
 }
-.kpi-teal:hover { border-color: #14b8a6; }
+
+.kpi-emerald:hover,
+.kpi-blue:hover,
+.kpi-amber:hover,
+.kpi-rose:hover,
+.kpi-slate:hover,
+.kpi-teal:hover {
+  border-color: rgba(245, 151, 35, 0.65);
+}
+
+/* Subtle dark stone-vein background pattern matching industrial reference */
+.obsidian-texture {
+  background-color: #070707;
+  background-image:
+    radial-gradient(ellipse 80% 50% at 20% 80%, rgba(255, 255, 255, 0.03), transparent 60%),
+    radial-gradient(ellipse 60% 40% at 85% 20%, rgba(245, 151, 35, 0.04), transparent 55%);
+}
 
 /* Staggered login entrance & gentle ambient motion */
 @keyframes floatSlow {
