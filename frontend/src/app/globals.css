@@ -105,6 +105,239 @@
     radial-gradient(ellipse 60% 40% at 85% 20%, rgba(245, 151, 35, 0.04), transparent 55%);
 }
 
+/* ============================================================================
+   Strict Authenticated Workspace Dark Theme Bridge (.obsidian-app)
+   Guarantees ZERO black-on-black text, ZERO white-on-white cards, and strict
+   obsidian (#070707 / #111111) + industrial amber (#f59723) contrast across
+   every single logged-in page, table, dialog, badge, and form control.
+   Unlayered rules intentionally override Tailwind v4 @layer utilities.
+   ============================================================================ */
+.obsidian-app .bg-white,
+.obsidian-app .bg-white\/95,
+.obsidian-app .bg-white\/90,
+.obsidian-app .bg-white\/80 {
+  background-color: #111111;
+}
+
+.obsidian-app .bg-slate-50,
+.obsidian-app .bg-slate-50\/70,
+.obsidian-app .bg-slate-50\/50,
+.obsidian-app .bg-gray-50 {
+  background-color: #0c0c0c;
+}
+
+.obsidian-app .bg-slate-100,
+.obsidian-app .bg-gray-100 {
+  background-color: #1a1a1a;
+}
+
+.obsidian-app .bg-slate-200 {
+  background-color: #242424;
+}
+
+/* Typography contrast enforcement */
+.obsidian-app .text-slate-950,
+.obsidian-app .text-slate-900,
+.obsidian-app .text-gray-950,
+.obsidian-app .text-gray-900 {
+  color: #f5f5f5;
+}
+
+.obsidian-app .text-slate-800,
+.obsidian-app .text-gray-800 {
+  color: #e5e5e5;
+}
+
+.obsidian-app .text-slate-700,
+.obsidian-app .text-gray-700 {
+  color: #d4d4d4;
+}
+
+.obsidian-app .text-slate-600,
+.obsidian-app .text-slate-500,
+.obsidian-app .text-gray-600,
+.obsidian-app .text-gray-500 {
+  color: #a3a3a3;
+}
+
+.obsidian-app .text-slate-400,
+.obsidian-app .text-gray-400 {
+  color: #8a8a8a;
+}
+
+/* Crisp dark borders & table dividers */
+.obsidian-app .border-slate-100,
+.obsidian-app .border-slate-200,
+.obsidian-app .border-slate-300,
+.obsidian-app .border-gray-100,
+.obsidian-app .border-gray-200,
+.obsidian-app .border-gray-300 {
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+.obsidian-app .divide-slate-100 > :not(:first-child),
+.obsidian-app .divide-slate-200 > :not(:first-child),
+.obsidian-app .divide-gray-100 > :not(:first-child),
+.obsidian-app .divide-gray-200 > :not(:first-child) {
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+/* Table headers and hover rows */
+.obsidian-app thead {
+  background-color: #0a0a0a;
+}
+
+.obsidian-app thead th {
+  color: #a3a3a3;
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+.obsidian-app tbody tr:hover {
+  background-color: rgba(255, 255, 255, 0.035);
+}
+
+/* Form controls (high-contrast dark inputs/selects/textareas) */
+.obsidian-app input:not([type='checkbox']):not([type='radio']):not([type='range']),
+.obsidian-app select,
+.obsidian-app textarea {
+  background-color: #0a0a0a;
+  color: #f5f5f5;
+  border-color: rgba(255, 255, 255, 0.18);
+}
+
+.obsidian-app input::placeholder,
+.obsidian-app textarea::placeholder {
+  color: #737373;
+}
+
+.obsidian-app input:focus,
+.obsidian-app select:focus,
+.obsidian-app textarea:focus {
+  border-color: #f59723;
+  outline-color: #f59723;
+}
+
+.obsidian-app option {
+  background-color: #111111;
+  color: #f5f5f5;
+}
+
+/* Semantic light-pastel badges -> crisp dark-mode semantic tints */
+.obsidian-app .bg-emerald-50,
+.obsidian-app .bg-emerald-100 {
+  background-color: rgba(16, 185, 129, 0.14);
+}
+.obsidian-app .text-emerald-700,
+.obsidian-app .text-emerald-800,
+.obsidian-app .text-emerald-900 {
+  color: #34d399;
+}
+.obsidian-app .border-emerald-200,
+.obsidian-app .border-emerald-300 {
+  border-color: rgba(52, 211, 153, 0.35);
+}
+
+.obsidian-app .bg-amber-50,
+.obsidian-app .bg-amber-100 {
+  background-color: rgba(245, 151, 35, 0.14);
+}
+.obsidian-app .text-amber-700,
+.obsidian-app .text-amber-800,
+.obsidian-app .text-amber-900,
+.obsidian-app .text-amber-950 {
+  color: #fbbf24;
+}
+.obsidian-app .border-amber-200,
+.obsidian-app .border-amber-300 {
+  border-color: rgba(245, 151, 35, 0.4);
+}
+
+.obsidian-app .bg-blue-50,
+.obsidian-app .bg-blue-100 {
+  background-color: rgba(59, 130, 246, 0.14);
+}
+.obsidian-app .text-blue-700,
+.obsidian-app .text-blue-800,
+.obsidian-app .text-blue-900 {
+  color: #60a5fa;
+}
+.obsidian-app .border-blue-200,
+.obsidian-app .border-blue-300 {
+  border-color: rgba(96, 165, 250, 0.35);
+}
+
+.obsidian-app .bg-teal-50,
+.obsidian-app .bg-teal-100 {
+  background-color: rgba(20, 184, 166, 0.14);
+}
+.obsidian-app .text-teal-700,
+.obsidian-app .text-teal-800,
+.obsidian-app .text-teal-900 {
+  color: #2dd4bf;
+}
+.obsidian-app .border-teal-200,
+.obsidian-app .border-teal-300 {
+  border-color: rgba(45, 212, 191, 0.35);
+}
+
+.obsidian-app .bg-rose-50,
+.obsidian-app .bg-rose-100 {
+  background-color: rgba(244, 63, 94, 0.14);
+}
+.obsidian-app .text-rose-700,
+.obsidian-app .text-rose-800,
+.obsidian-app .text-rose-900 {
+  color: #fb7185;
+}
+.obsidian-app .border-rose-200,
+.obsidian-app .border-rose-300 {
+  border-color: rgba(251, 113, 133, 0.35);
+}
+
+/* Primary solid emerald buttons -> industrial amber with crisp black text */
+.obsidian-app .bg-emerald-700,
+.obsidian-app .bg-emerald-600,
+.obsidian-app .bg-\[var\(--accent\)\] {
+  background-color: #f59723;
+  color: #050505;
+}
+.obsidian-app .bg-emerald-700:hover,
+.obsidian-app .bg-emerald-600:hover,
+.obsidian-app .bg-\[var\(--accent\)\]:hover {
+  background-color: #e0820f;
+}
+
+/* Ensure white-bg buttons & ghost buttons stay legible in dark mode */
+.obsidian-app button.bg-white,
+.obsidian-app a.bg-white {
+  background-color: #161616;
+  color: #f5f5f5;
+  border-color: rgba(255, 255, 255, 0.18);
+}
+.obsidian-app button.bg-white:hover,
+.obsidian-app a.bg-white:hover {
+  background-color: #1f1f1f;
+  border-color: #f59723;
+  color: #f59723;
+}
+
+/* Ensure transparent search inputs inside dark bordered wrappers stay clean */
+.obsidian-app input.bg-transparent {
+  background-color: transparent;
+  border-color: transparent;
+}
+
+/* Hover surface utilities */
+.obsidian-app .hover\:bg-slate-50:hover,
+.obsidian-app .hover\:bg-slate-100:hover,
+.obsidian-app .hover\:bg-slate-50\/70:hover {
+  background-color: rgba(255, 255, 255, 0.06);
+}
+.obsidian-app .hover\:text-slate-900:hover,
+.obsidian-app .hover\:text-slate-950:hover {
+  color: #ffffff;
+}
+
 /* Staggered login entrance & gentle ambient motion */
 @keyframes floatSlow {
   0%, 100% { transform: translateY(0px) scale(1); }

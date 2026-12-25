@@ -159,12 +159,17 @@ export function AppShell({
             className="flex items-center gap-2.5 min-w-0"
             aria-label="CoalFlow workspace"
           >
-            <span className="inline-grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[var(--accent)] text-white shadow-xs">
+            <span className="inline-grid h-9 w-9 shrink-0 place-items-center bg-[#f59723] text-black">
               <Layers size={18} />
             </span>
             {showLabels && (
-              <span className="truncate text-[18px] font-bold tracking-tight text-slate-900">
-                CoalFlow
+              <span className="flex flex-col leading-none min-w-0">
+                <span className="truncate text-[16px] font-bold uppercase tracking-[0.06em] text-white">
+                  CoalFlow
+                </span>
+                <span className="mt-0.5 text-[9px] font-semibold uppercase tracking-[0.18em] text-[#f59723]">
+                  Mining Ledger
+                </span>
               </span>
             )}
           </Link>
@@ -173,7 +178,7 @@ export function AppShell({
               type="button"
               aria-label="Close navigation"
               onClick={() => setDrawerOpen(false)}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+              className="inline-flex h-9 w-9 items-center justify-center border border-white/15 bg-[#141414] text-neutral-300 hover:border-[#f59723] hover:text-[#f59723]"
             >
               <X size={18} />
             </button>
@@ -181,15 +186,15 @@ export function AppShell({
         </div>
 
         {showLabels && (
-          <label className="mb-2 flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 text-slate-500 focus-within:border-[var(--accent)]">
-            <Search size={16} />
+          <label className="mb-3 flex items-center gap-2 border border-white/15 bg-[#121212] px-3 text-neutral-400 focus-within:border-[#f59723]">
+            <Search size={15} className="text-[#f59723]" />
             <input
               type="search"
               aria-label={t('nav.search', locale)}
               placeholder={t('nav.search', locale)}
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              className="h-9 min-w-0 flex-1 bg-transparent text-sm text-slate-900 outline-none"
+              className="h-9 min-w-0 flex-1 bg-transparent text-xs text-white placeholder:text-neutral-500 outline-none"
             />
           </label>
         )}
@@ -199,14 +204,14 @@ export function AppShell({
           data-tour="sidebar.nav"
           className="flex-1 overflow-y-auto space-y-1 pr-0.5"
         >
-          {!items.length && <p role="status" className="p-3 text-sm text-slate-500">{t('nav.empty', locale)}</p>}
+          {!items.length && <p role="status" className="p-3 text-sm text-neutral-500">{t('nav.empty', locale)}</p>}
           {items.map(({ href, icon: Icon, labelKey, group }, index) => {
             const text = t(labelKey, locale);
             const active = current?.href === href;
             return (
               <React.Fragment key={href}>
                 {showLabels && group !== items[index - 1]?.group && (
-                  <p className="px-3 pt-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                  <p className="px-3 pt-4 pb-1 text-[10px] font-bold uppercase tracking-[0.16em] text-[#f59723]">
                     {t(group, locale)}
                   </p>
                 )}
@@ -222,15 +227,15 @@ export function AppShell({
                     if (isMobileDrawer) setDrawerOpen(false);
                   }}
                   aria-current={active ? 'page' : undefined}
-                  className={`flex min-h-10 py-2 items-center rounded-xl text-[13px] font-semibold transition-colors ${
+                  className={`flex min-h-10 py-2 items-center text-[13px] font-medium transition-colors ${
                     showLabels ? 'gap-2.5 px-3' : 'justify-center px-0'
                   } ${
                     active
-                      ? 'bg-[var(--tint)] text-[var(--accent-hover)] ring-1 ring-[#a7f3d0]'
-                      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                      ? 'bg-[#f59723]/15 text-[#f59723] border-l-2 border-[#f59723] font-semibold'
+                      : 'text-neutral-300 hover:bg-white/[0.06] hover:text-white'
                   }`}
                 >
-                  <Icon className="h-[18px] w-[18px] shrink-0" />
+                  <Icon className={`h-[17px] w-[17px] shrink-0 ${active ? 'text-[#f59723]' : 'text-neutral-400'}`} />
                   {showLabels && <span className="leading-snug break-words">{text}</span>}
                 </Link>
               </React.Fragment>
@@ -239,17 +244,17 @@ export function AppShell({
         </nav>
 
         {/* Pinned Footer Profile & Sign Out */}
-        <div className="mt-3 shrink-0 border-t border-slate-200 pt-3.5 space-y-2.5">
+        <div className="mt-3 shrink-0 border-t border-white/10 pt-3.5 space-y-2.5">
           <div className={`flex items-center ${showLabels ? 'gap-2.5 px-1' : 'justify-center'}`}>
-            <span className="inline-grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[var(--tint)] text-[12px] font-bold text-[var(--accent-hover)] ring-1 ring-[#a7f3d0]">
+            <span className="inline-grid h-9 w-9 shrink-0 place-items-center bg-[#f59723]/15 border border-[#f59723]/40 text-[12px] font-bold text-[#f59723]">
               {initials}
             </span>
             {showLabels && (
               <div className="min-w-0 flex-1">
-                <p className="truncate text-[13px] font-semibold text-slate-900">
+                <p className="truncate text-[13px] font-semibold text-white">
                   {actor.displayName}
                 </p>
-                <p className="truncate text-[11px] text-slate-500">
+                <p className="truncate text-[11px] text-neutral-400">
                   {actor.membership.roleName}
                 </p>
               </div>
@@ -261,7 +266,7 @@ export function AppShell({
               type="button"
               disabled={signingOut}
               onClick={handleLogout}
-              className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 text-xs font-semibold text-rose-800 transition hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-65"
+              className="inline-flex h-9 w-full items-center justify-center gap-2 border border-rose-500/35 bg-rose-950/30 px-3 text-xs font-bold uppercase tracking-wider text-rose-300 transition hover:bg-rose-900/40 disabled:cursor-not-allowed disabled:opacity-65"
             >
               {signingOut ? <Loader2 size={15} className="animate-spin" /> : <LogOut size={15} />}
               <span>{signingOut ? 'Signing out…' : t('action.signOut', locale)}</span>
@@ -273,7 +278,7 @@ export function AppShell({
               onClick={handleLogout}
               title={signingOut ? 'Signing out…' : t('action.signOut', locale)}
               aria-label={t('action.signOut', locale)}
-              className="mx-auto flex h-9 w-9 items-center justify-center rounded-xl border border-rose-200 bg-rose-50 text-rose-700 transition hover:bg-rose-100 disabled:opacity-65"
+              className="mx-auto flex h-9 w-9 items-center justify-center border border-rose-500/35 bg-rose-950/30 text-rose-300 transition hover:bg-rose-900/40 disabled:opacity-65"
             >
               {signingOut ? <Loader2 size={15} className="animate-spin" /> : <LogOut size={15} />}
             </button>
@@ -284,12 +289,12 @@ export function AppShell({
   };
 
   return (
-    <div className="flex min-h-screen bg-[var(--canvas)] text-[var(--ink)]">
-      {/* Desktop Sticky Sidebar (smooth cubic-bezier expand/collapse) */}
+    <div className="obsidian-app flex min-h-screen obsidian-texture text-neutral-100">
+      {/* Desktop Sticky Sidebar */}
       <aside
         onMouseEnter={() => !pinned && setHovered(true)}
         onMouseLeave={() => !pinned && setHovered(false)}
-        className={`relative z-40 hidden lg:flex sticky top-0 h-screen shrink-0 flex-col border-r border-slate-200 bg-white py-5 transition-[width,padding,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] no-print ${
+        className={`relative z-40 hidden lg:flex sticky top-0 h-screen shrink-0 flex-col border-r border-white/10 bg-[#0a0a0a] py-5 transition-[width,padding] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] no-print ${
           expanded ? 'w-[268px] px-4' : 'w-[76px] px-2.5'
         }`}
       >
@@ -299,14 +304,14 @@ export function AppShell({
           aria-pressed={pinned}
           aria-label={pinned ? 'Collapse sidebar' : 'Expand sidebar'}
           title={pinned ? 'Collapse sidebar' : 'Expand sidebar'}
-          className="absolute -right-3.5 top-7 z-40 hidden lg:inline-flex h-7 w-7 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 shadow-sm transition hover:bg-slate-50 hover:text-slate-900"
+          className="absolute -right-3.5 top-7 z-40 hidden lg:inline-flex h-7 w-7 items-center justify-center border border-white/20 bg-[#141414] text-neutral-300 transition hover:border-[#f59723] hover:text-[#f59723]"
         >
           {pinned ? <ChevronLeft size={14} /> : <ChevronRight size={14} />}
         </button>
         {renderSidebarBody(false)}
       </aside>
 
-      {/* Mobile & Tablet Slide-over Drawer (smooth slide transition) */}
+      {/* Mobile & Tablet Slide-over Drawer */}
       <div
         inert={!drawerOpen}
         aria-hidden={!drawerOpen}
@@ -317,11 +322,11 @@ export function AppShell({
         aria-modal={drawerOpen || undefined}
       >
         <div
-          className="fixed inset-0 bg-slate-900/45 backdrop-blur-xs"
+          className="fixed inset-0 bg-black/75 backdrop-blur-xs"
           onClick={() => setDrawerOpen(false)}
         />
         <aside
-          className={`fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col border-r border-slate-200 bg-white px-4 py-5 shadow-2xl transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          className={`fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col border-r border-white/10 bg-[#0a0a0a] px-4 py-5 shadow-2xl transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
             drawerOpen ? 'translate-x-0' : '-translate-x-full'
           }`}
         >
@@ -335,48 +340,48 @@ export function AppShell({
         {navigatingTo && (
           <div
             aria-hidden="true"
-            className="fixed top-0 left-0 right-0 z-50 h-0.5 bg-[var(--accent)]/20 overflow-hidden"
+            className="fixed top-0 left-0 right-0 z-50 h-0.5 bg-[#f59723]/25 overflow-hidden"
           >
-            <div className="h-full w-1/3 bg-[var(--accent)] animate-pulse" />
+            <div className="h-full w-1/3 bg-[#f59723] animate-pulse" />
           </div>
         )}
-        {/* Sticky Translucent Top Header */}
-        <header className="sticky top-0 z-30 flex min-h-[60px] flex-wrap items-center gap-2 border-b border-slate-200 bg-white/95 px-4 py-3 backdrop-blur-md sm:px-6 lg:px-8 no-print">
+        {/* Sticky Translucent Obsidian Top Header */}
+        <header className="sticky top-0 z-30 flex min-h-[60px] flex-wrap items-center gap-2 border-b border-white/10 bg-[#080808]/95 px-4 py-3 backdrop-blur-md sm:px-6 lg:px-8 no-print">
           <button
             type="button"
             aria-label="Open navigation"
             onClick={() => setDrawerOpen(true)}
-            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 lg:hidden"
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center border border-white/15 bg-[#141414] text-neutral-200 hover:border-[#f59723] hover:text-[#f59723] lg:hidden"
           >
             <Menu size={18} />
           </button>
 
           <Link
             href={roleHome}
-            className="hidden sm:inline text-xs font-semibold text-slate-500 hover:text-[var(--accent)]"
+            className="hidden sm:inline text-xs font-semibold uppercase tracking-wider text-neutral-400 hover:text-[#f59723]"
           >
             CoalFlow
           </Link>
-          <ChevronRight size={14} className="hidden sm:inline text-slate-400" />
-          <strong className="min-w-0 truncate text-[15px] font-bold tracking-tight text-slate-900">
+          <ChevronRight size={14} className="hidden sm:inline text-neutral-600" />
+          <strong className="min-w-0 truncate text-[14px] font-bold uppercase tracking-wide text-white">
             {pageTitle}
           </strong>
 
-          <span className="hidden md:inline-flex items-center rounded-full border border-[#a7f3d0] bg-[var(--tint)] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[var(--accent-hover)]">
+          <span className="hidden md:inline-flex items-center border border-[#f59723]/40 bg-[#f59723]/15 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#f59723]">
             {actor.membership.roleName}
           </span>
 
           <div className="ml-auto flex items-center gap-2">
-            <span className="hidden sm:inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 tabular-nums">
-              <Clock3 size={14} />
+            <span className="hidden sm:inline-flex items-center gap-1.5 text-xs font-mono text-neutral-400 tabular-nums">
+              <Clock3 size={14} className="text-[#f59723]" />
               {now} IST
             </span>
 
             <label
               data-tour="topbar.locale"
-              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 shadow-2xs"
+              className="inline-flex h-9 items-center gap-1.5 border border-white/15 bg-[#121212] px-2.5 text-xs font-semibold text-neutral-200"
             >
-              <Globe size={14} className="text-slate-500" />
+              <Globe size={14} className="text-[#f59723]" />
               <span className="sr-only">{t('language.label', locale)}</span>
               <select
                 aria-label={t('language.label', locale)}
@@ -385,10 +390,10 @@ export function AppShell({
                   const next = e.target.value;
                   if (isSupportedLocale(next)) handleLocaleChange(next);
                 }}
-                className="bg-transparent outline-none cursor-pointer"
+                className="bg-transparent text-white outline-none cursor-pointer"
               >
                 {LOCALES.map((loc) => (
-                  <option key={loc.code} value={loc.code}>
+                  <option key={loc.code} value={loc.code} className="bg-[#111111] text-white">
                     {loc.nativeLabel}
                   </option>
                 ))}
@@ -401,7 +406,7 @@ export function AppShell({
               title={t('action.replayTour', locale)}
               aria-label={t('action.guidedTour', locale)}
               onClick={() => setTourTrigger((c) => c + 1)}
-              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-700 transition hover:bg-slate-100"
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center border border-white/15 bg-[#121212] text-neutral-300 transition hover:border-[#f59723] hover:text-[#f59723]"
             >
               <HelpCircle size={16} />
             </button>
@@ -413,27 +418,27 @@ export function AppShell({
               aria-label={t('action.refresh', locale)}
               disabled={busy}
               onClick={() => startRefresh(() => router.refresh())}
-              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-700 transition hover:bg-slate-100 disabled:opacity-50"
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center border border-white/15 bg-[#121212] text-neutral-300 transition hover:border-[#f59723] hover:text-[#f59723] disabled:opacity-50"
             >
               <RefreshCw size={16} className={busy ? 'animate-spin' : ''} />
             </button>
           </div>
         </header>
 
-        {/* Full-width Responsive Main Container (balanced gutters, zero wasted side margins) */}
+        {/* Full-width Responsive Main Container */}
         <main
-          className="w-full flex-1 space-y-4 sm:space-y-5 px-4 py-4 sm:px-6 sm:py-6 lg:px-8 animate-page-enter"
+          className="w-full flex-1 space-y-4 sm:space-y-5 px-4 py-5 sm:px-6 sm:py-6 lg:px-8 animate-page-enter"
         >
           <div
             data-tour="page.header"
-            className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
+            className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-white/10 pb-4"
           >
             <div className="min-w-0">
-              <h1 className="truncate text-lg sm:text-2xl font-bold tracking-tight text-slate-950">
+              <h1 className="truncate text-xl sm:text-2xl font-bold uppercase tracking-tight text-white">
                 {pageTitle}
               </h1>
               {subtitle && (
-                <p className="mt-0.5 text-sm text-slate-600">{subtitle}</p>
+                <p className="mt-1 text-sm text-neutral-400">{subtitle}</p>
               )}
             </div>
             {action && <div className="shrink-0">{action}</div>}

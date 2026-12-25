@@ -114,9 +114,9 @@ export function LoginClient({
 
   return (
     <MotionConfig reducedMotion="user">
-      <main className="min-h-screen grid grid-cols-1 lg:grid-cols-12 bg-slate-50 overflow-hidden">
+      <main className="obsidian-app min-h-screen grid grid-cols-1 lg:grid-cols-12 obsidian-texture text-neutral-100 overflow-hidden">
         {/* Left storytelling & trust panel with Motion Ken Burns hero */}
-        <section className="relative overflow-hidden lg:col-span-6 xl:col-span-7 flex flex-col justify-between bg-[#0a1d26] text-white px-6 py-8 sm:px-10 sm:py-10 lg:px-14 lg:py-12 min-h-[290px] lg:min-h-screen">
+        <section className="relative overflow-hidden lg:col-span-6 xl:col-span-7 flex flex-col justify-between bg-[#050505] text-white px-6 py-8 sm:px-10 sm:py-10 lg:px-14 lg:py-12 min-h-[290px] lg:min-h-screen border-r border-white/10">
           <motion.img
             src="/haul.webp"
             alt=""
