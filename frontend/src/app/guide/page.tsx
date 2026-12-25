@@ -5,10 +5,10 @@ import {
   Truck,
   Scale,
   ShieldAlert,
-  Layers,
   ArrowRight,
 } from 'lucide-react';
 import { AppShell } from '@/components/AppShell';
+import { PublicPageShell } from '@/components/PublicChrome';
 import { getSessionActor } from '@/server/auth';
 
 const TOPICS = [
@@ -144,56 +144,29 @@ export default async function Guide() {
   }
 
   return (
-    <div className="min-h-screen bg-[var(--canvas)] text-[var(--ink)] flex flex-col">
-      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-md">
-        <div className="flex h-16 w-full items-center justify-between gap-3 px-4 sm:px-6 lg:px-10">
-          <div className="flex items-center gap-3">
-            <Link
-              href="/"
-              className="inline-flex items-center gap-2.5"
-              aria-label="CoalFlow home"
-            >
-              <span className="inline-grid h-9 w-9 place-items-center rounded-xl bg-[var(--accent)] text-white shadow-xs">
-                <Layers size={18} />
-              </span>
-              <span className="text-lg font-bold tracking-tight text-slate-900">
-                CoalFlow
-              </span>
-            </Link>
-          </div>
-          <div className="flex items-center gap-2">
-            <Link
-              href="/"
-              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
-            >
-              <ArrowLeft size={14} />
-              Back
-            </Link>
-            <Link
-              href="/login"
-              className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[var(--accent)] px-4 text-xs font-semibold text-white shadow-xs transition hover:bg-[var(--accent-hover)]"
-            >
-              Sign in
-              <ArrowRight size={14} />
-            </Link>
-          </div>
-        </div>
-      </header>
-
-      <main className="w-full flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-10 space-y-5 animate-page-enter">
-        <div>
-          <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--accent)]">
-            Operations manual
-          </p>
-          <h1 className="mt-1 text-2xl sm:text-3xl font-bold tracking-tight text-slate-950">
-            Field guide
-          </h1>
-          <p className="mt-1 text-sm text-slate-600 max-w-2xl">
-            From first supply listing to final weighbridge settlement and private incident reporting.
-          </p>
-        </div>
-        {content}
-      </main>
-    </div>
+    <PublicPageShell
+      eyebrow="Operations manual"
+      title="Field guide"
+      subtitle="From first supply listing to final weighbridge settlement and private incident reporting."
+      action={
+        <>
+          <Link
+            href="/workflow"
+            className="inline-flex h-10 items-center rounded-xl border border-slate-200 bg-white px-4 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+          >
+            View workflow
+          </Link>
+          <Link
+            href="/login"
+            className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-emerald-700 px-4 text-xs font-semibold text-white shadow-xs transition hover:bg-emerald-800"
+          >
+            Sign in
+            <ArrowRight size={14} />
+          </Link>
+        </>
+      }
+    >
+      {content}
+    </PublicPageShell>
   );
 }

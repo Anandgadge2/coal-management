@@ -1,0 +1,327 @@
+'use client';
+
+import React, { useState } from 'react';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { ArrowRight, Layers, Menu, X } from 'lucide-react';
+
+export interface PublicHeaderProps {
+  actorName?: string | null;
+  actorRole?: string | null;
+  destination?: string;
+}
+
+const NAV_ITEMS = [
+  { href: '/workflow', label: 'Workflow' },
+  { href: '/capabilities', label: 'Capabilities' },
+  { href: '/security', label: 'Security & DPDP' },
+  { href: '/guide', label: 'Field guide' },
+  { href: '/status', label: 'Status' },
+] as const;
+
+export function PublicHeader({
+  actorName = null,
+  actorRole = null,
+  destination = '/login',
+}: PublicHeaderProps) {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const pathname = usePathname();
+
+  return (
+    <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur-md">
+      <div className="flex h-16 w-full items-center justify-between gap-4 px-4 sm:px-6 lg:px-10">
+        <Link href="/" className="inline-flex items-center gap-2.5 shrink-0">
+          <span className="inline-grid h-9 w-9 place-items-center rounded-xl bg-emerald-700 text-white shadow-xs">
+            <Layers size={18} />
+          </span>
+          <span className="text-lg font-bold tracking-tight text-slate-950">CoalFlow</span>
+        </Link>
+
+        <nav
+          aria-label="Primary navigation"
+          className="hidden md:flex items-center gap-6 text-xs font-semibold text-slate-600"
+        >
+          {NAV_ITEMS.map((item) => {
+            const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`transition hover:text-emerald-700 ${
+                  active ? 'text-emerald-700' : 'text-slate-600'
+                }`}
+              >
+                {item.label}
+              </Link>
+            );
+          })}
+        </nav>
+
+        <div className="hidden sm:flex items-center gap-2.5 shrink-0">
+          {actorName ? (
+            <Link
+              href={destination}
+              className="inline-flex h-10 items-center gap-2 rounded-xl bg-emerald-700 px-4 text-xs font-semibold text-white shadow-xs transition hover:bg-emerald-800"
+            >
+              Open {actorRole || 'workspace'}
+              <ArrowRight size={14} />
+            </Link>
+          ) : (
+            <>
+              <Link
+                href="/support"
+                className="inline-flex h-10 items-center rounded-xl border border-slate-200 bg-white px-4 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+              >
+                Support
+              </Link>
+              <Link
+                href="/login"
+                className="inline-flex h-10 items-center gap-2 rounded-xl bg-emerald-700 px-4 text-xs font-semibold text-white shadow-xs transition hover:bg-emerald-800"
+              >
+                Sign in
+                <ArrowRight size={14} />
+              </Link>
+            </>
+          )}
+        </div>
+
+        <button
+          type="button"
+          aria-label="Toggle menu"
+          aria-expanded={menuOpen}
+          onClick={() => setMenuOpen((v) => !v)}
+          className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-700 sm:hidden"
+        >
+          {menuOpen ? <X size={18} /> : <Menu size={18} />}
+        </button>
+      </div>
+
+      {menuOpen && (
+        <div className="border-t border-slate-200 bg-white px-4 py-3 space-y-1.5 sm:hidden">
+          {NAV_ITEMS.map((item) => {
+            const active = pathname === item.href;
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                onClick={() => setMenuOpen(false)}
+                className={`block rounded-lg px-3 py-2 text-sm font-semibold ${
+                  active
+                    ? 'bg-emerald-50 text-emerald-800'
+                    : 'text-slate-700 hover:bg-slate-50'
+                }`}
+              >
+                {item.label}
+              </Link>
+            );
+          })}
+          <Link
+            href="/support"
+            onClick={() => setMenuOpen(false)}
+            className="block rounded-lg px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+          >
+            Support &amp; contact
+          </Link>
+          <Link
+            href={destination}
+            onClick={() => setMenuOpen(false)}
+            className="mt-2 inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 text-sm font-semibold text-white"
+          >
+            {actorName ? `Open ${actorRole || 'workspace'}` : 'Sign in'}
+            <ArrowRight size={15} />
+          </Link>
+        </div>
+      )}
+    </header>
+  );
+}
+
+export function PublicFooter() {
+  const year = 2026;
+
+  return (
+    <footer className="border-t border-slate-800 bg-slate-900 text-slate-300">
+      <div className="w-full px-4 py-12 sm:px-6 lg:px-10">
+        <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
+          {/* Brand column */}
+          <div className="space-y-3">
+            <Link href="/" className="inline-flex items-center gap-2.5">
+              <span className="inline-grid h-9 w-9 place-items-center rounded-xl bg-emerald-600 text-white">
+                <Layers size={18} />
+              </span>
+              <span className="text-lg font-bold tracking-tight text-white">CoalFlow</span>
+            </Link>
+            <p className="text-xs leading-relaxed text-slate-400 max-w-xs">
+              Enterprise coal allocation, daily integer-kg quota ledger, dual-mode QR gate
+              verification, manual weighbridge settlement, and private driver grievance routing.
+            </p>
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-950/60 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-300">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                Operational · IST
+              </span>
+              <span className="text-[11px] font-mono text-slate-400">PostgreSQL Ledger</span>
+            </div>
+          </div>
+
+          {/* Platform links */}
+          <div>
+            <h3 className="text-xs font-bold uppercase tracking-wider text-white">Platform</h3>
+            <ul className="mt-3 space-y-2 text-xs">
+              <li>
+                <Link href="/" className="transition hover:text-emerald-400">
+                  Home
+                </Link>
+              </li>
+              <li>
+                <Link href="/workflow" className="transition hover:text-emerald-400">
+                  Operations workflow
+                </Link>
+              </li>
+              <li>
+                <Link href="/capabilities" className="transition hover:text-emerald-400">
+                  Platform capabilities
+                </Link>
+              </li>
+              <li>
+                <Link href="/guide" className="transition hover:text-emerald-400">
+                  Field guide
+                </Link>
+              </li>
+              <li>
+                <Link href="/updates" className="transition hover:text-emerald-400">
+                  Release notes
+                </Link>
+              </li>
+            </ul>
+          </div>
+
+          {/* Role Portals */}
+          <div>
+            <h3 className="text-xs font-bold uppercase tracking-wider text-white">
+              Role Portals
+            </h3>
+            <ul className="mt-3 space-y-2 text-xs">
+              <li>
+                <Link href="/login" className="transition hover:text-emerald-400">
+                  Portal sign in
+                </Link>
+              </li>
+              <li>
+                <Link href="/supply" className="transition hover:text-emerald-400">
+                  Supply &amp; FCFS queue
+                </Link>
+              </li>
+              <li>
+                <Link href="/offers" className="transition hover:text-emerald-400">
+                  Buyer offers &amp; requests
+                </Link>
+              </li>
+              <li>
+                <Link href="/analytics" className="transition hover:text-emerald-400">
+                  Analytics &amp; insights
+                </Link>
+              </li>
+              <li>
+                <Link href="/reports" className="transition hover:text-emerald-400">
+                  Reports &amp; reconciliation
+                </Link>
+              </li>
+            </ul>
+          </div>
+
+          {/* Compliance & Support */}
+          <div>
+            <h3 className="text-xs font-bold uppercase tracking-wider text-white">
+              Compliance &amp; Support
+            </h3>
+            <ul className="mt-3 space-y-2 text-xs">
+              <li>
+                <Link href="/security" className="transition hover:text-emerald-400">
+                  Security &amp; VAPT controls
+                </Link>
+              </li>
+              <li>
+                <Link href="/privacy" className="transition hover:text-emerald-400">
+                  DPDP Act 2023 privacy notice
+                </Link>
+              </li>
+              <li>
+                <Link href="/terms" className="transition hover:text-emerald-400">
+                  Terms of service
+                </Link>
+              </li>
+              <li>
+                <Link href="/status" className="transition hover:text-emerald-400">
+                  System status &amp; health
+                </Link>
+              </li>
+              <li>
+                <Link href="/support" className="transition hover:text-emerald-400">
+                  Support &amp; grievance desk
+                </Link>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <div className="mt-10 flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-slate-800 pt-6 text-[11px] text-slate-400">
+          <p>© {year} CoalFlow Operations Platform. All rights reserved.</p>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <span>Languages: EN · हिन्दी · ଓଡ଼ିଆ</span>
+            <span className="hidden sm:inline text-slate-700">|</span>
+            <span className="font-mono text-slate-400">CoalFlow v3.0 · IST</span>
+          </div>
+        </div>
+      </div>
+    </footer>
+  );
+}
+
+export function PublicPageShell({
+  actorName,
+  actorRole,
+  destination,
+  eyebrow,
+  title,
+  subtitle,
+  action,
+  children,
+}: {
+  actorName?: string | null;
+  actorRole?: string | null;
+  destination?: string;
+  eyebrow: string;
+  title: string;
+  subtitle: string;
+  action?: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
+      <PublicHeader actorName={actorName} actorRole={actorRole} destination={destination} />
+      <main className="flex-1 w-full">
+        <section className="border-b border-slate-200 bg-white">
+          <div className="w-full px-4 py-10 sm:px-6 sm:py-12 lg:px-10 flex flex-col md:flex-row md:items-end justify-between gap-6">
+            <div className="max-w-3xl">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">
+                {eyebrow}
+              </p>
+              <h1 className="mt-2 text-2xl sm:text-4xl font-bold tracking-tight text-slate-950">
+                {title}
+              </h1>
+              <p className="mt-2.5 text-sm sm:text-base leading-relaxed text-slate-600">
+                {subtitle}
+              </p>
+            </div>
+            {action ? <div className="shrink-0 flex flex-wrap gap-2.5">{action}</div> : null}
+          </div>
+        </section>
+        <div className="w-full px-4 py-8 sm:px-6 sm:py-10 lg:px-10 animate-page-enter">
+          {children}
+        </div>
+      </main>
+      <PublicFooter />
+    </div>
+  );
+}

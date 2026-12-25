@@ -19,19 +19,24 @@ import {
   BarChart3,
   Clock3,
   Layers,
-  Menu,
-  X,
   CheckCircle2,
   Globe,
   Lock,
+  Activity,
 } from 'lucide-react';
+import { PublicHeader, PublicFooter } from '@/components/PublicChrome';
+import { type PublicListingRow } from '@/lib/publicData';
 
 interface LandingStats {
   publishedTonnes: number;
+  approvedTonnes: number;
+  liftedTonnes: number;
   pendingRequests: number;
   activeTrips: number;
   activeRoles: number;
   activeSites: number;
+  fulfillmentPct: number;
+  avgTurnaroundMin: number;
 }
 
 const EASE = [0.22, 1, 0.36, 1] as const;
@@ -72,7 +77,7 @@ const WORKFLOW_STEPS = [
     icon: Boxes,
     title: 'Supply & FCFS allocation',
     text: 'Publish monthly lifting windows, receive buyer requests in strict receipt order, and release daily quota buckets with zero rounding drift.',
-    href: '/guide#supply',
+    href: '/workflow#supply',
     tone: 'kpi-blue',
     iconCls: 'bg-blue-200/70 text-blue-800',
   },
@@ -81,7 +86,7 @@ const WORKFLOW_STEPS = [
     icon: Truck,
     title: 'Multi-carrier dispatch & QR',
     text: 'Nominate multiple transporters under one parent balance, schedule compliant trucks & drivers, and verify opaque QR passes at the gate.',
-    href: '/guide#dispatch',
+    href: '/workflow#dispatch',
     tone: 'kpi-teal',
     iconCls: 'bg-teal-200/70 text-teal-800',
   },
@@ -90,7 +95,7 @@ const WORKFLOW_STEPS = [
     icon: Scale,
     title: 'Manual weights & reports',
     text: 'Post tare/gross slips, auto-release unused holds, flag excess weight exceptions, and export reconciled CSV statements in IST.',
-    href: '/guide#weights',
+    href: '/workflow#weights',
     tone: 'kpi-emerald',
     iconCls: 'bg-emerald-200/80 text-emerald-800',
   },
@@ -138,13 +143,14 @@ export function Landing({
   actorName,
   actorRole,
   stats,
+  listings,
 }: {
   destination: string;
   actorName: string | null;
   actorRole: string | null;
   stats: LandingStats;
+  listings: PublicListingRow[];
 }) {
-  const [menuOpen, setMenuOpen] = useState(false);
   const [slideIdx, setSlideIdx] = useState(0);
   const [playing, setPlaying] = useState(true);
 
@@ -161,106 +167,14 @@ export function Landing({
   return (
     <MotionConfig reducedMotion="user">
       <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
-        {/* Sticky Translucent Navbar */}
-        <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur-md">
-          <div className="flex h-16 w-full items-center justify-between gap-4 px-4 sm:px-6 lg:px-10">
-            <Link href="/" className="inline-flex items-center gap-2.5">
-              <span className="inline-grid h-9 w-9 place-items-center rounded-xl bg-emerald-700 text-white shadow-xs">
-                <Layers size={18} />
-              </span>
-              <span className="text-lg font-bold tracking-tight text-slate-950">CoalFlow</span>
-            </Link>
-
-            <nav className="hidden md:flex items-center gap-6 text-xs font-semibold text-slate-600">
-              <a href="#workflow" className="transition hover:text-emerald-700">
-                Workflow
-              </a>
-              <a href="#capabilities" className="transition hover:text-emerald-700">
-                Capabilities
-              </a>
-              <a href="#security" className="transition hover:text-emerald-700">
-                Security &amp; DPDP
-              </a>
-              <Link href="/guide" className="transition hover:text-emerald-700">
-                Field guide
-              </Link>
-            </nav>
-
-            <div className="hidden sm:flex items-center gap-2.5">
-              {actorName ? (
-                <Link
-                  href={destination}
-                  className="inline-flex h-10 items-center gap-2 rounded-xl bg-emerald-700 px-4 text-xs font-semibold text-white shadow-xs transition hover:bg-emerald-800"
-                >
-                  Open {actorRole || 'workspace'}
-                  <ArrowRight size={14} />
-                </Link>
-              ) : (
-                <>
-                  <Link
-                    href="/guide"
-                    className="inline-flex h-10 items-center rounded-xl border border-slate-200 bg-white px-4 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
-                  >
-                    Docs
-                  </Link>
-                  <Link
-                    href="/login"
-                    className="inline-flex h-10 items-center gap-2 rounded-xl bg-emerald-700 px-4 text-xs font-semibold text-white shadow-xs transition hover:bg-emerald-800"
-                  >
-                    Sign in
-                    <ArrowRight size={14} />
-                  </Link>
-                </>
-              )}
-            </div>
-
-            <button
-              type="button"
-              aria-label="Toggle menu"
-              onClick={() => setMenuOpen((v) => !v)}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-700 sm:hidden"
-            >
-              {menuOpen ? <X size={18} /> : <Menu size={18} />}
-            </button>
-          </div>
-
-          {menuOpen && (
-            <div className="border-t border-slate-200 bg-white px-4 py-3 space-y-2 sm:hidden">
-              <a
-                href="#workflow"
-                onClick={() => setMenuOpen(false)}
-                className="block rounded-lg px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
-              >
-                Workflow
-              </a>
-              <a
-                href="#capabilities"
-                onClick={() => setMenuOpen(false)}
-                className="block rounded-lg px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
-              >
-                Capabilities
-              </a>
-              <Link
-                href="/guide"
-                onClick={() => setMenuOpen(false)}
-                className="block rounded-lg px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
-              >
-                Field guide
-              </Link>
-              <Link
-                href={destination}
-                onClick={() => setMenuOpen(false)}
-                className="mt-2 inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 text-sm font-semibold text-white"
-              >
-                {actorName ? 'Open workspace' : 'Sign in'}
-                <ArrowRight size={15} />
-              </Link>
-            </div>
-          )}
-        </header>
+        <PublicHeader
+          actorName={actorName}
+          actorRole={actorRole}
+          destination={destination}
+        />
 
         <main className="flex-1">
-          {/* Full-Bleed Vivid Hero Carousel (KPI cards removed, photos unobstructed) */}
+          {/* Full-Bleed Vivid Hero Carousel (photos unobstructed on the right) */}
           <section className="relative overflow-hidden bg-[#0a1d26] text-white min-h-[540px] sm:min-h-[600px] lg:min-h-[640px] flex items-center">
             <AnimatePresence mode="wait">
               <motion.img
@@ -274,7 +188,6 @@ export function Landing({
                 className="pointer-events-none select-none absolute inset-0 h-full w-full object-cover object-center"
               />
             </AnimatePresence>
-            {/* Clean left-only scrim so text is crisp while the right side shows the full vivid photo */}
             <div
               aria-hidden="true"
               className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#07151c]/92 via-[#07151c]/55 to-transparent"
@@ -316,7 +229,7 @@ export function Landing({
                     href={destination}
                     className="inline-flex h-11 items-center gap-2 rounded-xl bg-emerald-600 px-6 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-500"
                   >
-                    {actorName ? 'Go to workspace' : 'Launch pilot portal'}
+                    {actorName ? 'Go to workspace' : 'Open portal'}
                     <ArrowRight size={16} />
                   </Link>
                   <Link
@@ -391,19 +304,213 @@ export function Landing({
             </div>
           </section>
 
+          {/* Live Operations KPI Snapshot Strip */}
+          <section className="border-b border-slate-200 bg-white w-full px-4 py-8 sm:px-6 lg:px-10">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5">
+              <div className="flex items-center gap-2">
+                <Activity size={16} className="text-emerald-700" />
+                <p className="text-xs font-bold uppercase tracking-wider text-slate-800">
+                  Live Corridor Snapshot · Odisha Pilot Ledger
+                </p>
+              </div>
+              <Link
+                href="/status"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 hover:underline"
+              >
+                <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                All services operational
+                <ArrowRight size={12} />
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
+              <div className="kpi-card kpi-emerald p-4 sm:p-5">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-900">
+                  Published Supply
+                </p>
+                <p className="mt-1.5 font-mono text-xl sm:text-2xl font-bold tabular-nums text-slate-950">
+                  {formatNum(stats.publishedTonnes)}
+                  <span className="ml-1 text-xs font-semibold text-emerald-800">MT</span>
+                </p>
+                <p className="mt-1 text-[11px] text-emerald-900/80">
+                  {stats.activeSites} active mine gates
+                </p>
+              </div>
+
+              <div className="kpi-card kpi-blue p-4 sm:p-5">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-blue-900">
+                  Lifted &amp; Settled
+                </p>
+                <p className="mt-1.5 font-mono text-xl sm:text-2xl font-bold tabular-nums text-slate-950">
+                  {formatNum(stats.liftedTonnes)}
+                  <span className="ml-1 text-xs font-semibold text-blue-800">MT</span>
+                </p>
+                <p className="mt-1 text-[11px] text-blue-900/80">
+                  {stats.fulfillmentPct}% fulfillment rate
+                </p>
+              </div>
+
+              <div className="kpi-card kpi-teal p-4 sm:p-5">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-teal-900">
+                  Active Dispatches
+                </p>
+                <p className="mt-1.5 font-mono text-xl sm:text-2xl font-bold tabular-nums text-slate-950">
+                  {formatNum(stats.activeTrips)}
+                </p>
+                <p className="mt-1 text-[11px] text-teal-900/80">
+                  QR passes &amp; gate holds
+                </p>
+              </div>
+
+              <div className="kpi-card kpi-amber p-4 sm:p-5">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-amber-900">
+                  FCFS Queue
+                </p>
+                <p className="mt-1.5 font-mono text-xl sm:text-2xl font-bold tabular-nums text-slate-950">
+                  {formatNum(stats.pendingRequests)}
+                </p>
+                <p className="mt-1 text-[11px] text-amber-900/80">
+                  Pending receipt review
+                </p>
+              </div>
+
+              <div className="kpi-card kpi-slate p-4 sm:p-5 col-span-2 md:col-span-1">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-700">
+                  Gate Turnaround
+                </p>
+                <p className="mt-1.5 font-mono text-xl sm:text-2xl font-bold tabular-nums text-slate-950">
+                  {stats.avgTurnaroundMin}
+                  <span className="ml-1 text-xs font-semibold text-slate-600">min</span>
+                </p>
+                <p className="mt-1 text-[11px] text-slate-600">
+                  {stats.activeRoles} configured RBAC roles
+                </p>
+              </div>
+            </div>
+          </section>
+
+          {/* Active Monthly Supply Windows Table */}
+          <section className="w-full px-4 py-12 sm:px-6 lg:px-10">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">
+                  Active supply windows
+                </p>
+                <h2 className="mt-1 text-2xl sm:text-3xl font-bold tracking-tight text-slate-950">
+                  Published coal lifting schedules
+                </h2>
+                <p className="mt-1.5 text-sm text-slate-600 max-w-2xl">
+                  Real-time snapshot of open lifting windows across participating sidings and
+                  weighbridges. Sign in to submit FCFS requests or manage allocations.
+                </p>
+              </div>
+              <Link
+                href={actorName ? '/offers' : '/login'}
+                className="inline-flex h-10 items-center gap-2 rounded-xl bg-emerald-700 px-4 text-xs font-semibold text-white hover:bg-emerald-800 shrink-0"
+              >
+                {actorName ? 'Open buyer offers' : 'Sign in to bid'}
+                <ArrowRight size={14} />
+              </Link>
+            </div>
+
+            <div className="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-xs">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                    <tr>
+                      <th className="px-5 py-3.5">Window ID</th>
+                      <th className="px-5 py-3.5">Site / Siding</th>
+                      <th className="px-5 py-3.5">Coal Grade</th>
+                      <th className="px-5 py-3.5">Quota Policy</th>
+                      <th className="px-5 py-3.5">Lifting Window (IST)</th>
+                      <th className="px-5 py-3.5">Allocation Progress</th>
+                      <th className="px-5 py-3.5 text-center">FCFS Queue</th>
+                      <th className="px-5 py-3.5 text-right">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {listings.map((row) => {
+                      const pct =
+                        row.totalTonnes > 0
+                          ? Math.min(100, Math.round((row.approvedTonnes / row.totalTonnes) * 100))
+                          : 0;
+                      const remaining = Math.max(0, row.totalTonnes - row.approvedTonnes);
+                      return (
+                        <tr key={`${row.id}-${row.siteCode}`} className="hover:bg-slate-50/70 transition">
+                          <td className="px-5 py-4 font-mono font-bold text-slate-900">
+                            {row.id}
+                          </td>
+                          <td className="px-5 py-4">
+                            <p className="font-semibold text-slate-950">{row.siteName}</p>
+                            <p className="text-[11px] font-mono text-slate-400">{row.siteCode}</p>
+                          </td>
+                          <td className="px-5 py-4 text-slate-700 font-medium">{row.grade}</td>
+                          <td className="px-5 py-4">
+                            <span className="rounded-lg bg-slate-100 border border-slate-200 px-2 py-0.5 text-[11px] font-semibold text-slate-700">
+                              {row.policyLabel}
+                            </span>
+                          </td>
+                          <td className="px-5 py-4 text-slate-600 whitespace-nowrap">
+                            {row.windowLabel}
+                          </td>
+                          <td className="px-5 py-4 min-w-[200px]">
+                            <div className="flex items-center justify-between text-[11px] mb-1">
+                              <span className="font-mono font-semibold text-slate-900">
+                                {formatNum(row.approvedTonnes)} / {formatNum(row.totalTonnes)} MT
+                              </span>
+                              <span className="font-mono text-emerald-700 font-bold">{pct}%</span>
+                            </div>
+                            <div className="h-2 w-full rounded-full bg-slate-100 overflow-hidden">
+                              <div
+                                className="h-full rounded-full bg-emerald-600"
+                                style={{ width: `${pct}%` }}
+                              />
+                            </div>
+                            <p className="mt-1 text-[10px] text-slate-500 font-mono">
+                              {formatNum(remaining)} MT remaining
+                            </p>
+                          </td>
+                          <td className="px-5 py-4 text-center">
+                            <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-amber-50 border border-amber-200 px-2 font-mono text-[11px] font-bold text-amber-800">
+                              {row.pendingRequests}
+                            </span>
+                          </td>
+                          <td className="px-5 py-4 text-right">
+                            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[10px] font-bold uppercase text-emerald-800">
+                              <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
+                              Open
+                            </span>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
           {/* 3-Step Workflow Section */}
-          <section id="workflow" className="w-full px-4 py-14 sm:px-6 sm:py-18 lg:px-10">
-            <div className="max-w-2xl">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">
-                End-to-end operations
-              </p>
-              <h2 className="mt-1.5 text-2xl sm:text-3xl font-bold tracking-tight text-slate-950">
-                One ledger from supplier listing to final delivery
-              </h2>
-              <p className="mt-2 text-sm text-slate-600">
-                Every tonne is tracked in integer kilograms across immutable PostgreSQL buckets,
-                gate holds, weighbridge slips, and destination receipts.
-              </p>
+          <section id="workflow" className="border-t border-slate-200 bg-white w-full px-4 py-14 sm:px-6 sm:py-16 lg:px-10">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+              <div className="max-w-2xl">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">
+                  End-to-end operations
+                </p>
+                <h2 className="mt-1.5 text-2xl sm:text-3xl font-bold tracking-tight text-slate-950">
+                  One ledger from supplier listing to final delivery
+                </h2>
+                <p className="mt-2 text-sm text-slate-600">
+                  Every tonne is tracked in integer kilograms across immutable PostgreSQL buckets,
+                  gate holds, weighbridge slips, and destination receipts.
+                </p>
+              </div>
+              <Link
+                href="/workflow"
+                className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 hover:underline shrink-0"
+              >
+                Explore all 6 stages <ArrowRight size={13} />
+              </Link>
             </div>
 
             <div className="mt-8 grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
@@ -432,15 +539,23 @@ export function Landing({
           {/* Capabilities Grid */}
           <section
             id="capabilities"
-            className="border-y border-slate-200 bg-white w-full px-4 py-14 sm:px-6 sm:py-18 lg:px-10"
+            className="border-y border-slate-200 bg-white w-full px-4 py-14 sm:px-6 sm:py-16 lg:px-10"
           >
-            <div className="max-w-2xl">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">
-                Platform capabilities
-              </p>
-              <h2 className="mt-1.5 text-2xl sm:text-3xl font-bold tracking-tight text-slate-950">
-                Built for operational fairness and audit precision
-              </h2>
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+              <div className="max-w-2xl">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">
+                  Platform capabilities
+                </p>
+                <h2 className="mt-1.5 text-2xl sm:text-3xl font-bold tracking-tight text-slate-950">
+                  Built for operational fairness and audit precision
+                </h2>
+              </div>
+              <Link
+                href="/capabilities"
+                className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 hover:underline shrink-0"
+              >
+                View full catalog <ArrowRight size={13} />
+              </Link>
             </div>
 
             <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
@@ -460,7 +575,7 @@ export function Landing({
           </section>
 
           {/* Security & DPDP Strip */}
-          <section id="security" className="w-full px-4 py-14 sm:px-6 sm:py-16 lg:px-10">
+          <section id="security" className="w-full px-4 py-14 sm:px-6 lg:px-10">
             <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
               <div className="max-w-2xl space-y-2">
                 <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-emerald-800">
@@ -487,6 +602,12 @@ export function Landing({
               </div>
               <div className="flex flex-wrap items-center gap-2.5 shrink-0">
                 <Link
+                  href="/security"
+                  className="inline-flex h-10 items-center rounded-xl border border-emerald-300 bg-white px-4 text-xs font-semibold text-emerald-900 transition hover:bg-emerald-100/60"
+                >
+                  Security controls
+                </Link>
+                <Link
                   href="/privacy"
                   className="inline-flex h-10 items-center rounded-xl border border-emerald-300 bg-white px-4 text-xs font-semibold text-emerald-900 transition hover:bg-emerald-100/60"
                 >
@@ -504,115 +625,7 @@ export function Landing({
           </section>
         </main>
 
-        {/* Proper Executive 4-Column Footer */}
-        <footer className="border-t border-slate-200 bg-slate-900 text-slate-300">
-          <div className="w-full px-4 py-12 sm:px-6 lg:px-10">
-            <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
-              {/* Brand column */}
-              <div className="space-y-3">
-                <Link href="/" className="inline-flex items-center gap-2.5">
-                  <span className="inline-grid h-9 w-9 place-items-center rounded-xl bg-emerald-600 text-white">
-                    <Layers size={18} />
-                  </span>
-                  <span className="text-lg font-bold tracking-tight text-white">CoalFlow</span>
-                </Link>
-                <p className="text-xs leading-relaxed text-slate-400 max-w-xs">
-                  Enterprise coal allocation, daily quota ledger, QR gate verification, manual
-                  weighbridge settlement, and private driver grievance management.
-                </p>
-                <p className="text-[11px] font-mono text-emerald-400">
-                  PostgreSQL · Asia/Kolkata (IST)
-                </p>
-              </div>
-
-              {/* Platform links */}
-              <div>
-                <h3 className="text-xs font-bold uppercase tracking-wider text-white">Platform</h3>
-                <ul className="mt-3 space-y-2 text-xs">
-                  <li>
-                    <Link href="/login" className="transition hover:text-emerald-400">
-                      Sign in
-                    </Link>
-                  </li>
-                  <li>
-                    <a href="#workflow" className="transition hover:text-emerald-400">
-                      Operations workflow
-                    </a>
-                  </li>
-                  <li>
-                    <a href="#capabilities" className="transition hover:text-emerald-400">
-                      Capabilities
-                    </a>
-                  </li>
-                  <li>
-                    <Link href="/guide" className="transition hover:text-emerald-400">
-                      Field guide
-                    </Link>
-                  </li>
-                </ul>
-              </div>
-
-              {/* Workspaces */}
-              <div>
-                <h3 className="text-xs font-bold uppercase tracking-wider text-white">Workspaces</h3>
-                <ul className="mt-3 space-y-2 text-xs">
-                  <li>
-                    <Link href="/supply" className="transition hover:text-emerald-400">
-                      Supply &amp; FCFS queue
-                    </Link>
-                  </li>
-                  <li>
-                    <Link href="/offers" className="transition hover:text-emerald-400">
-                      Buyer offers
-                    </Link>
-                  </li>
-                  <li>
-                    <Link href="/analytics" className="transition hover:text-emerald-400">
-                      Analytics &amp; insights
-                    </Link>
-                  </li>
-                  <li>
-                    <Link href="/reports" className="transition hover:text-emerald-400">
-                      Reports &amp; reconciliation
-                    </Link>
-                  </li>
-                </ul>
-              </div>
-
-              {/* Compliance & Support */}
-              <div>
-                <h3 className="text-xs font-bold uppercase tracking-wider text-white">
-                  Compliance &amp; Governance
-                </h3>
-                <ul className="mt-3 space-y-2 text-xs">
-                  <li>
-                    <Link href="/privacy" className="transition hover:text-emerald-400">
-                      DPDP Act 2023 notice
-                    </Link>
-                  </li>
-                  <li>
-                    <a href="#security" className="transition hover:text-emerald-400">
-                      Security &amp; VAPT controls
-                    </a>
-                  </li>
-                  <li>
-                    <Link href="/settings" className="transition hover:text-emerald-400">
-                      Governance settings
-                    </Link>
-                  </li>
-                  <li>
-                    <span className="text-slate-400">Languages: EN · हिन्दी · ଓଡ଼ିଆ</span>
-                  </li>
-                </ul>
-              </div>
-            </div>
-
-            <div className="mt-10 flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-slate-800 pt-6 text-[11px] text-slate-400">
-              <p>© {new Date().getFullYear()} CoalFlow Operations Platform. All rights reserved.</p>
-              <p className="font-mono">CoalFlow v3.0 · Pilot Environment</p>
-            </div>
-          </div>
-        </footer>
+        <PublicFooter />
       </div>
     </MotionConfig>
   );
