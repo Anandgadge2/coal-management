@@ -687,27 +687,103 @@ html[data-theme='light'] main > div .bg-\[\#111111\] {
   background-color: #ffffff;
   border-color: #e2e8f0;
 }
-html[data-theme='light'] main > section:not(.relative) .bg-\[\#0a0a0a\] {
+html[data-theme='light'] main > section:not(.relative) .bg-\[\#0a0a0a\],
+html[data-theme='light'] main > div .bg-\[\#0a0a0a\],
+html[data-theme='light'] main > div thead {
   background-color: #f8fafc;
   border-color: #e2e8f0;
+}
+html[data-theme='light'] main > div thead th,
+html[data-theme='light'] main > section:not(.relative) thead th {
+  color: #475569;
+  border-color: #e2e8f0;
+}
+html[data-theme='light'] main > div .bg-black\/40,
+html[data-theme='light'] main > div .bg-black\/50,
+html[data-theme='light'] main > div .bg-black\/60 {
+  background-color: #fff7ed;
+  border-color: #fed7aa;
+  color: #9a3412;
+}
+html[data-theme='light'] main > div .bg-white\/10 {
+  background-color: #f1f5f9;
+  border-color: #e2e8f0;
+  color: #334155;
+}
+html[data-theme='light'] main > div .text-blue-300 { color: #1d4ed8; }
+html[data-theme='light'] main > div .text-rose-300 { color: #be123c; }
+html[data-theme='light'] main > div .text-amber-300 { color: #b45309; }
+html[data-theme='light'] main > div .bg-rose-950\/40,
+html[data-theme='light'] main > div .bg-rose-950\/20 {
+  background-color: #fff1f2;
+  border-color: #fecdd3;
+}
+html[data-theme='light'] main > div .text-\[\#f59723\] {
+  color: #b45309;
 }
 html[data-theme='light'] main > section:not(.relative) .text-white,
 html[data-theme='light'] main > div .text-white {
   color: #0f172a;
 }
+html[data-theme='light'] main > section:not(.relative) .text-neutral-200,
 html[data-theme='light'] main > section:not(.relative) .text-neutral-300,
 html[data-theme='light'] main > section:not(.relative) .text-neutral-400,
+html[data-theme='light'] main > div .text-neutral-200,
 html[data-theme='light'] main > div .text-neutral-300,
 html[data-theme='light'] main > div .text-neutral-400 {
-  color: #475569;
+  color: #334155;
+}
+html[data-theme='light'] main > div .text-neutral-500 {
+  color: #64748b;
 }
 html[data-theme='light'] main > section:not(.relative) .border-white\/10,
-html[data-theme='light'] main > div .border-white\/10 {
+html[data-theme='light'] main > section:not(.relative) .border-white\/15,
+html[data-theme='light'] main > div .border-white\/10,
+html[data-theme='light'] main > div .border-white\/15,
+html[data-theme='light'] main > div .border-white\/20 {
   border-color: #e2e8f0;
 }
 html[data-theme='light'] main > section:not(.relative) .divide-white\/8 > :not(:first-child),
-html[data-theme='light'] main > div .divide-white\/8 > :not(:first-child) {
+html[data-theme='light'] main > div .divide-white\/8 > :not(:first-child),
+html[data-theme='light'] main > div .divide-white\/10 > :not(:first-child) {
   border-color: #e2e8f0;
+}
+html[data-theme='light'] main > div input:not([type='checkbox']):not([type='radio']),
+html[data-theme='light'] main > div select,
+html[data-theme='light'] main > div textarea {
+  background-color: #ffffff;
+  color: #0f172a;
+  border-color: #cbd5e1;
+}
+html[data-theme='light'] main > div input::placeholder,
+html[data-theme='light'] main > div textarea::placeholder {
+  color: #94a3b8;
+}
+html[data-theme='light'] main > div a.bg-\[\#111111\] {
+  background-color: #ffffff;
+  border-color: #cbd5e1;
+  color: #0f172a;
+}
+html[data-theme='light'] main > div a.bg-\[\#111111\]:hover {
+  border-color: #d97706;
+  background-color: #fff7ed;
+  color: #b45309;
+}
+html[data-theme='light'] main > div a.bg-rose-600 {
+  background-color: #e11d48;
+  color: #ffffff;
+}
+html[data-theme='light'] main > div a.bg-rose-600:hover {
+  background-color: #be123c;
+}
+html[data-theme='light'] main > div button.bg-\[\#f59723\],
+html[data-theme='light'] main > div a.bg-\[\#f59723\] {
+  background-color: #f59723;
+  color: #050505;
+}
+html[data-theme='light'] main > div button.bg-\[\#f59723\]:hover,
+html[data-theme='light'] main > div a.bg-\[\#f59723\]:hover {
+  background-color: #e0820f;
 }
 
 /* Staggered login entrance & gentle ambient motion */

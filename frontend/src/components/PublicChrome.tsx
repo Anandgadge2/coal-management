@@ -31,7 +31,6 @@ const PRIMARY_NAV = [
   { href: '/capabilities', label: 'Capabilities' },
   { href: '/security', label: 'Security' },
   { href: '/guide', label: 'Field guide' },
-  { href: '/status', label: 'Status' },
 ] as const;
 
 const PAGES_NAV = [
@@ -532,10 +531,6 @@ export function PublicFooter() {
             <span className="text-white/15">|</span>
             <Link href="/security" prefetch={true} className="hover:text-[#f59723]">
               Security
-            </Link>
-            <span className="text-white/15">|</span>
-            <Link href="/status" prefetch={true} className="hover:text-[#f59723]">
-              Status
             </Link>
           </div>
         </div>

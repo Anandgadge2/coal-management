@@ -324,12 +324,12 @@ export function Landing({
                 </p>
               </div>
               <Link
-                href="/status"
+                href="/security"
                 prefetch={true}
                 className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-neutral-300 hover:text-[#f59723]"
               >
                 <span className="h-2 w-2 rounded-full bg-[#f59723] animate-pulse" />
-                All Systems Operational
+                DPDP &amp; Ledger Active
                 <ArrowRight size={12} />
               </Link>
             </div>
