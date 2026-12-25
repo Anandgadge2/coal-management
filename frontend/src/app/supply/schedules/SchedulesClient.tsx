@@ -1,6 +1,19 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
+import {
+  Plus,
+  Search,
+  CalendarDays,
+  Layers,
+  Gavel,
+  ArrowRight,
+  Info,
+  X,
+  CheckCircle2,
+  AlertCircle,
+} from 'lucide-react';
 import { AppShell } from '@/components/AppShell';
 import type { ActorSession } from '@/server/auth';
 
@@ -14,25 +27,74 @@ interface ScheduleRow {
   status: string;
 }
 
+const GRADE_PRESETS = ['G10', 'G11', 'G12', 'G13', 'G14', 'G-11 Thermal Coal'];
+
+function formatMtFromKg(kgStr: string | number): string {
+  const mt = Number(kgStr) / 1000;
+  if (!Number.isFinite(mt)) return '0 t';
+  const hasDecimals = Math.abs(mt - Math.round(mt)) > 0.001;
+  return `${mt.toLocaleString('en-IN', {
+    minimumFractionDigits: hasDecimals ? 1 : 0,
+    maximumFractionDigits: 3,
+  })} t`;
+}
+
+function formatMonthLabel(ym: string): string {
+  const parts = ym.split('-');
+  if (parts.length !== 2) return ym;
+  const d = new Date(Date.UTC(Number(parts[0]), Number(parts[1]) - 1, 1));
+  if (Number.isNaN(d.getTime())) return ym;
+  return d.toLocaleDateString('en-IN', {
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+}
+
 export function SchedulesClient({ actor }: { actor: ActorSession }) {
   const [items, setItems] = useState<ScheduleRow[]>([]);
   const [sites, setSites] = useState<Array<{ id: string; name: string }>>([]);
   const [siteId, setSiteId] = useState('');
-  const [gradeCode, setGradeCode] = useState('G10');
-  const [month, setMonth] = useState(new Date().toISOString().slice(0, 7));
+  const [gradeCode, setGradeCode] = useState('G11');
+  const [month, setMonth] = useState(() => new Date().toISOString().slice(0, 7));
   const [tonnes, setTonnes] = useState('5000');
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
 
-  const canWrite = ['supplier_officer', 'supervisor', 'administrator'].includes(actor.membership.role);
+  // Filters
+  const [search, setSearch] = useState('');
+  const [monthFilter, setMonthFilter] = useState('');
+
+  // Feedback & UI
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [showGuide, setShowGuide] = useState(true);
+
+  // Add E-Auction modal state (replaces browser prompt)
+  const [awardTarget, setAwardTarget] = useState<ScheduleRow | null>(null);
+  const [awardRef, setAwardRef] = useState('');
+  const [awardTonnes, setAwardTonnes] = useState('500');
+  const [awardBusy, setAwardBusy] = useState(false);
+  const [awardError, setAwardError] = useState<string | null>(null);
+
+  const canWrite = ['supplier_officer', 'supervisor', 'administrator'].includes(
+    actor.membership.role,
+  );
 
   async function load() {
-    const [sRes, oRes] = await Promise.all([
-      fetch('/api/v1/schedules').then((r) => r.json()),
-      fetch('/api/v1/master-options').then((r) => r.json()),
-    ]);
-    setItems(sRes.items ?? []);
-    setSites(oRes.sites ?? []);
+    setLoading(true);
+    try {
+      const [sRes, oRes] = await Promise.all([
+        fetch('/api/v1/schedules').then((r) => r.json()),
+        fetch('/api/v1/master-options').then((r) => r.json()),
+      ]);
+      const nextSites: Array<{ id: string; name: string }> = oRes.sites ?? [];
+      setItems(sRes.items ?? []);
+      setSites(nextSites);
+      setSiteId((prev) => prev || nextSites[0]?.id || '');
+    } finally {
+      setLoading(false);
+    }
   }
 
   useEffect(() => {
@@ -41,16 +103,34 @@ export function SchedulesClient({ actor }: { actor: ActorSession }) {
 
   async function createSchedule(e: React.FormEvent) {
     e.preventDefault();
-    setBusy(true);
     setError(null);
+    setNotice(null);
+    const parsedTonnes = Number(tonnes);
+    if (!siteId) {
+      setError('Please select a site or siding.');
+      return;
+    }
+    if (!Number.isFinite(parsedTonnes) || parsedTonnes <= 0) {
+      setError('Scheduled quantity must be greater than zero tonnes.');
+      return;
+    }
+    setBusy(true);
     try {
       const res = await fetch('/api/v1/schedules', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ siteId, gradeCode, month, scheduledKg: Math.round(Number(tonnes) * 1000) }),
+        body: JSON.stringify({
+          siteId,
+          gradeCode: gradeCode.trim(),
+          month,
+          scheduledKg: Math.round(parsedTonnes * 1000),
+        }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.message || 'Failed to create schedule.');
+      setNotice(
+        `Published monthly schedule for ${gradeCode.trim()} (${formatMonthLabel(month)} · ${parsedTonnes.toLocaleString('en-IN')} t).`,
+      );
       await load();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to save schedule.');
@@ -59,83 +139,544 @@ export function SchedulesClient({ actor }: { actor: ActorSession }) {
     }
   }
 
-  async function addAward(scheduleId: string) {
-    const awardRef = window.prompt('E-auction award reference (unique):');
-    if (!awardRef?.trim()) return;
-    const awardTonnes = window.prompt('Incremental e-auction quantity (tonnes):', '500');
-    if (!awardTonnes || Number(awardTonnes) <= 0) return;
-    const res = await fetch(`/api/v1/schedules/${scheduleId}/awards`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ awardRef, kg: Math.round(Number(awardTonnes) * 1000), incremental: true }),
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      setError(data.message || 'Failed to add e-auction award.');
+  async function submitAward(e: React.FormEvent) {
+    e.preventDefault();
+    if (!awardTarget) return;
+    setAwardError(null);
+    const ref = awardRef.trim();
+    const qty = Number(awardTonnes);
+    if (!ref) {
+      setAwardError('Enter a unique e-auction award reference.');
       return;
     }
-    await load();
+    if (!Number.isFinite(qty) || qty <= 0) {
+      setAwardError('Award quantity must be greater than 0 tonnes.');
+      return;
+    }
+    setAwardBusy(true);
+    try {
+      const res = await fetch(`/api/v1/schedules/${awardTarget.id}/awards`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          awardRef: ref,
+          kg: Math.round(qty * 1000),
+          incremental: true,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || 'Failed to add e-auction award.');
+      setNotice(
+        `Added e-auction award "${ref}" (+${qty.toLocaleString('en-IN')} t) to ${awardTarget.site_name} (${formatMonthLabel(awardTarget.month)}).`,
+      );
+      setAwardTarget(null);
+      setAwardRef('');
+      setAwardTonnes('500');
+      await load();
+    } catch (err) {
+      setAwardError(err instanceof Error ? err.message : 'Unable to record award.');
+    } finally {
+      setAwardBusy(false);
+    }
   }
+
+  const availableMonths = useMemo(
+    () => Array.from(new Set(items.map((r) => r.month))).sort().reverse(),
+    [items],
+  );
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return items.filter((r) => {
+      if (monthFilter && r.month !== monthFilter) return false;
+      if (!q) return true;
+      return `${r.site_name} ${r.grade_code} ${r.month} ${r.status}`
+        .toLowerCase()
+        .includes(q);
+    });
+  }, [items, search, monthFilter]);
+
+  const totals = useMemo(() => {
+    let scheduledKg = 0;
+    let auctionKg = 0;
+    for (const r of filtered) {
+      scheduledKg += Number(r.scheduled_kg) || 0;
+      auctionKg += Number(r.auction_kg) || 0;
+    }
+    return {
+      scheduledKg,
+      auctionKg,
+      combinedKg: scheduledKg + auctionKg,
+      count: filtered.length,
+    };
+  }, [filtered]);
+
+  const previewNewAuctionTotalKg = awardTarget
+    ? (Number(awardTarget.auction_kg) || 0) + Math.max(0, Number(awardTonnes) || 0) * 1000
+    : 0;
+  const previewCombinedKg = awardTarget
+    ? (Number(awardTarget.scheduled_kg) || 0) + previewNewAuctionTotalKg
+    : 0;
 
   return (
     <AppShell
       actor={actor}
       title="Monthly Supply Schedules"
-      subtitle="Site-level monthly coal schedules and incremental e-auction awards."
+      subtitle="Site-level baseline coal targets and incremental e-auction awards before creating buyer lifting windows."
+      action={
+        <Link
+          href="/supply"
+          className="inline-flex h-10 items-center gap-2 border border-[#f59723]/45 bg-[#f59723]/10 px-4 text-xs font-bold uppercase tracking-wider text-[#f59723] transition hover:bg-[#f59723] hover:text-black"
+        >
+          Go to Supply Windows
+          <ArrowRight size={14} />
+        </Link>
+      }
     >
-      {error && <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">{error}</div>}
-
-      {canWrite && (
-        <form onSubmit={createSchedule} className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-5 sm:grid-cols-2 lg:grid-cols-5">
-          <select required value={siteId} onChange={(e) => setSiteId(e.target.value)} className="h-10 rounded-xl border border-slate-200 px-3 text-sm">
-            <option value="">Select site…</option>
-            {sites.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-          </select>
-          <input required value={gradeCode} onChange={(e) => setGradeCode(e.target.value)} placeholder="Grade (e.g. G10)" className="h-10 rounded-xl border border-slate-200 px-3 text-sm" />
-          <input required type="month" value={month} onChange={(e) => setMonth(e.target.value)} className="h-10 rounded-xl border border-slate-200 px-3 text-sm" />
-          <input required type="number" min="1" step="0.001" value={tonnes} onChange={(e) => setTonnes(e.target.value)} placeholder="Tonnes" className="h-10 rounded-xl border border-slate-200 px-3 text-sm" />
-          <button disabled={busy} type="submit" className="h-10 rounded-xl bg-[var(--accent)] px-4 text-sm font-semibold text-white disabled:opacity-60">
-            {busy ? 'Saving…' : 'Publish Schedule'}
+      {/* Clear 1-line Contextual Explainer Banner */}
+      {showGuide && (
+        <div className="flex items-start justify-between gap-4 border border-[#f59723]/35 bg-[#f59723]/10 px-4 py-3 text-xs">
+          <div className="flex items-start gap-2.5">
+            <Info size={16} className="mt-0.5 shrink-0 text-[#f59723]" />
+            <p className="leading-relaxed text-neutral-200">
+              <strong className="font-bold text-white">How this works:</strong>{' '}
+              Set your baseline monthly coal tonnage per site and grade here, then record any extra{' '}
+              <strong className="text-[#f59723]">e-auction awards</strong> incrementally with a unique
+              reference. Use{' '}
+              <Link href="/supply" className="font-semibold text-[#f59723] underline">
+                Supply
+              </Link>{' '}
+              to publish buyer-facing FCFS lifting windows.
+            </p>
+          </div>
+          <button
+            type="button"
+            aria-label="Dismiss guide"
+            onClick={() => setShowGuide(false)}
+            className="text-neutral-400 hover:text-white shrink-0"
+          >
+            <X size={15} />
           </button>
+        </div>
+      )}
+
+      {/* Alerts */}
+      {notice && (
+        <div
+          role="status"
+          className="flex items-center gap-2 border border-emerald-400/40 bg-emerald-500/15 px-4 py-3 text-xs font-semibold text-emerald-300"
+        >
+          <CheckCircle2 size={16} className="shrink-0" />
+          <span>{notice}</span>
+        </div>
+      )}
+      {error && (
+        <div
+          role="alert"
+          className="flex items-center gap-2 border border-rose-500/40 bg-rose-950/30 px-4 py-3 text-xs font-semibold text-rose-300"
+        >
+          <AlertCircle size={16} className="shrink-0" />
+          <span>{error}</span>
+        </div>
+      )}
+
+      {/* 4-Card Summary KPI Strip */}
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+        <div className="kpi-card p-4 sm:p-5">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-neutral-400">
+              Total Scheduled
+            </p>
+            <CalendarDays size={16} className="text-[#f59723]" />
+          </div>
+          <p className="mt-2 font-mono text-xl sm:text-2xl font-bold tabular-nums text-white">
+            {formatMtFromKg(totals.scheduledKg)}
+          </p>
+          <p className="mt-1 text-[11px] text-neutral-500">Baseline monthly plan</p>
+        </div>
+
+        <div className="kpi-card p-4 sm:p-5">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-neutral-400">
+              E-Auction Awards
+            </p>
+            <Gavel size={16} className="text-[#f59723]" />
+          </div>
+          <p className="mt-2 font-mono text-xl sm:text-2xl font-bold tabular-nums text-[#f59723]">
+            {formatMtFromKg(totals.auctionKg)}
+          </p>
+          <p className="mt-1 text-[11px] text-neutral-500">Incremental auction lots</p>
+        </div>
+
+        <div className="kpi-card p-4 sm:p-5">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-neutral-400">
+              Combined Supply
+            </p>
+            <Layers size={16} className="text-[#f59723]" />
+          </div>
+          <p className="mt-2 font-mono text-xl sm:text-2xl font-bold tabular-nums text-white">
+            {formatMtFromKg(totals.combinedKg)}
+          </p>
+          <p className="mt-1 text-[11px] text-neutral-500">Scheduled + e-auction</p>
+        </div>
+
+        <div className="kpi-card p-4 sm:p-5">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-neutral-400">
+              Schedules Shown
+            </p>
+            <CheckCircle2 size={16} className="text-[#f59723]" />
+          </div>
+          <p className="mt-2 font-mono text-xl sm:text-2xl font-bold tabular-nums text-[#f59723]">
+            {totals.count}
+          </p>
+          <p className="mt-1 text-[11px] text-neutral-500">
+            {monthFilter ? formatMonthLabel(monthFilter) : 'All months'}
+          </p>
+        </div>
+      </div>
+
+      {/* Properly Labeled Publish Schedule Form */}
+      {canWrite && (
+        <form
+          onSubmit={createSchedule}
+          className="border border-white/10 bg-[#111111] p-5 space-y-4"
+        >
+          <div className="flex items-center justify-between gap-2 border-b border-white/10 pb-3">
+            <h2 className="text-sm font-bold uppercase tracking-wide text-white">
+              Publish New Monthly Schedule
+            </h2>
+            <span className="text-[11px] font-mono text-neutral-400">
+              Values stored in integer kg
+            </span>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5 items-end">
+            <div>
+              <label className="block text-[10px] font-bold uppercase tracking-wider text-neutral-400 mb-1.5">
+                Site / Siding
+              </label>
+              <select
+                required
+                value={siteId}
+                onChange={(e) => setSiteId(e.target.value)}
+                className="h-10 w-full border border-white/15 bg-[#0a0a0a] px-3 text-sm text-white focus:border-[#f59723] focus:outline-none"
+              >
+                <option value="">Select site…</option>
+                {sites.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-[10px] font-bold uppercase tracking-wider text-neutral-400 mb-1.5">
+                Coal Grade
+              </label>
+              <input
+                required
+                list="coalflow-grade-presets"
+                value={gradeCode}
+                onChange={(e) => setGradeCode(e.target.value)}
+                placeholder="e.g. G11"
+                className="h-10 w-full border border-white/15 bg-[#0a0a0a] px-3 text-sm text-white focus:border-[#f59723] focus:outline-none"
+              />
+              <datalist id="coalflow-grade-presets">
+                {GRADE_PRESETS.map((g) => (
+                  <option key={g} value={g} />
+                ))}
+              </datalist>
+            </div>
+
+            <div>
+              <label className="block text-[10px] font-bold uppercase tracking-wider text-neutral-400 mb-1.5">
+                Target Month
+              </label>
+              <input
+                required
+                type="month"
+                value={month}
+                onChange={(e) => setMonth(e.target.value)}
+                className="h-10 w-full border border-white/15 bg-[#0a0a0a] px-3 text-sm text-white focus:border-[#f59723] focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[10px] font-bold uppercase tracking-wider text-neutral-400 mb-1.5">
+                Scheduled Qty (Tonnes)
+              </label>
+              <input
+                required
+                type="number"
+                min="1"
+                step="0.001"
+                value={tonnes}
+                onChange={(e) => setTonnes(e.target.value)}
+                placeholder="e.g. 50000"
+                className="h-10 w-full border border-white/15 bg-[#0a0a0a] px-3 text-sm font-mono tabular-nums text-white focus:border-[#f59723] focus:outline-none"
+              />
+            </div>
+
+            <button
+              disabled={busy}
+              type="submit"
+              className="inline-flex h-10 w-full items-center justify-center gap-2 bg-[#f59723] px-4 text-xs font-bold uppercase tracking-wider text-black transition hover:bg-[#e0820f] disabled:opacity-60 cursor-pointer"
+            >
+              <Plus size={15} />
+              {busy ? 'Publishing…' : 'Publish Schedule'}
+            </button>
+          </div>
         </form>
       )}
 
-      <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
-        <table className="min-w-full divide-y divide-slate-200 text-sm">
-          <thead className="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
-            <tr>
-              <th className="px-4 py-3">Month</th>
-              <th className="px-4 py-3">Site</th>
-              <th className="px-4 py-3">Grade</th>
-              <th className="px-4 py-3">Scheduled</th>
-              <th className="px-4 py-3">E-Auction</th>
-              <th className="px-4 py-3">Status</th>
-              {canWrite && <th className="px-4 py-3 text-right">Awards</th>}
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100">
-            {items.length === 0 ? (
-              <tr><td colSpan={7} className="px-4 py-10 text-center text-slate-500">No monthly schedules published yet.</td></tr>
-            ) : items.map((r) => (
-              <tr key={r.id}>
-                <td className="px-4 py-3 font-semibold tabular-nums">{r.month}</td>
-                <td className="px-4 py-3">{r.site_name}</td>
-                <td className="px-4 py-3">{r.grade_code}</td>
-                <td className="px-4 py-3 tabular-nums">{(Number(r.scheduled_kg) / 1000).toFixed(3)} t</td>
-                <td className="px-4 py-3 tabular-nums">{(Number(r.auction_kg) / 1000).toFixed(3)} t</td>
-                <td className="px-4 py-3 capitalize">{r.status}</td>
-                {canWrite && (
-                  <td className="px-4 py-3 text-right">
-                    <button onClick={() => addAward(r.id)} className="rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700">
-                      + Add E-Auction
-                    </button>
-                  </td>
-                )}
+      {/* Filterable Schedules Table */}
+      <div className="border border-white/10 bg-[#111111] overflow-hidden">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-5 py-4">
+          <div className="flex items-center gap-2">
+            <h2 className="text-sm font-bold uppercase tracking-wide text-white">
+              Published Schedules
+            </h2>
+            <span className="border border-[#f59723]/40 bg-[#f59723]/15 px-2 py-0.5 font-mono text-[11px] font-bold text-[#f59723]">
+              {filtered.length}
+            </span>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            <label className="flex items-center gap-2 border border-white/15 bg-[#0a0a0a] px-3 text-neutral-400 focus-within:border-[#f59723]">
+              <Search size={14} className="text-[#f59723]" />
+              <input
+                type="search"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search site or grade…"
+                className="h-9 bg-transparent text-xs text-white placeholder:text-neutral-500 outline-none"
+              />
+            </label>
+            <select
+              aria-label="Filter by month"
+              value={monthFilter}
+              onChange={(e) => setMonthFilter(e.target.value)}
+              className="h-9 border border-white/15 bg-[#0a0a0a] px-3 text-xs text-white focus:border-[#f59723] focus:outline-none"
+            >
+              <option value="">All months</option>
+              {availableMonths.map((m) => (
+                <option key={m} value={m}>
+                  {formatMonthLabel(m)} ({m})
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="min-w-full divide-y divide-white/10 text-sm">
+            <thead className="bg-[#0a0a0a] text-left text-[10px] font-bold uppercase tracking-[0.16em] text-neutral-400">
+              <tr>
+                <th className="px-5 py-3.5">Month</th>
+                <th className="px-5 py-3.5">Site / Siding</th>
+                <th className="px-5 py-3.5">Grade</th>
+                <th className="px-5 py-3.5 text-right">Scheduled</th>
+                <th className="px-5 py-3.5 text-right">E-Auction</th>
+                <th className="px-5 py-3.5 text-right">Total Supply</th>
+                <th className="px-5 py-3.5">Status</th>
+                {canWrite && <th className="px-5 py-3.5 text-right">Actions</th>}
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody className="divide-y divide-white/8">
+              {loading ? (
+                <tr>
+                  <td colSpan={canWrite ? 8 : 7} className="px-5 py-10 text-center text-xs text-neutral-400">
+                    Loading monthly schedules…
+                  </td>
+                </tr>
+              ) : filtered.length === 0 ? (
+                <tr>
+                  <td colSpan={canWrite ? 8 : 7} className="px-5 py-12 text-center text-xs text-neutral-400">
+                    No monthly schedules match your filter. Publish your first schedule above.
+                  </td>
+                </tr>
+              ) : (
+                filtered.map((r) => {
+                  const combinedKg = (Number(r.scheduled_kg) || 0) + (Number(r.auction_kg) || 0);
+                  return (
+                    <tr key={r.id} className="hover:bg-white/[0.03] transition">
+                      <td className="px-5 py-4 whitespace-nowrap">
+                        <p className="font-mono font-bold text-white">{r.month}</p>
+                        <p className="text-[11px] text-neutral-500">{formatMonthLabel(r.month)}</p>
+                      </td>
+                      <td className="px-5 py-4 font-semibold text-white">{r.site_name}</td>
+                      <td className="px-5 py-4">
+                        <span className="border border-white/15 bg-black/40 px-2 py-0.5 text-xs font-mono text-neutral-200">
+                          {r.grade_code}
+                        </span>
+                      </td>
+                      <td className="px-5 py-4 text-right font-mono tabular-nums text-neutral-200">
+                        {formatMtFromKg(r.scheduled_kg)}
+                      </td>
+                      <td className="px-5 py-4 text-right font-mono tabular-nums text-[#f59723] font-semibold">
+                        {formatMtFromKg(r.auction_kg)}
+                      </td>
+                      <td className="px-5 py-4 text-right font-mono tabular-nums font-bold text-white">
+                        {formatMtFromKg(combinedKg)}
+                      </td>
+                      <td className="px-5 py-4">
+                        <span className="inline-flex items-center gap-1.5 border border-[#f59723]/40 bg-[#f59723]/15 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#f59723]">
+                          <span className="h-1.5 w-1.5 rounded-full bg-[#f59723]" />
+                          {r.status}
+                        </span>
+                      </td>
+                      {canWrite && (
+                        <td className="px-5 py-4 text-right whitespace-nowrap">
+                          <div className="inline-flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setAwardTarget(r);
+                                setAwardRef('');
+                                setAwardTonnes('500');
+                                setAwardError(null);
+                              }}
+                              className="inline-flex h-8 items-center gap-1.5 border border-[#f59723]/45 bg-[#f59723]/10 px-3 text-[11px] font-bold uppercase tracking-wider text-[#f59723] transition hover:bg-[#f59723] hover:text-black cursor-pointer"
+                            >
+                              <Gavel size={12} />
+                              Add E-Auction
+                            </button>
+                            <Link
+                              href="/supply"
+                              className="inline-flex h-8 items-center gap-1 border border-white/15 bg-black/40 px-3 text-[11px] font-semibold text-neutral-300 transition hover:border-[#f59723] hover:text-[#f59723]"
+                            >
+                              Windows <ArrowRight size={12} />
+                            </Link>
+                          </div>
+                        </td>
+                      )}
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
+
+      {/* Add E-Auction Award Modal (replaces browser prompt) */}
+      {awardTarget && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Add incremental e-auction award"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-xs"
+          onClick={() => !awardBusy && setAwardTarget(null)}
+        >
+          <div
+            className="w-full max-w-md border border-white/15 bg-[#111111] p-6 shadow-2xl space-y-5"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3 border-b border-white/10 pb-3">
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#f59723]">
+                  Incremental Award
+                </p>
+                <h3 className="mt-1 text-base font-bold uppercase tracking-wide text-white">
+                  Add E-Auction Tonnage
+                </h3>
+                <p className="mt-1 text-xs text-neutral-400">
+                  {awardTarget.site_name} · {awardTarget.grade_code} ·{' '}
+                  {formatMonthLabel(awardTarget.month)}
+                </p>
+              </div>
+              <button
+                type="button"
+                aria-label="Close modal"
+                onClick={() => setAwardTarget(null)}
+                className="text-neutral-400 hover:text-white"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            {awardError && (
+              <div className="border border-rose-500/40 bg-rose-950/30 px-3 py-2 text-xs font-semibold text-rose-300">
+                {awardError}
+              </div>
+            )}
+
+            <form onSubmit={submitAward} className="space-y-4">
+              <div>
+                <label className="block text-[10px] font-bold uppercase tracking-wider text-neutral-400 mb-1.5">
+                  Unique Award Reference
+                </label>
+                <input
+                  required
+                  autoFocus
+                  value={awardRef}
+                  onChange={(e) => setAwardRef(e.target.value)}
+                  placeholder="e.g. EAU-2026-12-004"
+                  className="h-10 w-full border border-white/15 bg-[#0a0a0a] px-3 text-sm font-mono text-white focus:border-[#f59723] focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[10px] font-bold uppercase tracking-wider text-neutral-400 mb-1.5">
+                  Incremental Quantity (Tonnes)
+                </label>
+                <input
+                  required
+                  type="number"
+                  min="0.001"
+                  step="0.001"
+                  value={awardTonnes}
+                  onChange={(e) => setAwardTonnes(e.target.value)}
+                  className="h-10 w-full border border-white/15 bg-[#0a0a0a] px-3 text-sm font-mono tabular-nums text-white focus:border-[#f59723] focus:outline-none"
+                />
+              </div>
+
+              {/* Live Calculation Preview */}
+              <div className="border border-white/10 bg-[#0a0a0a] p-3.5 text-xs space-y-1.5">
+                <div className="flex justify-between">
+                  <span className="text-neutral-400">Baseline Scheduled</span>
+                  <span className="font-mono text-white">
+                    {formatMtFromKg(awardTarget.scheduled_kg)}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-neutral-400">New E-Auction Total</span>
+                  <span className="font-mono font-semibold text-[#f59723]">
+                    {formatMtFromKg(previewNewAuctionTotalKg)}
+                  </span>
+                </div>
+                <div className="flex justify-between border-t border-white/10 pt-1.5 font-bold">
+                  <span className="text-white">Updated Combined Supply</span>
+                  <span className="font-mono text-white">
+                    {formatMtFromKg(previewCombinedKg)}
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-end gap-2.5 pt-1">
+                <button
+                  type="button"
+                  disabled={awardBusy}
+                  onClick={() => setAwardTarget(null)}
+                  className="h-10 border border-white/15 bg-black/40 px-4 text-xs font-bold uppercase tracking-wider text-neutral-300 hover:border-white/35 hover:text-white cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={awardBusy}
+                  className="h-10 bg-[#f59723] px-5 text-xs font-bold uppercase tracking-wider text-black hover:bg-[#e0820f] disabled:opacity-60 cursor-pointer"
+                >
+                  {awardBusy ? 'Recording…' : 'Record Award'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </AppShell>
   );
 }
