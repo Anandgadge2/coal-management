@@ -13,7 +13,6 @@ import {
   Clock3,
 } from 'lucide-react';
 import { PublicPageShell } from '@/components/PublicChrome';
-import { getSessionActor } from '@/server/auth';
 
 export const metadata: Metadata = {
   title: 'Operations Workflow · CoalFlow',
@@ -120,14 +119,9 @@ const STAGES = [
   },
 ];
 
-export default async function WorkflowPage() {
-  const actor = await getSessionActor().catch(() => null);
-
+export default function WorkflowPage() {
   return (
     <PublicPageShell
-      actorName={actor?.displayName ?? null}
-      actorRole={actor?.membership.roleName ?? null}
-      destination={actor ? actor.membership.homePath : '/login'}
       eyebrow="End-to-end operations"
       title="Six-stage pit-to-gate coal logistics workflow"
       subtitle="Every tonne moves through deterministic, auditable PostgreSQL state transitions — from monthly supply publication to final weighbridge reconciliation and private grievance handling."
@@ -140,10 +134,10 @@ export default async function WorkflowPage() {
             Read field guide
           </Link>
           <Link
-            href={actor ? actor.membership.homePath : '/login'}
+            href="/login"
             className="inline-flex h-10 items-center gap-2 rounded-xl bg-emerald-700 px-4 text-xs font-semibold text-white shadow-xs transition hover:bg-emerald-800"
           >
-            {actor ? 'Open workspace' : 'Launch portal'}
+            Open portal
             <ArrowRight size={14} />
           </Link>
         </>

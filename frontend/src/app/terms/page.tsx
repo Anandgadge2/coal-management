@@ -2,7 +2,6 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { FileText, ArrowRight, Scale, ShieldCheck } from 'lucide-react';
 import { PublicPageShell } from '@/components/PublicChrome';
-import { getSessionActor } from '@/server/auth';
 
 export const metadata: Metadata = {
   title: 'Terms of Service · CoalFlow',
@@ -48,14 +47,9 @@ const SECTIONS = [
   },
 ];
 
-export default async function TermsPage() {
-  const actor = await getSessionActor().catch(() => null);
-
+export default function TermsPage() {
   return (
     <PublicPageShell
-      actorName={actor?.displayName ?? null}
-      actorRole={actor?.membership.roleName ?? null}
-      destination={actor ? actor.membership.homePath : '/login'}
       eyebrow="Legal & governance"
       title="Terms of Service"
       subtitle="Effective 20 December 2026 · Operating rules for multi-supplier coal allocation, dispatch, gate verification, and grievance handling on CoalFlow."

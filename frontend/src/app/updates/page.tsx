@@ -2,7 +2,6 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { CheckCircle2, ArrowRight, Sparkles } from 'lucide-react';
 import { PublicPageShell } from '@/components/PublicChrome';
-import { getSessionActor } from '@/server/auth';
 import { RELEASE_NOTES } from '@/lib/publicData';
 
 export const metadata: Metadata = {
@@ -18,14 +17,9 @@ const TAG_STYLES: Record<string, string> = {
   Operations: 'bg-amber-50 text-amber-800 border-amber-200',
 };
 
-export default async function UpdatesPage() {
-  const actor = await getSessionActor().catch(() => null);
-
+export default function UpdatesPage() {
   return (
     <PublicPageShell
-      actorName={actor?.displayName ?? null}
-      actorRole={actor?.membership.roleName ?? null}
-      destination={actor ? actor.membership.homePath : '/login'}
       eyebrow="Changelog"
       title="Platform release notes"
       subtitle="Track every production release, quota engine improvement, and security hardening milestone across CoalFlow."
@@ -76,10 +70,10 @@ export default async function UpdatesPage() {
 
         <div className="flex justify-end">
           <Link
-            href={actor ? actor.membership.homePath : '/login'}
+            href="/login"
             className="inline-flex h-10 items-center gap-2 rounded-xl bg-emerald-700 px-5 text-xs font-semibold text-white hover:bg-emerald-800"
           >
-            {actor ? 'Return to workspace' : 'Launch CoalFlow portal'}
+            Open CoalFlow portal
             <ArrowRight size={14} />
           </Link>
         </div>

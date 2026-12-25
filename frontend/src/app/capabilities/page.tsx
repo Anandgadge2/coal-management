@@ -16,7 +16,6 @@ import {
   Bell,
 } from 'lucide-react';
 import { PublicPageShell } from '@/components/PublicChrome';
-import { getSessionActor } from '@/server/auth';
 
 export const metadata: Metadata = {
   title: 'Platform Capabilities · CoalFlow',
@@ -123,23 +122,18 @@ const ROLE_MATRIX = [
   { role: 'Administrator', focus: 'Dynamic RBAC roles, reporting points, governance, audit trail', portal: '/roles' },
 ];
 
-export default async function CapabilitiesPage() {
-  const actor = await getSessionActor().catch(() => null);
-
+export default function CapabilitiesPage() {
   return (
     <PublicPageShell
-      actorName={actor?.displayName ?? null}
-      actorRole={actor?.membership.roleName ?? null}
-      destination={actor ? actor.membership.homePath : '/login'}
       eyebrow="Platform capabilities"
       title="Engineered for fairness, precision, and audit readiness"
       subtitle="Twelve tightly integrated modules power every step of multi-supplier coal allocation, dispatch, gate admission, and statutory weighbridge reconciliation."
       action={
         <Link
-          href={actor ? actor.membership.homePath : '/login'}
+          href="/login"
           className="inline-flex h-10 items-center gap-2 rounded-xl bg-emerald-700 px-4 text-xs font-semibold text-white shadow-xs transition hover:bg-emerald-800"
         >
-          {actor ? 'Go to workspace' : 'Try pilot portal'}
+          Open portal
           <ArrowRight size={14} />
         </Link>
       }

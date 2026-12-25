@@ -12,7 +12,6 @@ import {
   FileText,
 } from 'lucide-react';
 import { PublicPageShell } from '@/components/PublicChrome';
-import { getSessionActor } from '@/server/auth';
 
 export const metadata: Metadata = {
   title: 'Security & DPDP Act 2023 · CoalFlow',
@@ -72,14 +71,9 @@ const VAPT_CHECKLIST = [
   { control: 'DPDP Data Export', mechanism: 'Authenticated JSON export at /api/v1/me/privacy', status: 'Active' },
 ];
 
-export default async function SecurityPage() {
-  const actor = await getSessionActor().catch(() => null);
-
+export default function SecurityPage() {
   return (
     <PublicPageShell
-      actorName={actor?.displayName ?? null}
-      actorRole={actor?.membership.roleName ?? null}
-      destination={actor ? actor.membership.homePath : '/login'}
       eyebrow="Trust & compliance"
       title="Security architecture & DPDP Act 2023 safeguards"
       subtitle="CoalFlow is engineered for sensitive multi-organisation logistics with strict database isolation, hardened HTTP headers, and privacy-by-default data minimisation."
