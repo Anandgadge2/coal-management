@@ -148,12 +148,16 @@ export function AppShell({
   const renderSidebarBody = (isMobileDrawer: boolean) => {
     const showLabels = isMobileDrawer || expanded;
     const items = showLabels ? matches : visibleNav;
+    const labelCls = `overflow-hidden whitespace-nowrap transition-[max-width,opacity,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+      showLabels
+        ? 'max-w-[190px] opacity-100 translate-x-0'
+        : 'max-w-0 opacity-0 -translate-x-2 pointer-events-none'
+    }`;
+
     return (
-      <div className="flex h-full flex-col">
+      <div className="flex h-full flex-col overflow-x-hidden">
         {/* Brand Header (links to role home, NOT marketing page) */}
-        <div
-          className={`flex items-center ${showLabels ? 'justify-between px-1' : 'justify-center'} pb-4`}
-        >
+        <div className="flex items-center justify-between px-[6px] pb-4">
           <Link
             href={roleHome}
             onClick={() => isMobileDrawer && setDrawerOpen(false)}
@@ -163,34 +167,38 @@ export function AppShell({
             <span className="inline-grid h-9 w-9 shrink-0 place-items-center bg-[#f59723] text-black">
               <Layers size={18} />
             </span>
-            {showLabels && (
-              <span className="flex flex-col leading-none min-w-0">
-                <span className="truncate text-[16px] font-bold uppercase tracking-[0.06em] text-white">
-                  CoalFlow
-                </span>
-                <span className="mt-0.5 text-[9px] font-semibold uppercase tracking-[0.18em] text-[#f59723]">
-                  Mining Ledger
-                </span>
+            <span className={`flex flex-col leading-none ${labelCls}`}>
+              <span className="text-[16px] font-bold uppercase tracking-[0.06em] text-white">
+                CoalFlow
               </span>
-            )}
+              <span className="mt-0.5 text-[9px] font-semibold uppercase tracking-[0.18em] text-[#f59723]">
+                Mining Ledger
+              </span>
+            </span>
           </Link>
           {isMobileDrawer && (
             <button
               type="button"
               aria-label="Close navigation"
               onClick={() => setDrawerOpen(false)}
-              className="inline-flex h-9 w-9 items-center justify-center border border-white/15 bg-[#141414] text-neutral-300 hover:border-[#f59723] hover:text-[#f59723]"
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center border border-white/15 bg-[#141414] text-neutral-300 hover:border-[#f59723] hover:text-[#f59723]"
             >
               <X size={18} />
             </button>
           )}
         </div>
 
-        {showLabels && (
-          <label className="mb-3 flex items-center gap-2 border border-white/15 bg-[#121212] px-3 text-neutral-400 focus-within:border-[#f59723]">
-            <Search size={15} className="text-[#f59723]" />
+        {/* Smoothly Collapsible Search Input */}
+        <div
+          className={`overflow-hidden transition-[max-height,opacity,margin] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+            showLabels ? 'max-h-12 opacity-100 mb-3' : 'max-h-0 opacity-0 mb-0 pointer-events-none'
+          }`}
+        >
+          <label className="flex items-center gap-2 border border-white/15 bg-[#121212] px-3 text-neutral-400 focus-within:border-[#f59723]">
+            <Search size={15} className="text-[#f59723] shrink-0" />
             <input
               type="search"
+              tabIndex={showLabels ? 0 : -1}
               aria-label={t('nav.search', locale)}
               placeholder={t('nav.search', locale)}
               value={search}
@@ -198,23 +206,35 @@ export function AppShell({
               className="h-9 min-w-0 flex-1 bg-transparent text-xs text-white placeholder:text-neutral-500 outline-none"
             />
           </label>
-        )}
+        </div>
+
         <nav
           ref={isMobileDrawer ? undefined : navRef}
           aria-label="Workspace navigation"
           data-tour="sidebar.nav"
-          className="flex-1 overflow-y-auto space-y-1 pr-0.5"
+          className="flex-1 overflow-y-auto overflow-x-hidden space-y-1 pr-0.5"
         >
-          {!items.length && <p role="status" className="p-3 text-sm text-neutral-500">{t('nav.empty', locale)}</p>}
+          {!items.length && (
+            <p role="status" className="p-3 text-sm text-neutral-500 whitespace-nowrap">
+              {t('nav.empty', locale)}
+            </p>
+          )}
           {items.map(({ href, icon: Icon, labelKey, group }, index) => {
             const text = t(labelKey, locale);
             const active = current?.href === href;
+            const showGroup = group !== items[index - 1]?.group;
             return (
               <React.Fragment key={href}>
-                {showLabels && group !== items[index - 1]?.group && (
-                  <p className="px-3 pt-4 pb-1 text-[10px] font-bold uppercase tracking-[0.16em] text-[#f59723]">
-                    {t(group, locale)}
-                  </p>
+                {showGroup && (
+                  <div
+                    className={`overflow-hidden transition-[max-height,opacity,padding] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                      showLabels ? 'max-h-8 opacity-100 pt-4 pb-1' : 'max-h-0 opacity-0 pt-0 pb-0'
+                    }`}
+                  >
+                    <p className="px-3 text-[10px] font-bold uppercase tracking-[0.16em] text-[#f59723] whitespace-nowrap">
+                      {t(group, locale)}
+                    </p>
+                  </div>
                 )}
                 <Link
                   href={href}
@@ -228,16 +248,18 @@ export function AppShell({
                     if (isMobileDrawer) setDrawerOpen(false);
                   }}
                   aria-current={active ? 'page' : undefined}
-                  className={`flex min-h-10 py-2 items-center text-[13px] font-medium transition-colors ${
-                    showLabels ? 'gap-2.5 px-3' : 'justify-center px-0'
-                  } ${
+                  className={`flex min-h-10 py-2 items-center gap-3 px-[14px] text-[13px] font-medium transition-colors duration-200 ${
                     active
                       ? 'bg-[#f59723]/15 text-[#f59723] border-l-2 border-[#f59723] font-semibold'
-                      : 'text-neutral-300 hover:bg-white/[0.06] hover:text-white'
+                      : 'border-l-2 border-transparent text-neutral-300 hover:bg-white/[0.06] hover:text-white'
                   }`}
                 >
-                  <Icon className={`h-[17px] w-[17px] shrink-0 ${active ? 'text-[#f59723]' : 'text-neutral-400'}`} />
-                  {showLabels && <span className="leading-snug break-words">{text}</span>}
+                  <Icon
+                    className={`h-[17px] w-[17px] shrink-0 transition-colors duration-200 ${
+                      active ? 'text-[#f59723]' : 'text-neutral-400'
+                    }`}
+                  />
+                  <span className={`leading-snug ${labelCls}`}>{text}</span>
                 </Link>
               </React.Fragment>
             );
@@ -245,45 +267,38 @@ export function AppShell({
         </nav>
 
         {/* Pinned Footer Profile & Sign Out */}
-        <div className="mt-3 shrink-0 border-t border-white/10 pt-3.5 space-y-2.5">
-          <div className={`flex items-center ${showLabels ? 'gap-2.5 px-1' : 'justify-center'}`}>
+        <div className="mt-3 shrink-0 border-t border-white/10 pt-3.5 space-y-2.5 overflow-hidden">
+          <div className="flex items-center gap-2.5 px-[6px]">
             <span className="inline-grid h-9 w-9 shrink-0 place-items-center bg-[#f59723]/15 border border-[#f59723]/40 text-[12px] font-bold text-[#f59723]">
               {initials}
             </span>
-            {showLabels && (
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-[13px] font-semibold text-white">
-                  {actor.displayName}
-                </p>
-                <p className="truncate text-[11px] text-neutral-400">
-                  {actor.membership.roleName}
-                </p>
-              </div>
-            )}
+            <div className={`min-w-0 flex-1 ${labelCls}`}>
+              <p className="truncate text-[13px] font-semibold text-white">
+                {actor.displayName}
+              </p>
+              <p className="truncate text-[11px] text-neutral-400">
+                {actor.membership.roleName}
+              </p>
+            </div>
           </div>
 
-          {showLabels ? (
-            <button
-              type="button"
-              disabled={signingOut}
-              onClick={handleLogout}
-              className="inline-flex h-9 w-full items-center justify-center gap-2 border border-rose-500/35 bg-rose-950/30 px-3 text-xs font-bold uppercase tracking-wider text-rose-300 transition hover:bg-rose-900/40 disabled:cursor-not-allowed disabled:opacity-65"
-            >
-              {signingOut ? <Loader2 size={15} className="animate-spin" /> : <LogOut size={15} />}
-              <span>{signingOut ? 'Signing out…' : t('action.signOut', locale)}</span>
-            </button>
-          ) : (
-            <button
-              type="button"
-              disabled={signingOut}
-              onClick={handleLogout}
-              title={signingOut ? 'Signing out…' : t('action.signOut', locale)}
-              aria-label={t('action.signOut', locale)}
-              className="mx-auto flex h-9 w-9 items-center justify-center border border-rose-500/35 bg-rose-950/30 text-rose-300 transition hover:bg-rose-900/40 disabled:opacity-65"
-            >
-              {signingOut ? <Loader2 size={15} className="animate-spin" /> : <LogOut size={15} />}
-            </button>
-          )}
+          <button
+            type="button"
+            disabled={signingOut}
+            onClick={handleLogout}
+            title={!showLabels ? (signingOut ? 'Signing out…' : t('action.signOut', locale)) : undefined}
+            aria-label={t('action.signOut', locale)}
+            className="inline-flex h-9 w-full items-center justify-center gap-2 border border-rose-500/35 bg-rose-950/30 px-2.5 text-xs font-bold uppercase tracking-wider text-rose-300 transition-colors hover:bg-rose-900/40 disabled:cursor-not-allowed disabled:opacity-65 overflow-hidden"
+          >
+            {signingOut ? (
+              <Loader2 size={15} className="shrink-0 animate-spin" />
+            ) : (
+              <LogOut size={15} className="shrink-0" />
+            )}
+            <span className={labelCls}>
+              {signingOut ? 'Signing out…' : t('action.signOut', locale)}
+            </span>
+          </button>
         </div>
       </div>
     );
@@ -291,12 +306,12 @@ export function AppShell({
 
   return (
     <div className="obsidian-app flex min-h-screen obsidian-texture text-neutral-100">
-      {/* Desktop Sticky Sidebar */}
+      {/* Desktop Sticky Sidebar with silky 60fps cubic-bezier width + label motion */}
       <aside
         onMouseEnter={() => !pinned && setHovered(true)}
         onMouseLeave={() => !pinned && setHovered(false)}
-        className={`relative z-40 hidden lg:flex sticky top-0 h-screen shrink-0 flex-col border-r border-white/10 bg-[#0a0a0a] py-5 transition-[width,padding] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] no-print ${
-          expanded ? 'w-[268px] px-4' : 'w-[76px] px-2.5'
+        className={`relative z-40 hidden lg:flex sticky top-0 h-screen shrink-0 flex-col border-r border-white/10 bg-[#0a0a0a] py-5 px-3 will-change-[width] transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] no-print ${
+          expanded ? 'w-[268px]' : 'w-[72px]'
         }`}
       >
         <button
@@ -305,9 +320,14 @@ export function AppShell({
           aria-pressed={pinned}
           aria-label={pinned ? 'Collapse sidebar' : 'Expand sidebar'}
           title={pinned ? 'Collapse sidebar' : 'Expand sidebar'}
-          className="absolute -right-3.5 top-7 z-40 hidden lg:inline-flex h-7 w-7 items-center justify-center border border-white/20 bg-[#141414] text-neutral-300 transition hover:border-[#f59723] hover:text-[#f59723]"
+          className="absolute -right-3.5 top-7 z-40 hidden lg:inline-flex h-7 w-7 items-center justify-center border border-white/20 bg-[#141414] text-neutral-300 transition-colors hover:border-[#f59723] hover:text-[#f59723]"
         >
-          {pinned ? <ChevronLeft size={14} /> : <ChevronRight size={14} />}
+          <ChevronLeft
+            size={14}
+            className={`transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+              pinned ? 'rotate-0' : 'rotate-180'
+            }`}
+          />
         </button>
         {renderSidebarBody(false)}
       </aside>
