@@ -42,7 +42,7 @@ export default async function AllocationsListPage() {
      JOIN listings l ON l.id = r.listing_id
      JOIN sites s ON s.id = l.site_id
      JOIN organisations b ON b.id = r.buyer_id
-     LEFT JOIN quota_buckets qb ON qb.allocation_id = al.id
+     LEFT JOIN buckets qb ON qb.allocation_id = al.id
      ${where}
      GROUP BY al.id, s.name, b.name
      ORDER BY al.created_at DESC
