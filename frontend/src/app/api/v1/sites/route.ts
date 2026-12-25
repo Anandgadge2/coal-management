@@ -1,4 +1,5 @@
 import { requireAnyPermission, requireSessionActor } from '@/server/auth';
+import { invalidateCachePrefix } from '@/server/cache';
 import { query } from '@/server/db';
 import { jsonError, jsonOk, readJsonBody } from '@/server/http';
 import { DomainError } from '@/domain/quota';
@@ -133,6 +134,7 @@ export async function POST(req: Request) {
       ],
     ).catch(() => {});
 
+    invalidateCachePrefix('master-options:');
     return jsonOk({ item: site }, 201);
   } catch (err) {
     return jsonError(err);

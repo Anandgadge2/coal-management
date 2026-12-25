@@ -12,6 +12,7 @@ import {
   Search,
   X,
 } from 'lucide-react';
+import { PaginationBar } from '@/components/PaginationBar';
 
 export interface AllocationRow {
   id: string;
@@ -43,6 +44,8 @@ export function AllocationsClient({ rows }: { rows: AllocationRow[] }) {
   const [search, setSearch] = useState('');
   const [policyFilter, setPolicyFilter] = useState('');
   const [showGuide, setShowGuide] = useState(true);
+  const [page, setPage] = useState(1);
+  const pageSize = 10;
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -176,7 +179,10 @@ export function AllocationsClient({ rows }: { rows: AllocationRow[] }) {
               <input
                 type="search"
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setPage(1);
+                }}
                 placeholder="Search site or buyer…"
                 className="h-9 bg-transparent text-xs text-white placeholder:text-neutral-500 outline-none"
               />
@@ -184,7 +190,10 @@ export function AllocationsClient({ rows }: { rows: AllocationRow[] }) {
             <select
               aria-label="Filter policy"
               value={policyFilter}
-              onChange={(e) => setPolicyFilter(e.target.value)}
+              onChange={(e) => {
+                setPolicyFilter(e.target.value);
+                setPage(1);
+              }}
               className="h-9 border border-white/15 bg-[#0a0a0a] px-3 text-xs text-white focus:border-[#f59723] focus:outline-none"
             >
               <option value="">All policies</option>
@@ -215,7 +224,7 @@ export function AllocationsClient({ rows }: { rows: AllocationRow[] }) {
                   </td>
                 </tr>
               ) : (
-                filtered.map((r) => {
+                filtered.slice((page - 1) * pageSize, page * pageSize).map((r) => {
                   const approved = Number(r.approved_kg) || 0;
                   const held = Number(r.held_kg) || 0;
                   const lifted = Number(r.lifted_kg) || 0;
@@ -268,6 +277,12 @@ export function AllocationsClient({ rows }: { rows: AllocationRow[] }) {
             </tbody>
           </table>
         </div>
+        <PaginationBar
+          page={page}
+          pageSize={pageSize}
+          totalItems={filtered.length}
+          onPageChange={setPage}
+        />
       </div>
     </div>
   );

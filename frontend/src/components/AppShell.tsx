@@ -117,6 +117,20 @@ export function AppShell({
   const { visibleNav, matches, current } = getNavigation(actor.membership, pathname, search, locale);
   const pageTitle = current?.href === pathname ? t(current.labelKey, locale) : title;
 
+  // Idle-prefetch visible sidebar routes so clicking feels instant like a native SPA
+  useEffect(() => {
+    const hrefs = visibleNav.map((item) => item.href).filter((h) => h !== pathname).slice(0, 12);
+    const timer = window.setTimeout(() => {
+      for (const href of hrefs) {
+        try {
+          router.prefetch(href);
+        } catch {}
+      }
+    }, 350);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [actor.membership.role, pathname]);
+
   useEffect(() => {
     if (search) return;
     const selected = navRef.current?.querySelector<HTMLElement>('[aria-current="page"]');

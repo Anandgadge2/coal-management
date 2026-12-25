@@ -13,6 +13,7 @@ import {
   Search,
   X,
 } from 'lucide-react';
+import { PaginationBar } from '@/components/PaginationBar';
 
 export interface SiteRow {
   id: string;
@@ -33,6 +34,8 @@ export function SitesClient({
 }) {
   const [sites, setSites] = useState<SiteRow[]>(initialSites);
   const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
+  const pageSize = 10;
   const [notice, setNotice] = useState<string | null>(null);
   const [showModal, setShowModal] = useState(false);
 
@@ -172,7 +175,10 @@ export function SitesClient({
               <input
                 type="search"
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setPage(1);
+                }}
                 placeholder="Search site or code…"
                 className="h-9 bg-transparent text-xs text-white placeholder:text-neutral-500 outline-none"
               />
@@ -214,7 +220,7 @@ export function SitesClient({
                   </td>
                 </tr>
               ) : (
-                filtered.map((s) => (
+                filtered.slice((page - 1) * pageSize, page * pageSize).map((s) => (
                   <tr key={s.id} className="hover:bg-white/[0.03] transition">
                     <td className="px-5 py-4 font-mono font-bold text-[#f59723]">{s.code}</td>
                     <td className="px-5 py-4 font-semibold text-white">{s.name}</td>
@@ -240,6 +246,12 @@ export function SitesClient({
             </tbody>
           </table>
         </div>
+        <PaginationBar
+          page={page}
+          pageSize={pageSize}
+          totalItems={filtered.length}
+          onPageChange={setPage}
+        />
       </div>
 
       {/* Add Site Modal */}

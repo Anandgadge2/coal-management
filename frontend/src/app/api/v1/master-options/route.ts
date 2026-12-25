@@ -1,16 +1,21 @@
+import { NextResponse } from 'next/server';
 import { requireSessionActor } from '@/server/auth';
+import { getOrSetCache } from '@/server/cache';
 import { query } from '@/server/db';
-import { jsonError, jsonOk } from '@/server/http';
+import { jsonError } from '@/server/http';
 
 /**
  * Single scoped lookup endpoint powering real dropdown selectors on both
  * the Web Portal and the Android/iOS Mobile App (eliminates raw UUID typing).
+ * Cached per role + org for 30s to avoid querying 9 tables on every navigation.
  */
 export async function GET() {
   try {
     const actor = await requireSessionActor();
+    const cacheKey = `master-options:${actor.membership.role}:${actor.membership.orgId}`;
 
-    const [pools, points, destinations, vehicles, drivers, sites, associations, allocations, assignments] =
+    const payload = await getOrSetCache(cacheKey, 30_000, async () => {
+      const [pools, points, destinations, vehicles, drivers, sites, associations, allocations, assignments] =
       await Promise.all([
         query(`SELECT id, code, name, association_org_id FROM queue_pools WHERE active = true ORDER BY name ASC`),
         query(`SELECT id, pool_id, code, name, district_code FROM reporting_points WHERE active = true ORDER BY name ASC`),
@@ -57,17 +62,25 @@ export async function GET() {
         ),
       ]);
 
-    return jsonOk({
-      pools: pools.rows,
-      reportingPoints: points.rows,
-      destinations: destinations.rows,
-      vehicles: vehicles.rows,
-      drivers: drivers.rows,
-      sites: sites.rows,
-      associations: associations.rows,
-      allocations: allocations.rows,
-      assignments: assignments.rows,
-      asOf: new Date().toISOString(),
+      return {
+        pools: pools.rows,
+        reportingPoints: points.rows,
+        destinations: destinations.rows,
+        vehicles: vehicles.rows,
+        drivers: drivers.rows,
+        sites: sites.rows,
+        associations: associations.rows,
+        allocations: allocations.rows,
+        assignments: assignments.rows,
+        asOf: new Date().toISOString(),
+      };
+    });
+
+    return NextResponse.json(payload, {
+      status: 200,
+      headers: {
+        'Cache-Control': 'private, max-age=30, stale-while-revalidate=60',
+      },
     });
   } catch (err) {
     return jsonError(err);

@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -11,6 +12,7 @@ import {
   X,
 } from 'lucide-react';
 import { AppShell } from '@/components/AppShell';
+import { PaginationBar } from '@/components/PaginationBar';
 import type { ActorSession } from '@/server/auth';
 
 interface ExRow {
@@ -23,13 +25,14 @@ interface ExRow {
 }
 
 export function ExceptionsClient({ actor }: { actor: ActorSession }) {
-  const [items, setItems] = useState<ExRow[]>([]);
-  const [loading, setLoading] = useState(true);
+  const queryClient = useQueryClient();
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [stateFilter, setStateFilter] = useState('');
   const [showGuide, setShowGuide] = useState(true);
+  const [page, setPage] = useState(1);
+  const pageSize = 10;
 
   // Modal state (replaces window.prompt)
   const [target, setTarget] = useState<ExRow | null>(null);
@@ -41,20 +44,18 @@ export function ExceptionsClient({ actor }: { actor: ActorSession }) {
     actor.membership.role,
   );
 
-  async function load() {
-    setLoading(true);
-    try {
+  const { data: items = [], isLoading: loading } = useQuery<ExRow[]>({
+    queryKey: ['exceptions'],
+    queryFn: async () => {
       const res = await fetch('/api/v1/exceptions').then((r) => r.json());
-      if (res.code) setError(res.message);
-      else setItems(res.items ?? []);
-    } finally {
-      setLoading(false);
-    }
-  }
+      if (res.code) throw new Error(res.message || 'Unable to load exceptions.');
+      return res.items ?? [];
+    },
+  });
 
-  useEffect(() => {
-    load().catch(() => setError('Unable to load exceptions.'));
-  }, []);
+  async function load() {
+    await queryClient.invalidateQueries({ queryKey: ['exceptions'] });
+  }
 
   async function submitResolve(e: React.FormEvent) {
     e.preventDefault();
@@ -216,7 +217,10 @@ export function ExceptionsClient({ actor }: { actor: ActorSession }) {
               <input
                 type="search"
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setPage(1);
+                }}
                 placeholder="Search trip or reason…"
                 className="h-9 bg-transparent text-xs text-white placeholder:text-neutral-500 outline-none"
               />
@@ -224,7 +228,10 @@ export function ExceptionsClient({ actor }: { actor: ActorSession }) {
             <select
               aria-label="Filter state"
               value={stateFilter}
-              onChange={(e) => setStateFilter(e.target.value)}
+              onChange={(e) => {
+                setStateFilter(e.target.value);
+                setPage(1);
+              }}
               className="h-9 border border-white/15 bg-[#0a0a0a] px-3 text-xs text-white focus:border-[#f59723] focus:outline-none"
             >
               <option value="">All states</option>
@@ -261,7 +268,7 @@ export function ExceptionsClient({ actor }: { actor: ActorSession }) {
                   </td>
                 </tr>
               ) : (
-                filtered.map((r) => (
+                filtered.slice((page - 1) * pageSize, page * pageSize).map((r) => (
                   <tr key={r.id} className="hover:bg-white/[0.03] transition">
                     <td className="px-5 py-4 font-mono font-bold text-[#f59723]">
                       {r.trip_code || 'Allocation'}
@@ -322,6 +329,12 @@ export function ExceptionsClient({ actor }: { actor: ActorSession }) {
             </tbody>
           </table>
         </div>
+        <PaginationBar
+          page={page}
+          pageSize={pageSize}
+          totalItems={filtered.length}
+          onPageChange={setPage}
+        />
       </div>
 
       {/* Resolve Exception Modal */}

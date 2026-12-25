@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Plus,
   Search,
@@ -15,6 +16,7 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import { AppShell } from '@/components/AppShell';
+import { PaginationBar } from '@/components/PaginationBar';
 import type { ActorSession } from '@/server/auth';
 
 interface ScheduleRow {
@@ -52,22 +54,22 @@ function formatMonthLabel(ym: string): string {
 }
 
 export function SchedulesClient({ actor }: { actor: ActorSession }) {
-  const [items, setItems] = useState<ScheduleRow[]>([]);
-  const [sites, setSites] = useState<Array<{ id: string; name: string }>>([]);
+  const queryClient = useQueryClient();
   const [siteId, setSiteId] = useState('');
   const [gradeCode, setGradeCode] = useState('G11');
   const [month, setMonth] = useState(() => new Date().toISOString().slice(0, 7));
   const [tonnes, setTonnes] = useState('5000');
 
-  // Filters
+  // Filters & Pagination
   const [search, setSearch] = useState('');
   const [monthFilter, setMonthFilter] = useState('');
+  const [page, setPage] = useState(1);
+  const pageSize = 10;
 
   // Feedback & UI
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [loading, setLoading] = useState(true);
   const [showGuide, setShowGuide] = useState(true);
 
   // Add E-Auction modal state (replaces browser prompt)
@@ -88,32 +90,38 @@ export function SchedulesClient({ actor }: { actor: ActorSession }) {
     actor.membership.role,
   );
 
-  async function load() {
-    setLoading(true);
-    try {
-      const [sRes, oRes] = await Promise.all([
-        fetch('/api/v1/schedules').then((r) => r.json()),
-        fetch('/api/v1/master-options').then((r) => r.json()),
-      ]);
-      const nextSites: Array<{ id: string; name: string }> = oRes.sites ?? [];
-      setItems(sRes.items ?? []);
-      setSites(nextSites);
-      setSiteId((prev) => prev || nextSites[0]?.id || '');
-    } finally {
-      setLoading(false);
-    }
-  }
+  const { data: items = [], isLoading: loading } = useQuery<ScheduleRow[]>({
+    queryKey: ['schedules'],
+    queryFn: async () => {
+      const res = await fetch('/api/v1/schedules').then((r) => r.json());
+      return res.items ?? [];
+    },
+  });
 
-  useEffect(() => {
-    load().catch(() => setError('Unable to load monthly schedules.'));
-  }, []);
+  const { data: sites = [] } = useQuery<Array<{ id: string; name: string }>>({
+    queryKey: ['master-options', 'sites'],
+    queryFn: async () => {
+      const res = await fetch('/api/v1/master-options').then((r) => r.json());
+      return res.sites ?? [];
+    },
+    staleTime: 120_000,
+  });
+
+  const activeSiteId = siteId || sites[0]?.id || '';
+
+  async function load() {
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: ['schedules'] }),
+      queryClient.invalidateQueries({ queryKey: ['master-options', 'sites'] }),
+    ]);
+  }
 
   async function createSchedule(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
     setNotice(null);
     const parsedTonnes = Number(tonnes);
-    if (!siteId) {
+    if (!activeSiteId) {
       setError('Please select a site or siding.');
       return;
     }
@@ -127,7 +135,7 @@ export function SchedulesClient({ actor }: { actor: ActorSession }) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          siteId,
+          siteId: activeSiteId,
           gradeCode: gradeCode.trim(),
           month,
           scheduledKg: Math.round(parsedTonnes * 1000),
@@ -411,7 +419,7 @@ export function SchedulesClient({ actor }: { actor: ActorSession }) {
               </div>
               <select
                 required
-                value={siteId}
+                value={activeSiteId}
                 onChange={(e) => setSiteId(e.target.value)}
                 className="h-10 w-full border border-white/15 bg-[#0a0a0a] px-3 text-sm text-white focus:border-[#f59723] focus:outline-none"
               >
@@ -502,7 +510,10 @@ export function SchedulesClient({ actor }: { actor: ActorSession }) {
               <input
                 type="search"
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setPage(1);
+                }}
                 placeholder="Search site or grade…"
                 className="h-9 bg-transparent text-xs text-white placeholder:text-neutral-500 outline-none"
               />
@@ -510,7 +521,10 @@ export function SchedulesClient({ actor }: { actor: ActorSession }) {
             <select
               aria-label="Filter by month"
               value={monthFilter}
-              onChange={(e) => setMonthFilter(e.target.value)}
+              onChange={(e) => {
+                setMonthFilter(e.target.value);
+                setPage(1);
+              }}
               className="h-9 border border-white/15 bg-[#0a0a0a] px-3 text-xs text-white focus:border-[#f59723] focus:outline-none"
             >
               <option value="">All months</option>
@@ -551,7 +565,7 @@ export function SchedulesClient({ actor }: { actor: ActorSession }) {
                   </td>
                 </tr>
               ) : (
-                filtered.map((r) => {
+                filtered.slice((page - 1) * pageSize, page * pageSize).map((r) => {
                   const combinedKg = (Number(r.scheduled_kg) || 0) + (Number(r.auction_kg) || 0);
                   return (
                     <tr key={r.id} className="hover:bg-white/[0.03] transition">
@@ -612,6 +626,12 @@ export function SchedulesClient({ actor }: { actor: ActorSession }) {
             </tbody>
           </table>
         </div>
+        <PaginationBar
+          page={page}
+          pageSize={pageSize}
+          totalItems={filtered.length}
+          onPageChange={setPage}
+        />
       </div>
 
       {/* Add Site / Siding Modal */}
