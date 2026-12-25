@@ -17,7 +17,7 @@ export default async function AssignmentsPage() {
     adjusted_deadline: string;
     state: string;
   }>(
-    `SELECT a.id, qe.seq::text, tb.reference AS booking_ref, v.plate_no, d.name AS driver_name,
+    `SELECT a.id, qe.seq::text, tb.reference AS booking_ref, v.plate AS plate_no, d.full_name AS driver_name,
             dst.name AS destination_name, a.planned_kg::text, a.adjusted_deadline, a.state
      FROM assignments a
      JOIN queue_entries qe ON qe.id = a.entry_id

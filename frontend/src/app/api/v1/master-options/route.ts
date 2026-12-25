@@ -17,14 +17,14 @@ export async function GET() {
         query(`SELECT id, name, address, district_code, buyer_id FROM destinations WHERE active = true ORDER BY name ASC`),
         query(
           actor.membership.role === 'dispatcher'
-            ? `SELECT id, plate_no, capacity_kg::text, carrier_id FROM vehicles WHERE carrier_id = $1 ORDER BY plate_no ASC`
-            : `SELECT id, plate_no, capacity_kg::text, carrier_id FROM vehicles ORDER BY plate_no ASC`,
+            ? `SELECT id, plate AS plate_no, capacity_kg::text, carrier_id FROM vehicles WHERE carrier_id = $1 ORDER BY plate ASC`
+            : `SELECT id, plate AS plate_no, capacity_kg::text, carrier_id FROM vehicles ORDER BY plate ASC`,
           actor.membership.role === 'dispatcher' ? [actor.membership.orgId] : [],
         ),
         query(
           actor.membership.role === 'dispatcher'
-            ? `SELECT id, name, phone, carrier_id FROM drivers WHERE carrier_id = $1 ORDER BY name ASC`
-            : `SELECT id, name, phone, carrier_id FROM drivers ORDER BY name ASC`,
+            ? `SELECT id, full_name AS name, contact_ref AS phone, carrier_id FROM drivers WHERE carrier_id = $1 ORDER BY full_name ASC`
+            : `SELECT id, full_name AS name, contact_ref AS phone, carrier_id FROM drivers ORDER BY full_name ASC`,
           actor.membership.role === 'dispatcher' ? [actor.membership.orgId] : [],
         ),
         query(`SELECT id, code, name FROM sites ORDER BY name ASC`),
@@ -47,7 +47,7 @@ export async function GET() {
           actor.membership.role === 'buyer' ? [actor.membership.orgId] : [],
         ),
         query(
-          `SELECT a.id, tb.reference AS booking_ref, v.plate_no, a.adjusted_deadline, a.state
+          `SELECT a.id, tb.reference AS booking_ref, v.plate AS plate_no, a.adjusted_deadline, a.state
            FROM assignments a
            JOIN queue_entries qe ON qe.id = a.entry_id
            JOIN vehicles v ON v.id = qe.vehicle_id

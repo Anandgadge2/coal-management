@@ -26,7 +26,7 @@ export async function GET(req: Request) {
     const res = await query(
       `SELECT a.id, a.entry_id, qe.seq::text, a.booking_id, tb.reference AS booking_ref,
               a.trip_id, a.planned_kg::text, a.assigned_at, a.base_deadline, a.adjusted_deadline,
-              a.state, v.plate_no, d.name AS driver_name, dst.name AS destination_name,
+              a.state, v.plate AS plate_no, d.full_name AS driver_name, dst.name AS destination_name,
               (SELECT COUNT(*)::int FROM delay_reviews dr WHERE dr.assignment_id = a.id AND dr.state = 'pending') AS pending_delays
        FROM assignments a
        JOIN queue_entries qe ON qe.id = a.entry_id

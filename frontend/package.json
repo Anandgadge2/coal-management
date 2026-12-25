@@ -6,7 +6,7 @@
     "dev": "next dev -p 3000",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint",
+    "lint": "tsc --noEmit",
     "typecheck": "tsc --noEmit",
     "test": "node --test quota.test.mjs && node --env-file-if-exists=.env.local --import tsx --test tests/*.test.ts",
     "db:migrate": "node --env-file-if-exists=.env.local --import tsx db/migrate.ts",

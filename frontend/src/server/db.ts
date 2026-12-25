@@ -100,15 +100,17 @@ export async function ensureDbReady(): Promise<void> {
           roles_exists: string | null;
           v3_exists: string | null;
           r4_exists: string | null;
+          exceptions_exists: string | null;
         }>(
           `SELECT
              to_regclass('public.organisations') AS orgs_exists,
              to_regclass('public.roles') AS roles_exists,
              to_regclass('public.onboarding_progress') AS v3_exists,
-             to_regclass('public.queue_pools') AS r4_exists`,
+             to_regclass('public.queue_pools') AS r4_exists,
+             to_regclass('public.exceptions') AS exceptions_exists`,
         );
         const row = check.rows[0];
-        if (!row?.orgs_exists || !row?.roles_exists || !row?.v3_exists || !row?.r4_exists) {
+        if (!row?.orgs_exists || !row?.roles_exists || !row?.v3_exists || !row?.r4_exists || !row?.exceptions_exists) {
           const wrapped = wrapPoolClient(client);
           await runMigrations(wrapped);
           const countRes = await client.query(`SELECT COUNT(*)::int AS cnt FROM organisations`);

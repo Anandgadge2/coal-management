@@ -16,7 +16,7 @@ export default async function CancellationsPage() {
     released_kg: string;
     occurred_at: string;
   }>(
-    `SELECT ac.id, tb.reference AS booking_ref, v.plate_no,
+    `SELECT ac.id, tb.reference AS booking_ref, v.plate AS plate_no,
             orig.seq::text AS original_seq, rep.seq::text AS replacement_seq,
             ac.reason, ac.released_kg::text, ac.occurred_at
      FROM assignment_cancellations ac

@@ -15,7 +15,7 @@ export async function GET(req: Request) {
     }
 
     const res = await query(
-      `SELECT d.id, d.trip_id, t.code AS trip_code, v.plate_no,
+      `SELECT d.id, d.trip_id, UPPER(LEFT(t.id::text, 8)) AS trip_code, v.plate AS plate_no,
               d.expected_kg::text, d.received_kg::text, d.state,
               d.arrived_at, d.accepted_at, d.discrepancy_reason, d.proof_ref,
               u.display_name AS reported_by_name

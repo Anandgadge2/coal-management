@@ -24,7 +24,7 @@ export async function POST(req: Request) {
         state: string;
         plate_no: string;
       }>(
-        `SELECT a.id, a.adjusted_deadline, a.state, v.plate_no
+        `SELECT a.id, a.adjusted_deadline, a.state, v.plate AS plate_no
          FROM assignments a
          JOIN queue_entries qe ON qe.id = a.entry_id
          JOIN vehicles v ON v.id = qe.vehicle_id

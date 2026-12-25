@@ -4,303 +4,23 @@ import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
-  CalendarDays,
-  BookOpen,
-  CircleUserRound,
+  Search,
   RefreshCw,
   ChevronLeft,
   ChevronRight,
   Clock3,
-  KeyRound,
   Globe,
   HelpCircle,
-  Boxes,
-  ListOrdered,
-  ShoppingBag,
-  Truck,
-  QrCode,
-  ShieldAlert,
-  Scale,
-  FileBarChart2,
-  BarChart3,
-  Settings,
   Menu,
   X,
   LogOut,
-  MessageSquareWarning,
   Layers,
   Loader2,
 } from 'lucide-react';
 import type { ActorSession } from '@/server/auth';
-import type { Role } from '@/domain/types';
+import { getNavigation } from './navigation';
 import { LOCALES, DEFAULT_LOCALE, isSupportedLocale, t, type Locale } from '@/i18n';
 import { SpotlightTour } from './SpotlightTour';
-
-interface NavItem {
-  href: string;
-  label: string;
-  labelKey: string;
-  icon: React.ComponentType<{ className?: string }>;
-  permission?: string;
-  roles?: Role[];
-}
-
-// Note: Marketing Home ('/') intentionally removed from authenticated portal navigation
-const NAV_ITEMS: NavItem[] = [
-  {
-    href: '/supply',
-    label: 'Supply',
-    labelKey: 'nav.supply',
-    icon: Boxes,
-    permission: 'supply.view',
-    roles: ['supplier_officer', 'administrator'],
-  },
-  {
-    href: '/supply/schedules',
-    label: 'Monthly schedules',
-    labelKey: 'nav.schedules',
-    icon: CalendarDays,
-    roles: ['supplier_officer', 'supervisor', 'administrator'],
-  },
-  {
-    href: '/queue',
-    label: 'Request queue',
-    labelKey: 'nav.queue',
-    icon: ListOrdered,
-    permission: 'queue.view',
-    roles: ['supplier_officer', 'supervisor', 'administrator'],
-  },
-  {
-    href: '/allocations',
-    label: 'Allocations',
-    labelKey: 'nav.allocations',
-    icon: Boxes,
-    roles: ['buyer', 'supplier_officer', 'supervisor', 'administrator'],
-  },
-  {
-    href: '/destinations',
-    label: 'Destinations',
-    labelKey: 'nav.destinations',
-    icon: Layers,
-    roles: ['buyer', 'supervisor', 'administrator'],
-  },
-  {
-    href: '/associations',
-    label: 'Associations',
-    labelKey: 'nav.associations',
-    icon: Layers,
-    roles: ['supervisor', 'administrator'],
-  },
-  {
-    href: '/association/members',
-    label: 'Carrier members',
-    labelKey: 'nav.assocMembers',
-    icon: Truck,
-    roles: ['supervisor', 'administrator'],
-  },
-  {
-    href: '/operations/exceptions',
-    label: 'Exceptions',
-    labelKey: 'nav.exceptions',
-    icon: ShieldAlert,
-    roles: ['supervisor', 'administrator', 'supplier_officer'],
-  },
-  {
-    href: '/cases/triage',
-    label: 'Manual triage',
-    labelKey: 'nav.triage',
-    icon: MessageSquareWarning,
-    roles: ['case_worker', 'supervisor', 'administrator'],
-  },
-  {
-    href: '/admin/audit',
-    label: 'Audit history',
-    labelKey: 'nav.audit',
-    icon: KeyRound,
-    roles: ['administrator', 'supervisor'],
-  },
-  {
-    href: '/transport/new',
-    label: 'Book transport',
-    labelKey: 'nav.bookTransport',
-    icon: ShoppingBag,
-    roles: ['buyer', 'administrator'],
-  },
-  {
-    href: '/association/bookings',
-    label: 'Booking desk',
-    labelKey: 'nav.bookingDesk',
-    icon: ListOrdered,
-    roles: ['supervisor', 'administrator', 'supplier_officer', 'buyer'],
-  },
-  {
-    href: '/queue/check-in',
-    label: 'Truck check-in',
-    labelKey: 'nav.checkIn',
-    icon: Truck,
-    roles: ['dispatcher', 'supervisor', 'administrator'],
-  },
-  {
-    href: '/association/queue',
-    label: 'FIFO queue',
-    labelKey: 'nav.fifoQueue',
-    icon: Truck,
-    roles: ['supervisor', 'administrator', 'dispatcher', 'supplier_officer'],
-  },
-  {
-    href: '/association/assignments',
-    label: 'Assignments',
-    labelKey: 'nav.assignments',
-    icon: Clock3,
-    roles: ['supervisor', 'administrator', 'dispatcher'],
-  },
-  {
-    href: '/association/delays',
-    label: 'Delay reviews',
-    labelKey: 'nav.delays',
-    icon: Clock3,
-    roles: ['supervisor', 'administrator', 'dispatcher', 'driver'],
-  },
-  {
-    href: '/association/cancellations',
-    label: 'Cancellations',
-    labelKey: 'nav.cancellations',
-    icon: ShieldAlert,
-    roles: ['supervisor', 'administrator'],
-  },
-  {
-    href: '/gate/arrival',
-    label: 'Gate arrival log',
-    labelKey: 'nav.gateArrival',
-    icon: Layers,
-    roles: ['gate_officer', 'supervisor', 'administrator'],
-  },
-  {
-    href: '/district',
-    label: 'District monitor',
-    labelKey: 'nav.district',
-    icon: BarChart3,
-    roles: ['supervisor', 'administrator', 'case_worker'],
-  },
-  {
-    href: '/admin/reporting-points',
-    label: 'Reporting points',
-    labelKey: 'nav.reportingPoints',
-    icon: Layers,
-    roles: ['administrator', 'supervisor'],
-  },
-  {
-    href: '/deliveries',
-    label: 'Deliveries',
-    labelKey: 'nav.deliveries',
-    icon: Boxes,
-    roles: ['buyer', 'supervisor', 'administrator'],
-  },
-  {
-    href: '/notifications',
-    label: 'Notifications',
-    labelKey: 'nav.notifications',
-    icon: HelpCircle,
-  },
-  {
-    href: '/schedule',
-    label: 'Lifting calendar',
-    labelKey: 'nav.schedule',
-    icon: CalendarDays,
-    permission: 'schedule.view',
-    roles: ['supplier_officer', 'buyer', 'administrator', 'supervisor'],
-  },
-  {
-    href: '/offers',
-    label: 'Offers',
-    labelKey: 'nav.offers',
-    icon: ShoppingBag,
-    permission: 'offers.view',
-    roles: ['buyer'],
-  },
-  {
-    href: '/fleet',
-    label: 'Fleet',
-    labelKey: 'nav.fleet',
-    icon: Truck,
-    permission: 'fleet.manage',
-    roles: ['dispatcher'],
-  },
-  {
-    href: '/driver',
-    label: 'My Trip Pass',
-    labelKey: 'nav.driver',
-    icon: QrCode,
-    permission: 'driver.pass',
-    roles: ['driver'],
-  },
-  {
-    href: '/incidents/new',
-    label: 'Report Incident',
-    labelKey: 'nav.incidents',
-    icon: ShieldAlert,
-    permission: 'incidents.report',
-    roles: ['driver'],
-  },
-  {
-    href: '/gate',
-    label: 'Gate Check',
-    labelKey: 'nav.gate',
-    icon: Layers,
-    permission: 'gate.admit',
-    roles: ['gate_officer', 'supervisor'],
-  },
-  {
-    href: '/weights',
-    label: 'Weighbridge',
-    labelKey: 'nav.weights',
-    icon: Scale,
-    permission: 'weights.settle',
-    roles: ['weigh_operator', 'supervisor'],
-  },
-  {
-    href: '/cases',
-    label: 'Cases',
-    labelKey: 'nav.cases',
-    icon: MessageSquareWarning,
-    permission: 'cases.view',
-    roles: ['case_worker', 'driver'],
-  },
-  {
-    href: '/analytics',
-    label: 'Analytics',
-    labelKey: 'nav.analytics',
-    icon: BarChart3,
-    permission: 'reports.view',
-    roles: ['supplier_officer', 'buyer', 'supervisor', 'administrator'],
-  },
-  {
-    href: '/reports',
-    label: 'Reports',
-    labelKey: 'nav.reports',
-    icon: FileBarChart2,
-    permission: 'reports.view',
-    roles: ['supplier_officer', 'buyer', 'supervisor', 'administrator'],
-  },
-  {
-    href: '/roles',
-    label: 'Roles & RBAC',
-    labelKey: 'nav.roles',
-    icon: KeyRound,
-    permission: 'roles.manage',
-    roles: ['administrator'],
-  },
-  {
-    href: '/settings',
-    label: 'Settings',
-    labelKey: 'nav.settings',
-    icon: Settings,
-    permission: 'settings.view',
-    roles: ['administrator', 'supervisor', 'supplier_officer'],
-  },
-  { href: '/guide', label: 'Field guide', labelKey: 'nav.guide', icon: BookOpen },
-  { href: '/profile', label: 'My profile', labelKey: 'nav.profile', icon: CircleUserRound },
-];
 
 export function AppShell({
   actor,
@@ -317,6 +37,7 @@ export function AppShell({
 }) {
   const pathname = usePathname();
   const router = useRouter();
+  const [search, setSearch] = useState('');
   const [pinned, setPinned] = useState(true);
   const [hovered, setHovered] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -330,6 +51,7 @@ export function AppShell({
 
   // Clear pending nav indicator once pathname updates
   useEffect(() => {
+    setSearch('');
     setNavigatingTo(null);
   }, [pathname]);
 
@@ -390,23 +112,15 @@ export function AppShell({
     }).catch(() => {});
   }
 
-  const actorPerms = actor.membership.permissions ?? [];
-  const isAdmin = actor.membership.role === 'administrator';
   const roleHome = actor.membership.homePath || '/supply';
+  const { visibleNav, matches, current } = getNavigation(actor.membership, pathname, search, locale);
+  const pageTitle = current?.href === pathname ? t(current.labelKey, locale) : title;
 
-  const visibleNav = NAV_ITEMS.filter((item) => {
-    if (!item.permission && !item.roles?.length) return true;
-    if (
-      isAdmin &&
-      ['/roles', '/settings', '/supply', '/queue', '/reports', '/schedule'].includes(item.href)
-    ) {
-      return true;
-    }
-    if (item.permission && actorPerms.length > 0) {
-      return actorPerms.includes(item.permission);
-    }
-    return !item.roles?.length || item.roles.includes(actor.membership.role);
-  });
+  useEffect(() => {
+    if (search) return;
+    const selected = navRef.current?.querySelector<HTMLElement>('[aria-current="page"]');
+    selected?.scrollIntoView({ block: 'nearest' });
+  }, [pathname, search, pinned]);
 
   async function handleLogout() {
     if (signingOut) return;
@@ -432,6 +146,7 @@ export function AppShell({
 
   const renderSidebarBody = (isMobileDrawer: boolean) => {
     const showLabels = isMobileDrawer || expanded;
+    const items = showLabels ? matches : visibleNav;
     return (
       <div className="flex h-full flex-col">
         {/* Brand Header (links to role home, NOT marketing page) */}
@@ -465,47 +180,60 @@ export function AppShell({
           )}
         </div>
 
-        {/* Scrollable Navigation Links */}
+        {showLabels && (
+          <label className="mb-2 flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 text-slate-500 focus-within:border-[var(--accent)]">
+            <Search size={16} />
+            <input
+              type="search"
+              aria-label={t('nav.search', locale)}
+              placeholder={t('nav.search', locale)}
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              className="h-9 min-w-0 flex-1 bg-transparent text-sm text-slate-900 outline-none"
+            />
+          </label>
+        )}
         <nav
           ref={isMobileDrawer ? undefined : navRef}
           aria-label="Workspace navigation"
           data-tour="sidebar.nav"
           className="flex-1 overflow-y-auto space-y-1 pr-0.5"
         >
-          {showLabels && (
-            <p className="px-3 pb-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
-              Workspace
-            </p>
-          )}
-          {visibleNav.map(({ href, icon: Icon, label, labelKey }) => {
-            const text = t(labelKey, locale) || label;
-            const active =
-              pathname === href || (href !== '/' && pathname.startsWith(href + '/'));
+          {!items.length && <p role="status" className="p-3 text-sm text-slate-500">{t('nav.empty', locale)}</p>}
+          {items.map(({ href, icon: Icon, labelKey, group }, index) => {
+            const text = t(labelKey, locale);
+            const active = current?.href === href;
             return (
-              <Link
-                key={href}
-                href={href}
-                prefetch={true}
-                title={!showLabels ? text : undefined}
-                aria-label={text}
-                onMouseEnter={() => router.prefetch(href)}
-                onFocus={() => router.prefetch(href)}
-                onClick={() => {
-                  if (href !== pathname) setNavigatingTo(href);
-                  if (isMobileDrawer) setDrawerOpen(false);
-                }}
-                aria-current={active ? 'page' : undefined}
-                className={`flex h-10 items-center rounded-xl text-[13px] font-semibold transition-colors ${
-                  showLabels ? 'gap-2.5 px-3' : 'justify-center px-0'
-                } ${
-                  active
-                    ? 'bg-[var(--tint)] text-[var(--accent-hover)] ring-1 ring-[#a7f3d0]'
-                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-                }`}
-              >
-                <Icon className="h-[18px] w-[18px] shrink-0" />
-                {showLabels && <span className="truncate whitespace-nowrap">{text}</span>}
-              </Link>
+              <React.Fragment key={href}>
+                {showLabels && group !== items[index - 1]?.group && (
+                  <p className="px-3 pt-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                    {t(group, locale)}
+                  </p>
+                )}
+                <Link
+                  href={href}
+                  prefetch={true}
+                  title={!showLabels ? text : undefined}
+                  aria-label={text}
+                  onMouseEnter={() => router.prefetch(href)}
+                  onFocus={() => router.prefetch(href)}
+                  onClick={() => {
+                    if (href !== pathname) setNavigatingTo(href);
+                    if (isMobileDrawer) setDrawerOpen(false);
+                  }}
+                  aria-current={active ? 'page' : undefined}
+                  className={`flex min-h-10 py-2 items-center rounded-xl text-[13px] font-semibold transition-colors ${
+                    showLabels ? 'gap-2.5 px-3' : 'justify-center px-0'
+                  } ${
+                    active
+                      ? 'bg-[var(--tint)] text-[var(--accent-hover)] ring-1 ring-[#a7f3d0]'
+                      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                  }`}
+                >
+                  <Icon className="h-[18px] w-[18px] shrink-0" />
+                  {showLabels && <span className="leading-snug break-words">{text}</span>}
+                </Link>
+              </React.Fragment>
             );
           })}
         </nav>
@@ -580,6 +308,7 @@ export function AppShell({
 
       {/* Mobile & Tablet Slide-over Drawer (smooth slide transition) */}
       <div
+        inert={!drawerOpen}
         aria-hidden={!drawerOpen}
         className={`fixed inset-0 z-50 lg:hidden no-print transition-opacity duration-250 ease-out ${
           drawerOpen ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0'
@@ -630,7 +359,7 @@ export function AppShell({
           </Link>
           <ChevronRight size={14} className="hidden sm:inline text-slate-400" />
           <strong className="min-w-0 truncate text-[15px] font-bold tracking-tight text-slate-900">
-            {title}
+            {pageTitle}
           </strong>
 
           <span className="hidden md:inline-flex items-center rounded-full border border-[#a7f3d0] bg-[var(--tint)] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[var(--accent-hover)]">
@@ -701,7 +430,7 @@ export function AppShell({
           >
             <div className="min-w-0">
               <h1 className="truncate text-lg sm:text-2xl font-bold tracking-tight text-slate-950">
-                {title}
+                {pageTitle}
               </h1>
               {subtitle && (
                 <p className="mt-0.5 text-sm text-slate-600">{subtitle}</p>

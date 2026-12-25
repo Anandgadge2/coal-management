@@ -11,7 +11,7 @@ export async function GET() {
               tb.reference AS booking_ref,
               orig.seq::text AS original_seq,
               rep.seq::text AS replacement_seq,
-              v.plate_no
+              v.plate AS plate_no
        FROM assignment_cancellations ac
        JOIN assignments a ON a.id = ac.assignment_id
        JOIN transport_bookings tb ON tb.id = a.booking_id

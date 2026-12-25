@@ -9,7 +9,7 @@ export async function GET() {
     const res = await query(
       `SELECT e.id, e.allocation_id, e.trip_id, e.kind, e.reason, e.state,
               e.opened_by, e.created_at,
-              t.code AS trip_code
+              UPPER(LEFT(t.id::text, 8)) AS trip_code
        FROM exceptions e
        LEFT JOIN trips t ON t.id = e.trip_id
        ORDER BY e.created_at DESC
@@ -31,10 +31,13 @@ export async function POST(req: Request) {
 
     const res = await query<{ id: string }>(
       `UPDATE exceptions
-       SET state = 'resolved'
+       SET state = 'resolved',
+           resolved_by = $2,
+           resolution_note = $3,
+           updated_at = now()
        WHERE id = $1
        RETURNING id`,
-      [body.id],
+      [body.id, actor.userId, body.note.trim()],
     );
     if (!res.rows[0]) throw new DomainError('NOT_FOUND', 'Exception not found.', 404);
 

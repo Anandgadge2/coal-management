@@ -28,8 +28,8 @@ export async function GET(req: Request) {
     const res = await query(
       `SELECT qe.id, qe.pool_id, qp.name AS pool_name, qe.point_id, rp.name AS point_name,
               qe.seq::text, qe.reported_at, qe.status, qe.previous_entry_id,
-              v.plate_no, v.capacity_kg::text,
-              d.name AS driver_name,
+              v.plate AS plate_no, v.capacity_kg::text,
+              d.full_name AS driver_name,
               COALESCE(
                 (SELECT json_agg(json_build_object('rank', qpr.rank, 'destinationId', qpr.destination_id, 'destinationName', dst.name) ORDER BY qpr.rank ASC)
                  FROM queue_preferences qpr

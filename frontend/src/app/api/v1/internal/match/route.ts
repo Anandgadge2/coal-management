@@ -30,7 +30,7 @@ export async function POST(req: Request) {
         seq: string;
       }>(
         `SELECT qe.id, qe.pool_id, qe.vehicle_id, v.carrier_id,
-                qe.driver_id, d.user_id AS driver_user_id, v.plate_no,
+                qe.driver_id, d.user_id AS driver_user_id, v.plate AS plate_no,
                 v.capacity_kg::text, qe.seq::text
          FROM queue_entries qe
          JOIN vehicles v ON v.id = qe.vehicle_id

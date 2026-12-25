@@ -222,12 +222,21 @@ export async function seedDatabase(client: DbClient): Promise<void> {
   ];
 
   for (const [userId, orgId, role, siteId] of memberships) {
-    await client.query(
-      `INSERT INTO memberships (user_id, org_id, role, site_id, active)
-       VALUES ($1, $2, $3, $4, true)
-       ON CONFLICT (user_id, org_id, role, site_id) DO NOTHING`,
-      [userId, orgId, role, siteId],
-    );
+    if (siteId === null) {
+      await client.query(
+        `INSERT INTO memberships (user_id, org_id, role, site_id, active)
+         VALUES ($1, $2, $3, NULL, true)
+         ON CONFLICT (user_id, org_id, role) WHERE site_id IS NULL DO NOTHING`,
+        [userId, orgId, role],
+      );
+    } else {
+      await client.query(
+        `INSERT INTO memberships (user_id, org_id, role, site_id, active)
+         VALUES ($1, $2, $3, $4, true)
+         ON CONFLICT (user_id, org_id, role, site_id) DO NOTHING`,
+        [userId, orgId, role, siteId],
+      );
+    }
   }
 
   // 5. Vehicles & Drivers

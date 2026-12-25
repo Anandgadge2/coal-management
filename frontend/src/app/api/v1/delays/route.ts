@@ -9,7 +9,7 @@ export async function GET() {
       `SELECT dr.id, dr.assignment_id, dr.type, dr.starts_at, dr.ends_at,
               dr.reason, dr.evidence_ref, dr.state, dr.review_note,
               dr.created_at, dr.submitted_by,
-              tb.reference AS booking_ref, v.plate_no,
+              tb.reference AS booking_ref, v.plate AS plate_no,
               a.base_deadline, a.adjusted_deadline,
               u.display_name AS submitted_by_name
        FROM delay_reviews dr
