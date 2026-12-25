@@ -327,6 +327,108 @@
   border-color: transparent;
 }
 
+/* Legacy supply/register/toolbar classes aligned strictly to Obsidian + Amber */
+.obsidian-app .primary {
+  background: #f59723;
+  color: #050505;
+  font-weight: 700;
+  border-radius: 2px;
+  border: 1px solid #f59723;
+  box-shadow: none;
+}
+.obsidian-app .primary:hover {
+  background: #e0820f;
+  border-color: #e0820f;
+  color: #050505;
+}
+.obsidian-app .secondary,
+.obsidian-app .field,
+.obsidian-app .tools select,
+.obsidian-app .dateField input,
+.obsidian-app .refresh,
+.obsidian-app .roles button,
+.obsidian-app .stats > *,
+.obsidian-app .register,
+.obsidian-app .confirm,
+.obsidian-app .content > div > div.bg-\[var\(--surface\)\] {
+  background: #111111;
+  color: #f5f5f5;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 2px;
+  box-shadow: none;
+}
+.obsidian-app .secondary:hover,
+.obsidian-app .refresh:hover,
+.obsidian-app .roles button:hover,
+.obsidian-app .stats > *:hover {
+  background: #191919;
+  border-color: #f59723;
+  color: #f59723;
+}
+.obsidian-app .field {
+  background: #0a0a0a;
+  color: #a3a3a3;
+}
+.obsidian-app .field input {
+  color: #ffffff;
+  background: transparent;
+  border: none;
+}
+.obsidian-app .field:focus-within {
+  border-color: #f59723;
+  box-shadow: 0 0 0 2px rgba(245, 151, 35, 0.25);
+}
+.obsidian-app .tools h2 {
+  color: #ffffff;
+}
+.obsidian-app .tools small {
+  background: rgba(245, 151, 35, 0.15);
+  border: 1px solid rgba(245, 151, 35, 0.35);
+  color: #f59723;
+  border-radius: 2px;
+}
+.obsidian-app .tools select {
+  background: #0a0a0a;
+  color: #f5f5f5;
+  border-color: rgba(255, 255, 255, 0.16);
+}
+.obsidian-app .register article {
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+.obsidian-app .listing strong {
+  color: #ffffff;
+}
+.obsidian-app .listing .secondary {
+  color: #f59723;
+  border-color: rgba(245, 151, 35, 0.4);
+  background: rgba(245, 151, 35, 0.08);
+}
+.obsidian-app .listing .secondary:hover {
+  background: #f59723;
+  color: #050505;
+}
+.obsidian-app .register details {
+  color: #a3a3a3;
+}
+.obsidian-app .register summary {
+  color: #f59723;
+}
+.obsidian-app .register details div {
+  background: #0a0a0a;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: #d4d4d4;
+}
+
+/* Complete KPI -950 text colors & notice banners */
+.obsidian-app .text-emerald-950 { color: #6ee7b7; }
+.obsidian-app .text-blue-950 { color: #93c5fd; }
+.obsidian-app .text-teal-950 { color: #5eead4; }
+.obsidian-app .text-rose-950 { color: #fda4af; }
+.obsidian-app .text-amber-950 { color: #fbbf24; }
+.obsidian-app .bg-\[\#DCFCE7\] { background-color: rgba(16, 185, 129, 0.15); }
+.obsidian-app .border-\[\#BBF7D0\] { border-color: rgba(52, 211, 153, 0.4); }
+.obsidian-app .text-\[\#14532D\] { color: #6ee7b7; }
+
 /* Hover surface utilities */
 .obsidian-app .hover\:bg-slate-50:hover,
 .obsidian-app .hover\:bg-slate-100:hover,
@@ -375,23 +477,30 @@
   animation: fadeSlideUp 520ms cubic-bezier(0.22, 1, 0.36, 1) 240ms both;
 }
 
-/* Shimmer Skeleton Loader */
+/* Obsidian Dark Shimmer Skeleton Loader */
 @keyframes skeleton-shimmer {
   0% { background-position: 200% 0; }
   100% { background-position: -200% 0; }
 }
 
 .skeleton-shimmer {
-  background: linear-gradient(90deg, #e2e8f0 0%, #f1f5f9 45%, #f8fafc 50%, #f1f5f9 55%, #e2e8f0 100%);
+  background: linear-gradient(
+    90deg,
+    #141414 0%,
+    #1f1f1f 42%,
+    #292318 50%,
+    #1f1f1f 58%,
+    #141414 100%
+  );
   background-size: 200% 100%;
-  animation: skeleton-shimmer 1.6s ease-in-out infinite;
+  animation: skeleton-shimmer 1.5s ease-in-out infinite;
 }
 
-/* Subtle Light Scrollbar */
+/* Subtle Obsidian Scrollbar */
 ::-webkit-scrollbar { width: 6px; height: 6px; }
-::-webkit-scrollbar-track { background: #f1f5f9; }
-::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
-::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+::-webkit-scrollbar-track { background: #0a0a0a; }
+::-webkit-scrollbar-thumb { background: #2e2e2e; border-radius: 9999px; }
+::-webkit-scrollbar-thumb:hover { background: #f59723; }
 
 /* A4 Portrait Print Isolation */
 @page { size: A4 portrait; margin: 12mm; }
