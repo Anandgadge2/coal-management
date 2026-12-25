@@ -1,6 +1,6 @@
 import { NextRequest } from 'next/server';
 import { withTransaction } from '@/server/db';
-import { requireSessionActor } from '@/server/auth';
+import { requirePermission } from '@/server/auth';
 import { jsonError, jsonOk, readJsonBody } from '@/server/http';
 import { DomainError } from '@/domain/quota';
 
@@ -13,7 +13,7 @@ export async function POST(
   context: { params: Promise<{ id: string }> },
 ) {
   try {
-    const actor = await requireSessionActor(['gate_officer', 'supervisor', 'administrator']);
+    const actor = await requirePermission('gate.admit');
     const { id: visitId } = await context.params;
     const body = await readJsonBody<{ exitGateId?: string }>(req);
     const exitGateId = body.exitGateId?.trim() || 'EXIT-1';

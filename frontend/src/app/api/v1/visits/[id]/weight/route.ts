@@ -1,5 +1,5 @@
 import { NextRequest } from 'next/server';
-import { requireSessionActor } from '@/server/auth';
+import { requirePermission } from '@/server/auth';
 import { runIdempotentCommand } from '@/server/idempotency';
 import { jsonError, jsonOk } from '@/server/http';
 import { DomainError, settleWeightAgainstHolds } from '@/domain/quota';
@@ -9,7 +9,7 @@ export async function POST(
   context: { params: Promise<{ id: string }> },
 ) {
   try {
-    const actor = await requireSessionActor(['weigh_operator', 'supervisor']);
+    const actor = await requirePermission('weights.settle');
     const { id: visitId } = await context.params;
     const body = (await req.json()) as {
       slipRef?: string;

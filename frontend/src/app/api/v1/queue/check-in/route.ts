@@ -1,4 +1,4 @@
-import { requireSessionActor } from '@/server/auth';
+import { requireAnyPermission } from '@/server/auth';
 import { withTransaction } from '@/server/db';
 import { jsonError, jsonOk, readJsonBody } from '@/server/http';
 import { DomainError } from '@/domain/quota';
@@ -6,7 +6,7 @@ import { validateRankedPreferences } from '@/domain/fifo';
 
 export async function POST(req: Request) {
   try {
-    const actor = await requireSessionActor(['dispatcher', 'administrator', 'supervisor']);
+    const actor = await requireAnyPermission(['fleet.manage', 'queue.decide', 'roles.manage']);
     const body = await readJsonBody<{
       poolId?: string;
       pointId?: string;

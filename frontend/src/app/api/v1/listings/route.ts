@@ -1,5 +1,5 @@
 import { NextRequest } from 'next/server';
-import { requireSessionActor } from '@/server/auth';
+import { requirePermission, requireSessionActor } from '@/server/auth';
 import { query } from '@/server/db';
 import { runIdempotentCommand } from '@/server/idempotency';
 import { jsonError, jsonOk } from '@/server/http';
@@ -91,7 +91,7 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
-    const actor = await requireSessionActor(['supplier_officer', 'administrator']);
+    const actor = await requirePermission('supply.manage');
     const body = (await req.json()) as {
       siteId?: string;
       grade?: string;

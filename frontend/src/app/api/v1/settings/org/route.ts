@@ -1,6 +1,6 @@
 import { NextRequest } from 'next/server';
 import { query } from '@/server/db';
-import { requireSessionActor } from '@/server/auth';
+import { requireAnyPermission, requireSessionActor } from '@/server/auth';
 import { jsonError, jsonOk, readJsonBody } from '@/server/http';
 import { DomainError } from '@/domain/quota';
 
@@ -43,7 +43,7 @@ export async function GET() {
 
 export async function PUT(req: NextRequest) {
   try {
-    const actor = await requireSessionActor(['administrator', 'supervisor', 'supplier_officer']);
+    const actor = await requireAnyPermission(['settings.view', 'roles.manage']);
     const body = await readJsonBody<{
       gpsEnabled?: boolean;
       financeEnabled?: boolean;

@@ -1,4 +1,4 @@
-import { requireSessionActor } from '@/server/auth';
+import { requireAnyPermission } from '@/server/auth';
 import { query } from '@/server/db';
 import { jsonError, jsonOk, readJsonBody } from '@/server/http';
 import { DomainError } from '@/domain/quota';
@@ -8,7 +8,7 @@ export async function POST(
   context: { params: Promise<{ id: string }> },
 ) {
   try {
-    await requireSessionActor(['supervisor', 'administrator', 'supplier_officer']);
+    await requireAnyPermission(['supply.manage', 'queue.decide', 'roles.manage']);
     const { id } = await context.params;
     const body = await readJsonBody<{
       decision?: 'open' | 'returned' | 'declined';

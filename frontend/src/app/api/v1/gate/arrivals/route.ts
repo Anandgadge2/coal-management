@@ -1,4 +1,4 @@
-import { requireSessionActor } from '@/server/auth';
+import { requirePermission } from '@/server/auth';
 import { withTransaction } from '@/server/db';
 import { jsonError, jsonOk, readJsonBody } from '@/server/http';
 import { DomainError } from '@/domain/quota';
@@ -6,7 +6,7 @@ import { evaluateArrivalTimeliness } from '@/domain/fifo';
 
 export async function POST(req: Request) {
   try {
-    const actor = await requireSessionActor(['gate_officer', 'supervisor', 'administrator']);
+    const actor = await requirePermission('gate.admit');
     const body = await readJsonBody<{
       assignmentId?: string;
       gateId?: string;

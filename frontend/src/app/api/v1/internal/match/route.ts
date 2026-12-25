@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { requireSessionActor } from '@/server/auth';
+import { requireAnyPermission } from '@/server/auth';
 import { withTransaction } from '@/server/db';
 import { jsonError, jsonOk, readJsonBody } from '@/server/http';
 import { computeAdjustedDeadline } from '@/domain/fifo';
@@ -14,7 +14,7 @@ import { computeAdjustedDeadline } from '@/domain/fifo';
  */
 export async function POST(req: Request) {
   try {
-    await requireSessionActor(['supervisor', 'administrator']);
+    await requireAnyPermission(['queue.decide', 'roles.manage']);
     const body = await readJsonBody<{ poolId?: string }>(req).catch(() => ({ poolId: undefined }));
 
     const result = await withTransaction(async (tx) => {

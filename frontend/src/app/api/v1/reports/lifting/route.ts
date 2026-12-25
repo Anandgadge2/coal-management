@@ -1,17 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { requireSessionActor } from '@/server/auth';
+import { requirePermission } from '@/server/auth';
 import { query } from '@/server/db';
 import { jsonError, jsonOk } from '@/server/http';
 import { escapeCsvCell } from '@/domain/format';
 
 export async function GET(req: NextRequest) {
   try {
-    const actor = await requireSessionActor([
-      'supplier_officer',
-      'buyer',
-      'supervisor',
-      'administrator',
-    ]);
+    const actor = await requirePermission('reports.view');
     const { searchParams } = new URL(req.url);
     const from = searchParams.get('from');
     const to = searchParams.get('to');

@@ -15,7 +15,12 @@ import {
   KeyRound,
 } from 'lucide-react';
 import { StatusBadge } from '@/components/StatusBadge';
-import { ROLE_HOME_OPTIONS, slugifyRoleKey } from '@/domain/rbac';
+import {
+  ROLE_GROUPS,
+  ROLE_HOME_OPTIONS,
+  getMainRoleCategory,
+  slugifyRoleKey,
+} from '@/domain/rbac';
 
 export interface RoleItem {
   key: string;
@@ -503,52 +508,74 @@ export function RolesClient({
 
       {tab === 'matrix' ? (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-          {/* Role List */}
+          {/* Role List Grouped by 5 Main Roles */}
           <aside className="lg:col-span-4 rounded-[var(--radius)] border border-[var(--line)] bg-[var(--surface)] overflow-hidden shadow-[var(--shadow)]">
             <div className="px-5 py-4 border-b border-[var(--line-soft)] flex items-center justify-between">
               <h2 className="text-sm font-bold text-[var(--ink)]">Roles ({roles.length})</h2>
-              <span className="text-[11px] text-[var(--muted)]">Select to configure</span>
+              <span className="text-[11px] text-[var(--muted)]">Grouped by tenant</span>
             </div>
-            <div className="divide-y divide-[var(--line-soft)]">
-              {roles.map((r) => {
-                const active = selectedRole?.key === r.key;
-                return (
-                  <button
-                    key={r.key}
-                    type="button"
-                    onClick={() => selectRole(r)}
-                    className={`w-full text-left px-5 py-3.5 transition flex items-start justify-between gap-3 ${
-                      active
-                        ? 'bg-[var(--tint)]/60 border-l-4 border-[var(--accent)]'
-                        : 'hover:bg-[var(--canvas)] border-l-4 border-transparent'
-                    }`}
-                  >
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <strong className="text-sm font-semibold text-[var(--ink)]">
-                          {r.name}
-                        </strong>
-                        {r.isSystem ? (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-[var(--canvas)] px-2 py-0.5 text-[10px] font-semibold text-[var(--muted)]">
-                            <Lock size={10} /> System
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center rounded-full bg-[#fff3da] px-2 py-0.5 text-[10px] font-semibold text-[#864500]">
-                            Custom
-                          </span>
-                        )}
-                      </div>
-                      <p className="mt-0.5 text-[11px] font-mono text-[var(--muted)] truncate">
-                        {r.key}
-                      </p>
-                      <p className="mt-1 text-xs text-[var(--muted)]">
-                        {r.permissions.length} permissions · {r.memberCount} user
-                        {r.memberCount === 1 ? '' : 's'}
-                      </p>
+            <div>
+              {[
+                ...ROLE_GROUPS.map((g) => ({
+                  id: g.id,
+                  label: g.label,
+                  items: roles.filter((r) => getMainRoleCategory(r.key) === g.id),
+                })),
+                {
+                  id: 'custom',
+                  label: 'Custom Dynamic Roles',
+                  items: roles.filter((r) => getMainRoleCategory(r.key) === 'custom'),
+                },
+              ]
+                .filter((g) => g.items.length > 0)
+                .map((group) => (
+                  <div key={group.id}>
+                    <div className="px-5 py-2 bg-[var(--canvas)] border-y border-[var(--line-soft)] text-[10px] font-bold uppercase tracking-[0.16em] text-[#f59723]">
+                      {group.label} ({group.items.length})
                     </div>
-                  </button>
-                );
-              })}
+                    <div className="divide-y divide-[var(--line-soft)]">
+                      {group.items.map((r) => {
+                        const active = selectedRole?.key === r.key;
+                        return (
+                          <button
+                            key={r.key}
+                            type="button"
+                            onClick={() => selectRole(r)}
+                            className={`w-full text-left px-5 py-3.5 transition flex items-start justify-between gap-3 cursor-pointer ${
+                              active
+                                ? 'bg-[var(--tint)]/60 border-l-4 border-[var(--accent)]'
+                                : 'hover:bg-[var(--canvas)] border-l-4 border-transparent'
+                            }`}
+                          >
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <strong className="text-sm font-semibold text-[var(--ink)]">
+                                  {r.name}
+                                </strong>
+                                {r.isSystem ? (
+                                  <span className="inline-flex items-center gap-1 rounded-full bg-[var(--canvas)] px-2 py-0.5 text-[10px] font-semibold text-[var(--muted)]">
+                                    <Lock size={10} /> System
+                                  </span>
+                                ) : (
+                                  <span className="inline-flex items-center rounded-full bg-[#fff3da] px-2 py-0.5 text-[10px] font-semibold text-[#864500]">
+                                    Custom
+                                  </span>
+                                )}
+                              </div>
+                              <p className="mt-0.5 text-[11px] font-mono text-[var(--muted)] truncate">
+                                {r.key}
+                              </p>
+                              <p className="mt-1 text-xs text-[var(--muted)]">
+                                {r.permissions.length} permissions · {r.memberCount} user
+                                {r.memberCount === 1 ? '' : 's'}
+                              </p>
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
             </div>
           </aside>
 

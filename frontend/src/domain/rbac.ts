@@ -254,6 +254,65 @@ export const ROLE_HOME_OPTIONS = [
 
 export const DEMO_PASSWORD = 'CoalFlow@2026';
 
+export type MainRoleCategory =
+  | 'supplier'
+  | 'buyer'
+  | 'transporter'
+  | 'authority'
+  | 'platform'
+  | 'custom';
+
+export interface RoleGroupDef {
+  id: MainRoleCategory;
+  label: string;
+  description: string;
+  roleKeys: string[];
+}
+
+/**
+ * Organizes CoalFlow sub-roles under the 5 primary tenant/organisation boundaries
+ * (+ Custom dynamic roles created via /roles).
+ */
+export const ROLE_GROUPS: RoleGroupDef[] = [
+  {
+    id: 'supplier',
+    label: 'Supplier (Mine / Siding)',
+    description: 'Supply planning, FCFS queue control, gate admission & weighbridge.',
+    roleKeys: ['supplier_officer', 'supervisor', 'gate_officer', 'weigh_operator'],
+  },
+  {
+    id: 'buyer',
+    label: 'Buyer (Plant / Utility)',
+    description: 'Request submission, allocations & carrier nominations.',
+    roleKeys: ['buyer'],
+  },
+  {
+    id: 'transporter',
+    label: 'Transporter (Fleet)',
+    description: 'Vehicle scheduling, QR pass issuance & driver trip execution.',
+    roleKeys: ['dispatcher', 'driver'],
+  },
+  {
+    id: 'authority',
+    label: 'Authority (Oversight)',
+    description: 'DPDP-isolated grievance routing and incident case resolution.',
+    roleKeys: ['case_worker'],
+  },
+  {
+    id: 'platform',
+    label: 'Platform Administration',
+    description: 'System governance, dynamic RBAC, sites & memberships.',
+    roleKeys: ['administrator'],
+  },
+];
+
+export function getMainRoleCategory(roleKey: string): MainRoleCategory {
+  for (const group of ROLE_GROUPS) {
+    if (group.roleKeys.includes(roleKey)) return group.id;
+  }
+  return 'custom';
+}
+
 export function slugifyRoleKey(name: string): string {
   return name
     .trim()

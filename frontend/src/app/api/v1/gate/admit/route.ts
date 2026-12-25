@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import { NextRequest } from 'next/server';
-import { requireSessionActor } from '@/server/auth';
+import { requirePermission } from '@/server/auth';
 import { runIdempotentCommand } from '@/server/idempotency';
 import { jsonError, jsonOk } from '@/server/http';
 import {
@@ -13,7 +13,7 @@ import type { BucketInput } from '@/domain/types';
 
 export async function POST(req: NextRequest) {
   try {
-    const actor = await requireSessionActor(['gate_officer', 'supervisor']);
+    const actor = await requirePermission('gate.admit');
     const body = (await req.json()) as {
       tripId?: string;
       tokenOrRef?: string;

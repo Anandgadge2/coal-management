@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { requireSessionActor } from '@/server/auth';
+import { requireAnyPermission, requireSessionActor } from '@/server/auth';
 import { query, withTransaction } from '@/server/db';
 import { jsonError, jsonOk, readJsonBody } from '@/server/http';
 import { DomainError } from '@/domain/quota';
@@ -55,7 +55,7 @@ export async function GET(req: Request) {
 
 export async function POST(req: Request) {
   try {
-    const actor = await requireSessionActor(['buyer', 'administrator']);
+    const actor = await requireAnyPermission(['allocations.nominate', 'offers.view', 'roles.manage']);
     const body = await readJsonBody<{
       allocationId?: string;
       associationOrgId?: string;

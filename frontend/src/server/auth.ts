@@ -82,6 +82,11 @@ export function hasPermission(actor: ActorSession, permission: string): boolean 
   return actor.membership.permissions.includes(permission);
 }
 
+export function hasAnyPermission(actor: ActorSession, permissions: string[]): boolean {
+  if (actor.membership.role === 'administrator') return true;
+  return permissions.some((p) => actor.membership.permissions.includes(p));
+}
+
 // Short-lived in-memory cache per warm Node process to eliminate repeated Neon auth lookups
 const ACTOR_CACHE_TTL_MS = 15_000;
 const actorCache = new Map<string, { actor: ActorSession; expiresAt: number }>();
@@ -232,6 +237,21 @@ export async function requirePermission(permission: string): Promise<ActorSessio
     throw new DomainError(
       'FORBIDDEN_PERMISSION',
       `Permission "${permission}" is required for this operation.`,
+      403,
+    );
+  }
+  return actor;
+}
+
+export async function requireAnyPermission(permissions: string[]): Promise<ActorSession> {
+  const actor = await getSessionActor();
+  if (!actor) {
+    throw new DomainError('UNAUTHENTICATED', 'Authentication required.', 401);
+  }
+  if (!hasAnyPermission(actor, permissions)) {
+    throw new DomainError(
+      'FORBIDDEN_PERMISSION',
+      `One of these permissions is required: ${permissions.join(', ')}.`,
       403,
     );
   }

@@ -1,5 +1,5 @@
 import { NextRequest } from 'next/server';
-import { requireSessionActor } from '@/server/auth';
+import { requirePermission } from '@/server/auth';
 import { query } from '@/server/db';
 import { jsonError, jsonOk } from '@/server/http';
 import { DomainError } from '@/domain/quota';
@@ -9,7 +9,7 @@ export async function GET(
   context: { params: Promise<{ id: string }> },
 ) {
   try {
-    const actor = await requireSessionActor(['supplier_officer', 'supervisor', 'administrator']);
+    const actor = await requirePermission('queue.view');
     const { id: listingId } = await context.params;
     const { searchParams } = new URL(req.url);
     const cursorSeq = Number(searchParams.get('cursor') ?? 0);

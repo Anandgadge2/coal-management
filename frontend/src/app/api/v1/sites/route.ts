@@ -1,4 +1,4 @@
-import { requireSessionActor } from '@/server/auth';
+import { requireAnyPermission, requireSessionActor } from '@/server/auth';
 import { query } from '@/server/db';
 import { jsonError, jsonOk, readJsonBody } from '@/server/http';
 import { DomainError } from '@/domain/quota';
@@ -40,10 +40,10 @@ export async function GET() {
 
 export async function POST(req: Request) {
   try {
-    const actor = await requireSessionActor([
-      'supplier_officer',
-      'supervisor',
-      'administrator',
+    const actor = await requireAnyPermission([
+      'supply.manage',
+      'settings.view',
+      'roles.manage',
     ]);
     const body = await readJsonBody<{
       name?: string;

@@ -1,5 +1,5 @@
 import { NextRequest } from 'next/server';
-import { requireSessionActor } from '@/server/auth';
+import { requirePermission } from '@/server/auth';
 import { runIdempotentCommand } from '@/server/idempotency';
 import { jsonError, jsonOk } from '@/server/http';
 import { computeBucketReleases, DomainError } from '@/domain/quota';
@@ -10,7 +10,7 @@ export async function POST(
   context: { params: Promise<{ id: string }> },
 ) {
   try {
-    const actor = await requireSessionActor(['supplier_officer', 'administrator']);
+    const actor = await requirePermission('queue.decide');
     const { id: requestId } = await context.params;
     const body = (await req.json()) as {
       action?: 'approve' | 'reject';

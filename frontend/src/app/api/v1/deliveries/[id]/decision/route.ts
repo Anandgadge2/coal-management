@@ -1,6 +1,6 @@
 import { NextRequest } from 'next/server';
 import { withTransaction } from '@/server/db';
-import { requireSessionActor } from '@/server/auth';
+import { requireAnyPermission } from '@/server/auth';
 import { jsonError, jsonOk, readJsonBody } from '@/server/http';
 import { DomainError } from '@/domain/quota';
 
@@ -15,7 +15,7 @@ export async function POST(
   context: { params: Promise<{ id: string }> },
 ) {
   try {
-    const actor = await requireSessionActor(['buyer', 'supervisor', 'administrator']);
+    const actor = await requireAnyPermission(['allocations.nominate', 'offers.view', 'queue.decide', 'roles.manage']);
     const { id: deliveryId } = await context.params;
     const body = await readJsonBody<{
       decision?: 'accept' | 'dispute';

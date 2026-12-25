@@ -1,10 +1,10 @@
-import { requireSessionActor } from '@/server/auth';
+import { requireAnyPermission } from '@/server/auth';
 import { query } from '@/server/db';
 import { jsonError, jsonOk } from '@/server/http';
 
 export async function GET(req: Request) {
   try {
-    const actor = await requireSessionActor(['administrator', 'supervisor', 'supplier_officer']);
+    const actor = await requireAnyPermission(['settings.view', 'roles.manage']);
     const url = new URL(req.url);
     const action = url.searchParams.get('action')?.trim();
 

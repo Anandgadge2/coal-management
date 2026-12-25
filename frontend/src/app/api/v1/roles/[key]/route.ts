@@ -1,5 +1,5 @@
 import { NextRequest } from 'next/server';
-import { requirePermission } from '@/server/auth';
+import { invalidateActorCache, requirePermission } from '@/server/auth';
 import { withTransaction } from '@/server/db';
 import { jsonError, jsonOk } from '@/server/http';
 import { DomainError } from '@/domain/quota';
@@ -90,6 +90,7 @@ export async function PATCH(
       };
     });
 
+    invalidateActorCache();
     return jsonOk({ role: updated });
   } catch (err) {
     return jsonError(err);
@@ -137,6 +138,7 @@ export async function DELETE(
       );
     });
 
+    invalidateActorCache();
     return jsonOk({ deleted: key });
   } catch (err) {
     return jsonError(err);

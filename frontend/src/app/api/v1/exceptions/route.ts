@@ -1,11 +1,11 @@
-import { requireSessionActor } from '@/server/auth';
+import { requireAnyPermission } from '@/server/auth';
 import { query } from '@/server/db';
 import { jsonError, jsonOk, readJsonBody } from '@/server/http';
 import { DomainError } from '@/domain/quota';
 
 export async function GET() {
   try {
-    await requireSessionActor(['supervisor', 'administrator', 'supplier_officer']);
+    await requireAnyPermission(['queue.view', 'weights.settle', 'settings.view']);
     const res = await query(
       `SELECT e.id, e.allocation_id, e.trip_id, e.kind, e.reason, e.state,
               e.opened_by, e.created_at,
@@ -23,7 +23,7 @@ export async function GET() {
 
 export async function POST(req: Request) {
   try {
-    const actor = await requireSessionActor(['supervisor', 'administrator']);
+    const actor = await requireAnyPermission(['queue.decide', 'roles.manage']);
     const body = await readJsonBody<{ id?: string; note?: string }>(req);
     if (!body.id || !body.note?.trim()) {
       throw new DomainError('INVALID_INPUT', 'Exception id and resolution note are required.', 422);

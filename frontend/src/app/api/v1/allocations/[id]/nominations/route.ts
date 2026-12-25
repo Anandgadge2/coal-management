@@ -1,5 +1,5 @@
 import { NextRequest } from 'next/server';
-import { requireSessionActor } from '@/server/auth';
+import { requirePermission } from '@/server/auth';
 import { runIdempotentCommand } from '@/server/idempotency';
 import { jsonError, jsonOk } from '@/server/http';
 import { assertIsoDate, DomainError } from '@/domain/quota';
@@ -10,7 +10,7 @@ export async function POST(
   context: { params: Promise<{ id: string }> },
 ) {
   try {
-    const actor = await requireSessionActor(['buyer']);
+    const actor = await requirePermission('allocations.nominate');
     const { id: allocationId } = await context.params;
     const body = (await req.json()) as {
       carrierId?: string;
@@ -138,7 +138,7 @@ export async function PATCH(
   context: { params: Promise<{ id: string }> },
 ) {
   try {
-    const actor = await requireSessionActor(['buyer', 'administrator']);
+    const actor = await requirePermission('allocations.nominate');
     const { id: allocationId } = await context.params;
     const body = (await req.json()) as {
       nominationId?: string;

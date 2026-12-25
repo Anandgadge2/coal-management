@@ -1,12 +1,12 @@
 import { NextRequest } from 'next/server';
-import { requireSessionActor } from '@/server/auth';
+import { requirePermission } from '@/server/auth';
 import { runIdempotentCommand } from '@/server/idempotency';
 import { jsonError, jsonOk } from '@/server/http';
 import { DomainError } from '@/domain/quota';
 
 export async function POST(req: NextRequest) {
   try {
-    const actor = await requireSessionActor(['administrator']);
+    const actor = await requirePermission('roles.manage');
     const body = (await req.json()) as {
       membershipId?: string;
       active?: boolean;
