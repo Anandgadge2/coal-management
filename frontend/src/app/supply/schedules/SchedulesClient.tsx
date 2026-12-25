@@ -77,6 +77,13 @@ export function SchedulesClient({ actor }: { actor: ActorSession }) {
   const [awardBusy, setAwardBusy] = useState(false);
   const [awardError, setAwardError] = useState<string | null>(null);
 
+  // Add Site inline modal state
+  const [showSiteModal, setShowSiteModal] = useState(false);
+  const [newSiteName, setNewSiteName] = useState('');
+  const [newSiteCode, setNewSiteCode] = useState('');
+  const [newSiteBusy, setNewSiteBusy] = useState(false);
+  const [newSiteError, setNewSiteError] = useState<string | null>(null);
+
   const canWrite = ['supplier_officer', 'supervisor', 'administrator'].includes(
     actor.membership.role,
   );
@@ -136,6 +143,39 @@ export function SchedulesClient({ actor }: { actor: ActorSession }) {
       setError(err instanceof Error ? err.message : 'Unable to save schedule.');
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function submitNewSite(e: React.FormEvent) {
+    e.preventDefault();
+    setNewSiteError(null);
+    setNewSiteBusy(true);
+    try {
+      const res = await fetch('/api/v1/sites', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: newSiteName.trim(),
+          code: newSiteCode.trim().toUpperCase(),
+          timezone: 'Asia/Kolkata',
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setNewSiteError(data.message || 'Could not create site.');
+        return;
+      }
+      const created = data.item as { id: string; name: string; code: string };
+      await load();
+      setSiteId(created.id);
+      setNotice(`Added site "${created.name}" (${created.code}) and selected it above.`);
+      setShowSiteModal(false);
+      setNewSiteName('');
+      setNewSiteCode('');
+    } catch {
+      setNewSiteError('Network error creating site.');
+    } finally {
+      setNewSiteBusy(false);
     }
   }
 
@@ -354,9 +394,21 @@ export function SchedulesClient({ actor }: { actor: ActorSession }) {
 
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5 items-end">
             <div>
-              <label className="block text-[10px] font-bold uppercase tracking-wider text-neutral-400 mb-1.5">
-                Site / Siding
-              </label>
+              <div className="flex items-center justify-between gap-2 mb-1.5">
+                <label className="text-[10px] font-bold uppercase tracking-wider text-neutral-400">
+                  Site / Siding
+                </label>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setNewSiteError(null);
+                    setShowSiteModal(true);
+                  }}
+                  className="text-[10px] font-bold uppercase tracking-wider text-[#f59723] hover:underline cursor-pointer"
+                >
+                  + Add Site
+                </button>
+              </div>
               <select
                 required
                 value={siteId}
@@ -561,6 +613,105 @@ export function SchedulesClient({ actor }: { actor: ActorSession }) {
           </table>
         </div>
       </div>
+
+      {/* Add Site / Siding Modal */}
+      {showSiteModal && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Add new site or siding"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-xs"
+          onClick={() => !newSiteBusy && setShowSiteModal(false)}
+        >
+          <div
+            className="w-full max-w-md border border-white/15 bg-[#111111] p-6 shadow-2xl space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3 border-b border-white/10 pb-3">
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#f59723]">
+                  Site Master
+                </p>
+                <h3 className="mt-1 text-base font-bold uppercase tracking-wide text-white">
+                  Add New Site / Siding
+                </h3>
+                <p className="mt-1 text-xs text-neutral-400">
+                  New sites appear immediately in Monthly Schedules and Supply Listings.
+                </p>
+              </div>
+              <button
+                type="button"
+                aria-label="Close modal"
+                onClick={() => setShowSiteModal(false)}
+                className="text-neutral-400 hover:text-white"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            {newSiteError && (
+              <div className="border border-rose-500/40 bg-rose-950/30 px-3 py-2 text-xs font-semibold text-rose-300">
+                {newSiteError}
+              </div>
+            )}
+
+            <form onSubmit={submitNewSite} className="space-y-4">
+              <div>
+                <label className="block text-[10px] font-bold uppercase tracking-wider text-neutral-400 mb-1.5">
+                  Site / Siding Name
+                </label>
+                <input
+                  required
+                  autoFocus
+                  value={newSiteName}
+                  onChange={(e) => setNewSiteName(e.target.value)}
+                  placeholder="e.g. Hingula Open Cast Project"
+                  className="h-10 w-full border border-white/15 bg-[#0a0a0a] px-3 text-sm text-white focus:border-[#f59723] focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[10px] font-bold uppercase tracking-wider text-neutral-400 mb-1.5">
+                  Unique Site Code
+                </label>
+                <input
+                  required
+                  value={newSiteCode}
+                  onChange={(e) => setNewSiteCode(e.target.value.toUpperCase())}
+                  placeholder="e.g. MCL-HIN-02"
+                  className="h-10 w-full border border-white/15 bg-[#0a0a0a] px-3 text-sm font-mono uppercase text-white focus:border-[#f59723] focus:outline-none"
+                />
+              </div>
+
+              <div className="flex items-center justify-between gap-2.5 pt-1">
+                <Link
+                  href="/admin/sites"
+                  className="text-[11px] font-semibold text-neutral-400 hover:text-[#f59723]"
+                >
+                  Manage all sites →
+                </Link>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={newSiteBusy}
+                    onClick={() => setShowSiteModal(false)}
+                    className="h-10 border border-white/15 bg-black/40 px-4 text-xs font-bold uppercase tracking-wider text-neutral-300 hover:border-white/35 hover:text-white cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={newSiteBusy}
+                    className="h-10 bg-[#f59723] px-5 text-xs font-bold uppercase tracking-wider text-black hover:bg-[#e0820f] disabled:opacity-60 cursor-pointer"
+                  >
+                    {newSiteBusy ? 'Creating…' : 'Create Site'}
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       {/* Add E-Auction Award Modal (replaces browser prompt) */}
       {awardTarget && (
