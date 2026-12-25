@@ -288,7 +288,7 @@ export function AppShell({
             onClick={handleLogout}
             title={!showLabels ? (signingOut ? 'Signing out…' : t('action.signOut', locale)) : undefined}
             aria-label={t('action.signOut', locale)}
-            className="inline-flex h-9 w-full items-center justify-center gap-2 border border-rose-500/35 bg-rose-950/30 px-2.5 text-xs font-bold uppercase tracking-wider text-rose-300 transition-colors hover:bg-rose-900/40 disabled:cursor-not-allowed disabled:opacity-65 overflow-hidden"
+            className="signout-btn inline-flex h-9 w-full items-center justify-center gap-2 border px-2.5 text-xs font-bold uppercase tracking-wider transition-colors disabled:cursor-not-allowed disabled:opacity-65 overflow-hidden cursor-pointer"
           >
             {signingOut ? (
               <Loader2 size={15} className="shrink-0 animate-spin" />

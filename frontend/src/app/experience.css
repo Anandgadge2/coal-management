@@ -242,9 +242,10 @@ h1,
 .profileCard {
   padding: 26px;
   border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: 2px;
   box-shadow: var(--shadow);
-  background: white;
+  background: var(--surface);
+  color: var(--ink);
 }
 .stepGrid a {
   display: flex;
@@ -554,11 +555,18 @@ h1,
   margin-right: auto;
 }
 .schedule header a {
-  background: var(--canvas);
-  border-radius: 8px;
-  padding: 9px;
+  background: var(--surface-elevated);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  border-radius: 2px;
+  padding: 9px 12px;
   min-height: 40px;
   font-weight: 600;
+  transition: border-color 150ms ease, color 150ms ease;
+}
+.schedule header a:hover {
+  border-color: var(--accent);
+  color: var(--accent);
 }
 .month {
   display: grid;
@@ -570,26 +578,31 @@ h1,
   font-size: 12px;
   color: var(--muted);
   text-align: center;
+  padding-bottom: 4px;
 }
 .month div {
-  background: #f5f7f9;
+  background: var(--surface-elevated);
+  border: 1px solid var(--line);
+  color: var(--ink);
   min-height: 66px;
-  border-radius: 8px;
+  border-radius: 2px;
   padding: 9px;
   display: flex;
   align-items: start;
   justify-content: space-between;
 }
 .month div:has(strong) {
-  background: #e4f4ef;
+  background: var(--tint);
+  border-color: var(--tint-border);
 }
 .month strong {
   background: var(--accent);
-  color: white;
+  color: #050505;
   text-align: center;
-  font-size: 12px;
+  font-size: 11px;
+  font-weight: 700;
   padding: 2px 7px;
-  border-radius: 20px;
+  border-radius: 9999px;
 }
 .month [aria-current] {
   outline: 2px solid var(--accent);
@@ -597,6 +610,7 @@ h1,
 }
 .scheduleItem {
   border-top: 1px solid var(--line);
+  color: var(--ink);
   padding: 12px 0;
   margin-top: 10px;
 }
