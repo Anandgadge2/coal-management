@@ -419,12 +419,22 @@
   color: #d4d4d4;
 }
 
-/* Complete KPI -950 text colors & notice banners */
+/* Complete KPI -950 text colors, opacity subtexts & notice banners */
 .obsidian-app .text-emerald-950 { color: #6ee7b7; }
+.obsidian-app .text-emerald-900\/80,
+.obsidian-app .text-emerald-900\/70 { color: #a7f3d0; }
 .obsidian-app .text-blue-950 { color: #93c5fd; }
+.obsidian-app .text-blue-900\/80,
+.obsidian-app .text-blue-900\/70 { color: #bfdbfe; }
 .obsidian-app .text-teal-950 { color: #5eead4; }
+.obsidian-app .text-teal-900\/80,
+.obsidian-app .text-teal-900\/70 { color: #99f6e4; }
 .obsidian-app .text-rose-950 { color: #fda4af; }
+.obsidian-app .text-rose-900\/80,
+.obsidian-app .text-rose-900\/70 { color: #fecdd3; }
 .obsidian-app .text-amber-950 { color: #fbbf24; }
+.obsidian-app .text-amber-900\/80,
+.obsidian-app .text-amber-900\/70 { color: #fde68a; }
 .obsidian-app .bg-\[\#DCFCE7\] { background-color: rgba(16, 185, 129, 0.15); }
 .obsidian-app .border-\[\#BBF7D0\] { border-color: rgba(52, 211, 153, 0.4); }
 .obsidian-app .text-\[\#14532D\] { color: #6ee7b7; }
@@ -620,6 +630,8 @@ html[data-theme='light'] .obsidian-app option {
 
 html[data-theme='light'] .obsidian-app .text-emerald-950,
 html[data-theme='light'] .obsidian-app .text-emerald-900,
+html[data-theme='light'] .obsidian-app .text-emerald-900\/80,
+html[data-theme='light'] .obsidian-app .text-emerald-900\/70,
 html[data-theme='light'] .obsidian-app .text-emerald-800,
 html[data-theme='light'] .obsidian-app .text-emerald-700 { color: #065f46; }
 html[data-theme='light'] .obsidian-app .bg-emerald-50,
@@ -629,6 +641,8 @@ html[data-theme='light'] .obsidian-app .border-emerald-300 { border-color: #6ee7
 
 html[data-theme='light'] .obsidian-app .text-blue-950,
 html[data-theme='light'] .obsidian-app .text-blue-900,
+html[data-theme='light'] .obsidian-app .text-blue-900\/80,
+html[data-theme='light'] .obsidian-app .text-blue-900\/70,
 html[data-theme='light'] .obsidian-app .text-blue-800,
 html[data-theme='light'] .obsidian-app .text-blue-700 { color: #1e40af; }
 html[data-theme='light'] .obsidian-app .bg-blue-50,
@@ -638,6 +652,8 @@ html[data-theme='light'] .obsidian-app .border-blue-300 { border-color: #93c5fd;
 
 html[data-theme='light'] .obsidian-app .text-teal-950,
 html[data-theme='light'] .obsidian-app .text-teal-900,
+html[data-theme='light'] .obsidian-app .text-teal-900\/80,
+html[data-theme='light'] .obsidian-app .text-teal-900\/70,
 html[data-theme='light'] .obsidian-app .text-teal-800,
 html[data-theme='light'] .obsidian-app .text-teal-700 { color: #115e59; }
 html[data-theme='light'] .obsidian-app .bg-teal-50,
@@ -647,6 +663,8 @@ html[data-theme='light'] .obsidian-app .border-teal-300 { border-color: #5eead4;
 
 html[data-theme='light'] .obsidian-app .text-amber-950,
 html[data-theme='light'] .obsidian-app .text-amber-900,
+html[data-theme='light'] .obsidian-app .text-amber-900\/80,
+html[data-theme='light'] .obsidian-app .text-amber-900\/70,
 html[data-theme='light'] .obsidian-app .text-amber-800,
 html[data-theme='light'] .obsidian-app .text-amber-700 { color: #92400e; }
 html[data-theme='light'] .obsidian-app .bg-amber-50,
@@ -656,6 +674,8 @@ html[data-theme='light'] .obsidian-app .border-amber-300 { border-color: #fcd34d
 
 html[data-theme='light'] .obsidian-app .text-rose-950,
 html[data-theme='light'] .obsidian-app .text-rose-900,
+html[data-theme='light'] .obsidian-app .text-rose-900\/80,
+html[data-theme='light'] .obsidian-app .text-rose-900\/70,
 html[data-theme='light'] .obsidian-app .text-rose-800,
 html[data-theme='light'] .obsidian-app .text-rose-700 { color: #9f1239; }
 html[data-theme='light'] .obsidian-app .bg-rose-50,
