@@ -3,6 +3,7 @@ import { IBM_Plex_Sans, IBM_Plex_Mono } from 'next/font/google';
 import './globals.css';
 import './experience.css';
 import { QueryProvider } from '@/components/QueryProvider';
+import { PortalSessionProvider } from '@/components/PortalSessionProvider';
 
 const ibmPlexSans = IBM_Plex_Sans({
   subsets: ['latin'],
@@ -43,7 +44,9 @@ export default function RootLayout({
         />
       </head>
       <body className="min-h-screen bg-[var(--canvas)] text-[var(--ink)] antialiased">
-        <QueryProvider>{children}</QueryProvider>
+        <QueryProvider>
+          <PortalSessionProvider>{children}</PortalSessionProvider>
+        </QueryProvider>
       </body>
     </html>
   );

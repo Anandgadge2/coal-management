@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation';
 import { requireSessionActor } from '@/server/auth';
 import { query } from '@/server/db';
+import { getOrSetCache } from '@/server/cache';
 import { AppShell } from '@/components/AppShell';
 import { QueueClient } from './QueueClient';
 
@@ -19,22 +20,25 @@ export default async function QueuePage({
   if (!actor) redirect('/login');
 
   const sp = await searchParams;
-  const listingsRes = await query<{
-    id: string;
-    site_name: string;
-    total_kg: string;
-    approved_kg: string;
-    start_day: string;
-    end_day: string;
-    policy_version: string;
-  }>(
-    `SELECT l.id, s.name AS site_name, l.total_kg::text, l.approved_kg::text,
-            l.start_day::text, l.end_day::text, l.policy_version
-     FROM listings l
-     JOIN sites s ON s.id = l.site_id
-     WHERE l.status = 'published' AND ($1::uuid IS NULL OR l.site_id=$1)
-     ORDER BY l.created_at DESC`,
-    [actor.membership.siteId],
+  const siteKey = actor.membership.siteId ?? 'all';
+  const listingsRes = await getOrSetCache(`queue:listings:${siteKey}`, 20_000, () =>
+    query<{
+      id: string;
+      site_name: string;
+      total_kg: string;
+      approved_kg: string;
+      start_day: string;
+      end_day: string;
+      policy_version: string;
+    }>(
+      `SELECT l.id, s.name AS site_name, l.total_kg::text, l.approved_kg::text,
+              l.start_day::text, l.end_day::text, l.policy_version
+       FROM listings l
+       JOIN sites s ON s.id = l.site_id
+       WHERE l.status = 'published' AND ($1::uuid IS NULL OR l.site_id=$1)
+       ORDER BY l.created_at DESC`,
+      [actor.membership.siteId],
+    ),
   );
 
   const activeListing =
@@ -43,25 +47,27 @@ export default async function QueuePage({
     null;
 
   const requestsRes = activeListing
-    ? await query<{
-        id: string;
-        seq: number;
-        buyer_name: string;
-        requested_kg: string;
-        state: string;
-        received_at: string;
-        reason: string | null;
-        version: number;
-        allocation_id: string | null;
-      }>(
-        `SELECT r.id, r.seq, o.name AS buyer_name, r.requested_kg::text,
-                r.state, r.received_at, r.reason, r.version, a.id AS allocation_id
-         FROM requests r
-         JOIN organisations o ON o.id = r.buyer_id
-         LEFT JOIN allocations a ON a.request_id = r.id
-         WHERE r.listing_id = $1
-         ORDER BY r.seq ASC`,
-        [activeListing.id],
+    ? await getOrSetCache(`queue:reqs:${activeListing.id}`, 10_000, () =>
+        query<{
+          id: string;
+          seq: number;
+          buyer_name: string;
+          requested_kg: string;
+          state: string;
+          received_at: string;
+          reason: string | null;
+          version: number;
+          allocation_id: string | null;
+        }>(
+          `SELECT r.id, r.seq, o.name AS buyer_name, r.requested_kg::text,
+                  r.state, r.received_at, r.reason, r.version, a.id AS allocation_id
+           FROM requests r
+           JOIN organisations o ON o.id = r.buyer_id
+           LEFT JOIN allocations a ON a.request_id = r.id
+           WHERE r.listing_id = $1
+           ORDER BY r.seq ASC`,
+          [activeListing.id],
+        ),
       )
     : { rows: [] };
 

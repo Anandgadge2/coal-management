@@ -88,7 +88,7 @@ export function hasAnyPermission(actor: ActorSession, permissions: string[]): bo
 }
 
 // Short-lived in-memory cache per warm Node process to eliminate repeated Neon auth lookups
-const ACTOR_CACHE_TTL_MS = 15_000;
+const ACTOR_CACHE_TTL_MS = 60_000;
 const actorCache = new Map<string, { actor: ActorSession; expiresAt: number }>();
 
 export function invalidateActorCache(userId?: string): void {

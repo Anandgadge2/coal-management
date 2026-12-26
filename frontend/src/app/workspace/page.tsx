@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { getSessionActor, hasPermission } from '@/server/auth';
 import { query } from '@/server/db';
+import { getOrSetCache } from '@/server/cache';
 import { AppShell } from '@/components/AppShell';
 
 export const dynamic = 'force-dynamic';
@@ -31,54 +32,56 @@ export default async function WorkspaceOverviewPage() {
   const actor = await getSessionActor();
   if (!actor) redirect('/login');
 
-  const [kpiRes, auditRes] = await Promise.all([
-    query<{
-      published_kg: string;
-      approved_kg: string;
-      lifted_kg: string;
-      held_kg: string;
-      pending_requests: number;
-      active_trips: number;
-      open_exceptions: number;
-      site_count: number;
-    }>(
-      `SELECT
-         COALESCE((SELECT SUM(total_kg) FROM listings WHERE status = 'published'), 0)::text AS published_kg,
-         COALESCE((SELECT SUM(approved_kg) FROM listings WHERE status = 'published'), 0)::text AS approved_kg,
-         COALESCE((SELECT SUM(lifted_kg) FROM buckets), 0)::text AS lifted_kg,
-         COALESCE((SELECT SUM(held_kg) FROM buckets), 0)::text AS held_kg,
-         COALESCE((SELECT COUNT(*) FROM requests WHERE state = 'pending'), 0)::int AS pending_requests,
-         COALESCE((SELECT COUNT(*) FROM trips WHERE state IN ('assigned', 'pass_issued', 'admitted')), 0)::int AS active_trips,
-         COALESCE((SELECT COUNT(*) FROM exceptions WHERE state IN ('open', 'in_review')), 0)::int AS open_exceptions,
-         COALESCE((SELECT COUNT(*) FROM sites), 0)::int AS site_count`,
-    ).catch(() => ({
-      rows: [
-        {
-          published_kg: '0',
-          approved_kg: '0',
-          lifted_kg: '0',
-          held_kg: '0',
-          pending_requests: 0,
-          active_trips: 0,
-          open_exceptions: 0,
-          site_count: 0,
-        },
-      ],
-    })),
-    query<{
-      id: string;
-      action: string;
-      record_type: string;
-      created_at: string;
-    }>(
-      `SELECT id, action, record_type, created_at
-       FROM audit
-       ORDER BY created_at DESC
-       LIMIT 6`,
-    ).catch(() => ({ rows: [] })),
-  ]);
+  const { kpi, auditRows } = await getOrSetCache('workspace:overview', 30_000, async () => {
+    const [kpiRes, auditRes] = await Promise.all([
+      query<{
+        published_kg: string;
+        approved_kg: string;
+        lifted_kg: string;
+        held_kg: string;
+        pending_requests: number;
+        active_trips: number;
+        open_exceptions: number;
+        site_count: number;
+      }>(
+        `SELECT
+           COALESCE((SELECT SUM(total_kg) FROM listings WHERE status = 'published'), 0)::text AS published_kg,
+           COALESCE((SELECT SUM(approved_kg) FROM listings WHERE status = 'published'), 0)::text AS approved_kg,
+           COALESCE((SELECT SUM(lifted_kg) FROM buckets), 0)::text AS lifted_kg,
+           COALESCE((SELECT SUM(held_kg) FROM buckets), 0)::text AS held_kg,
+           COALESCE((SELECT COUNT(*) FROM requests WHERE state = 'pending'), 0)::int AS pending_requests,
+           COALESCE((SELECT COUNT(*) FROM trips WHERE state IN ('assigned', 'pass_issued', 'admitted')), 0)::int AS active_trips,
+           COALESCE((SELECT COUNT(*) FROM exceptions WHERE state IN ('open', 'in_review')), 0)::int AS open_exceptions,
+           COALESCE((SELECT COUNT(*) FROM sites), 0)::int AS site_count`,
+      ).catch(() => ({
+        rows: [
+          {
+            published_kg: '0',
+            approved_kg: '0',
+            lifted_kg: '0',
+            held_kg: '0',
+            pending_requests: 0,
+            active_trips: 0,
+            open_exceptions: 0,
+            site_count: 0,
+          },
+        ],
+      })),
+      query<{
+        id: string;
+        action: string;
+        record_type: string;
+        created_at: string;
+      }>(
+        `SELECT id, action, record_type, created_at
+         FROM audit
+         ORDER BY created_at DESC
+         LIMIT 6`,
+      ).catch(() => ({ rows: [] })),
+    ]);
 
-  const kpi = kpiRes.rows[0]!;
+    return { kpi: kpiRes.rows[0]!, auditRows: auditRes.rows };
+  });
   const publishedKg = Number(kpi.published_kg);
   const approvedKg = Number(kpi.approved_kg);
   const liftedKg = Number(kpi.lifted_kg);
@@ -341,12 +344,12 @@ export default async function WorkspaceOverviewPage() {
               </Link>
             </div>
             <div className="divide-y divide-white/8">
-              {auditRes.rows.length === 0 ? (
+              {auditRows.length === 0 ? (
                 <p className="px-5 py-8 text-center text-xs text-neutral-500">
                   No recent audit events recorded.
                 </p>
               ) : (
-                auditRes.rows.map((ev) => (
+                auditRows.map((ev) => (
                   <div
                     key={ev.id}
                     className="px-5 py-3 flex items-center justify-between gap-3 text-xs"

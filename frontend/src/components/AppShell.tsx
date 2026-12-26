@@ -22,22 +22,26 @@ import { getNavigation } from './navigation';
 import { LOCALES, DEFAULT_LOCALE, isSupportedLocale, t, type Locale } from '@/i18n';
 import { SpotlightTour } from './SpotlightTour';
 import { ThemeToggle } from './ThemeToggle';
+import { usePortalSession } from './PortalSessionProvider';
 
 export function AppShell({
   actor,
   title,
   subtitle,
   action,
+  isSkeleton = false,
   children,
 }: {
   actor: ActorSession;
   title: string;
   subtitle?: string;
   action?: React.ReactNode;
+  isSkeleton?: boolean;
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
   const router = useRouter();
+  const { pendingHref, setActor, setPendingHref, clearActor } = usePortalSession();
   const [search, setSearch] = useState('');
   const [pinned, setPinned] = useState(true);
   const [hovered, setHovered] = useState(false);
@@ -46,15 +50,21 @@ export function AppShell({
   const [tourTrigger, setTourTrigger] = useState(0);
   const [now, setNow] = useState('');
   const [signingOut, setSigningOut] = useState(false);
-  const [navigatingTo, setNavigatingTo] = useState<string | null>(null);
   const [busy, startRefresh] = React.useTransition();
   const navRef = useRef<HTMLElement>(null);
+
+  // Register live actor in persistent portal session so loading boundaries keep the sidebar mounted
+  useEffect(() => {
+    if (!isSkeleton && actor?.userId) {
+      setActor(actor);
+    }
+  }, [actor, isSkeleton, setActor]);
 
   // Clear pending nav indicator once pathname updates
   useEffect(() => {
     setSearch('');
-    setNavigatingTo(null);
-  }, [pathname]);
+    if (!isSkeleton) setPendingHref(null);
+  }, [pathname, isSkeleton, setPendingHref]);
 
   useEffect(() => {
     try {
@@ -114,22 +124,30 @@ export function AppShell({
   }
 
   const roleHome = actor.membership.homePath || '/supply';
-  const { visibleNav, matches, current } = getNavigation(actor.membership, pathname, search, locale);
-  const pageTitle = current?.href === pathname ? t(current.labelKey, locale) : title;
+  const activePath = pendingHref || pathname;
+  const { visibleNav, matches, current } = getNavigation(actor.membership, activePath, search, locale);
+  const pageTitle = isSkeleton
+    ? current
+      ? t(current.labelKey, locale)
+      : title
+    : current?.href === pathname
+      ? t(current.labelKey, locale)
+      : title;
 
-  // Idle-prefetch visible sidebar routes so clicking feels instant like a native SPA
+  // Idle-prefetch ALL visible sidebar routes so every single link opens like a native SPA
   useEffect(() => {
-    const hrefs = visibleNav.map((item) => item.href).filter((h) => h !== pathname).slice(0, 12);
+    if (isSkeleton) return;
+    const hrefs = visibleNav.map((item) => item.href).filter((h) => h !== pathname);
     const timer = window.setTimeout(() => {
       for (const href of hrefs) {
         try {
           router.prefetch(href);
         } catch {}
       }
-    }, 350);
+    }, 200);
     return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [actor.membership.role, pathname]);
+  }, [actor.membership.role, pathname, isSkeleton]);
 
   useEffect(() => {
     if (search) return;
@@ -142,6 +160,7 @@ export function AppShell({
     setSigningOut(true);
     try {
       await fetch('/api/v1/auth/logout', { method: 'POST' });
+      clearActor();
       try {
         sessionStorage.removeItem('coalflow-tour-active');
       } catch {}
@@ -258,7 +277,7 @@ export function AppShell({
                   onMouseEnter={() => router.prefetch(href)}
                   onFocus={() => router.prefetch(href)}
                   onClick={() => {
-                    if (href !== pathname) setNavigatingTo(href);
+                    if (href !== pathname) setPendingHref(href);
                     if (isMobileDrawer) setDrawerOpen(false);
                   }}
                   aria-current={active ? 'page' : undefined}
@@ -372,12 +391,12 @@ export function AppShell({
       {/* Main Content Area */}
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Instant slim top progress bar while navigating between routes */}
-        {navigatingTo && (
+        {(pendingHref || isSkeleton) && (
           <div
             aria-hidden="true"
             className="fixed top-0 left-0 right-0 z-50 h-0.5 bg-[#f59723]/25 overflow-hidden"
           >
-            <div className="h-full w-1/3 bg-[#f59723] animate-pulse" />
+            <div className="h-full w-2/5 bg-[#f59723] animate-pulse" />
           </div>
         )}
         {/* Sticky Translucent Obsidian Top Header */}
@@ -483,7 +502,7 @@ export function AppShell({
           {children}
         </main>
 
-        <SpotlightTour locale={locale} externalTrigger={tourTrigger} />
+        {!isSkeleton && <SpotlightTour locale={locale} externalTrigger={tourTrigger} />}
       </div>
     </div>
   );
