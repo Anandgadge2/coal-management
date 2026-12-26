@@ -222,10 +222,13 @@
   color: #f5f5f5;
 }
 
-/* Semantic light-pastel badges -> crisp dark-mode semantic tints */
+/* Semantic light-pastel badges & KPI icon boxes -> crisp dark-mode semantic tints */
 .obsidian-app .bg-emerald-50,
-.obsidian-app .bg-emerald-100 {
-  background-color: rgba(16, 185, 129, 0.14);
+.obsidian-app .bg-emerald-100,
+.obsidian-app .bg-emerald-200,
+.obsidian-app .bg-emerald-200\/70,
+.obsidian-app .bg-emerald-200\/80 {
+  background-color: rgba(16, 185, 129, 0.16);
 }
 .obsidian-app .text-emerald-700,
 .obsidian-app .text-emerald-800,
@@ -238,8 +241,11 @@
 }
 
 .obsidian-app .bg-amber-50,
-.obsidian-app .bg-amber-100 {
-  background-color: rgba(245, 151, 35, 0.14);
+.obsidian-app .bg-amber-100,
+.obsidian-app .bg-amber-200,
+.obsidian-app .bg-amber-200\/70,
+.obsidian-app .bg-amber-200\/80 {
+  background-color: rgba(245, 151, 35, 0.16);
 }
 .obsidian-app .text-amber-700,
 .obsidian-app .text-amber-800,
@@ -253,8 +259,11 @@
 }
 
 .obsidian-app .bg-blue-50,
-.obsidian-app .bg-blue-100 {
-  background-color: rgba(59, 130, 246, 0.14);
+.obsidian-app .bg-blue-100,
+.obsidian-app .bg-blue-200,
+.obsidian-app .bg-blue-200\/70,
+.obsidian-app .bg-blue-200\/80 {
+  background-color: rgba(59, 130, 246, 0.16);
 }
 .obsidian-app .text-blue-700,
 .obsidian-app .text-blue-800,
@@ -267,8 +276,11 @@
 }
 
 .obsidian-app .bg-teal-50,
-.obsidian-app .bg-teal-100 {
-  background-color: rgba(20, 184, 166, 0.14);
+.obsidian-app .bg-teal-100,
+.obsidian-app .bg-teal-200,
+.obsidian-app .bg-teal-200\/70,
+.obsidian-app .bg-teal-200\/80 {
+  background-color: rgba(20, 184, 166, 0.16);
 }
 .obsidian-app .text-teal-700,
 .obsidian-app .text-teal-800,
@@ -281,8 +293,11 @@
 }
 
 .obsidian-app .bg-rose-50,
-.obsidian-app .bg-rose-100 {
-  background-color: rgba(244, 63, 94, 0.14);
+.obsidian-app .bg-rose-100,
+.obsidian-app .bg-rose-200,
+.obsidian-app .bg-rose-200\/70,
+.obsidian-app .bg-rose-200\/80 {
+  background-color: rgba(244, 63, 94, 0.16);
 }
 .obsidian-app .text-rose-700,
 .obsidian-app .text-rose-800,
