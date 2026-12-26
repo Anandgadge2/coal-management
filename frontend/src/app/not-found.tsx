@@ -7,11 +7,11 @@ export default function NotFound() {
         src="/pit.webp"
         alt=""
         aria-hidden="true"
-        className="pointer-events-none select-none absolute inset-0 h-full w-full object-cover opacity-15 grayscale"
+        className="pointer-events-none select-none absolute inset-0 h-full w-full object-cover object-center opacity-45"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/70 via-black/60 to-black/85"
+        className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/45 via-black/45 to-black/75"
       />
       <div className="relative z-10 max-w-lg space-y-5">
         <p className="font-mono text-7xl sm:text-8xl font-bold tracking-tight text-[#f59723] leading-none">

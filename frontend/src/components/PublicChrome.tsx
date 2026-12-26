@@ -568,17 +568,17 @@ export function PublicPageShell({
             src="/loading.webp"
             alt=""
             aria-hidden="true"
-            className="pointer-events-none select-none absolute inset-0 h-full w-full object-cover opacity-20"
+            className="pointer-events-none select-none absolute inset-0 h-full w-full object-cover object-center opacity-65"
           />
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/70 via-black/75 to-[#070707]"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/35 via-black/45 to-black/72"
           />
           <div className="relative z-10 w-full px-4 py-14 sm:px-6 sm:py-16 lg:px-10 text-center">
-            <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#f59723]">
+            <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#f59723] drop-shadow-xs">
               {eyebrow}
             </p>
-            <h1 className="mt-2 text-3xl sm:text-5xl font-bold uppercase tracking-tight text-white">
+            <h1 className="mt-2 text-3xl sm:text-5xl font-bold uppercase tracking-tight text-white drop-shadow-md">
               {title}
             </h1>
             <p className="mt-3 text-xs font-medium text-neutral-300">

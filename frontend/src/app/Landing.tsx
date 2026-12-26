@@ -572,11 +572,11 @@ export function Landing({
               src="/pit.webp"
               alt=""
               aria-hidden="true"
-              className="pointer-events-none select-none absolute inset-0 h-full w-full object-cover opacity-30"
+              className="pointer-events-none select-none absolute inset-0 h-full w-full object-cover object-center opacity-65"
             />
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 bg-black/65"
+              className="pointer-events-none absolute inset-0 bg-black/40"
             />
             <div className="relative z-10 px-4 py-16 sm:px-6 sm:py-20 text-center max-w-3xl mx-auto">
               <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#f59723]">
