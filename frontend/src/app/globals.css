@@ -620,19 +620,80 @@ html[data-theme='light'] .obsidian-app option {
 
 html[data-theme='light'] .obsidian-app .text-emerald-950,
 html[data-theme='light'] .obsidian-app .text-emerald-900,
-html[data-theme='light'] .obsidian-app .text-emerald-800 { color: #065f46; }
+html[data-theme='light'] .obsidian-app .text-emerald-800,
+html[data-theme='light'] .obsidian-app .text-emerald-700 { color: #065f46; }
+html[data-theme='light'] .obsidian-app .bg-emerald-50,
+html[data-theme='light'] .obsidian-app .bg-emerald-100 { background-color: #ecfdf5; }
+html[data-theme='light'] .obsidian-app .border-emerald-200,
+html[data-theme='light'] .obsidian-app .border-emerald-300 { border-color: #6ee7b7; }
+
 html[data-theme='light'] .obsidian-app .text-blue-950,
 html[data-theme='light'] .obsidian-app .text-blue-900,
-html[data-theme='light'] .obsidian-app .text-blue-800 { color: #1e40af; }
+html[data-theme='light'] .obsidian-app .text-blue-800,
+html[data-theme='light'] .obsidian-app .text-blue-700 { color: #1e40af; }
+html[data-theme='light'] .obsidian-app .bg-blue-50,
+html[data-theme='light'] .obsidian-app .bg-blue-100 { background-color: #eff6ff; }
+html[data-theme='light'] .obsidian-app .border-blue-200,
+html[data-theme='light'] .obsidian-app .border-blue-300 { border-color: #93c5fd; }
+
 html[data-theme='light'] .obsidian-app .text-teal-950,
 html[data-theme='light'] .obsidian-app .text-teal-900,
-html[data-theme='light'] .obsidian-app .text-teal-800 { color: #115e59; }
+html[data-theme='light'] .obsidian-app .text-teal-800,
+html[data-theme='light'] .obsidian-app .text-teal-700 { color: #115e59; }
+html[data-theme='light'] .obsidian-app .bg-teal-50,
+html[data-theme='light'] .obsidian-app .bg-teal-100 { background-color: #f0fdfa; }
+html[data-theme='light'] .obsidian-app .border-teal-200,
+html[data-theme='light'] .obsidian-app .border-teal-300 { border-color: #5eead4; }
+
 html[data-theme='light'] .obsidian-app .text-amber-950,
 html[data-theme='light'] .obsidian-app .text-amber-900,
-html[data-theme='light'] .obsidian-app .text-amber-800 { color: #92400e; }
+html[data-theme='light'] .obsidian-app .text-amber-800,
+html[data-theme='light'] .obsidian-app .text-amber-700 { color: #92400e; }
+html[data-theme='light'] .obsidian-app .bg-amber-50,
+html[data-theme='light'] .obsidian-app .bg-amber-100 { background-color: #fffbeb; }
+html[data-theme='light'] .obsidian-app .border-amber-200,
+html[data-theme='light'] .obsidian-app .border-amber-300 { border-color: #fcd34d; }
+
 html[data-theme='light'] .obsidian-app .text-rose-950,
 html[data-theme='light'] .obsidian-app .text-rose-900,
-html[data-theme='light'] .obsidian-app .text-rose-800 { color: #9f1239; }
+html[data-theme='light'] .obsidian-app .text-rose-800,
+html[data-theme='light'] .obsidian-app .text-rose-700 { color: #9f1239; }
+html[data-theme='light'] .obsidian-app .bg-rose-50,
+html[data-theme='light'] .obsidian-app .bg-rose-100 { background-color: #fff1f2; }
+html[data-theme='light'] .obsidian-app .border-rose-200,
+html[data-theme='light'] .obsidian-app .border-rose-300 { border-color: #fda4af; }
+
+/* Keep dark hero banners (.panorama & /login left panel) crisp white in light mode */
+html[data-theme='light'] .obsidian-app .panorama h2,
+html[data-theme='light'] .obsidian-app .panorama p,
+html[data-theme='light'] .obsidian-app .panorama span,
+html[data-theme='light'] .obsidian-app .keep-dark-panel h1,
+html[data-theme='light'] .obsidian-app .keep-dark-panel h2,
+html[data-theme='light'] .obsidian-app .keep-dark-panel strong,
+html[data-theme='light'] .obsidian-app .keep-dark-panel .text-white {
+  color: #ffffff;
+}
+html[data-theme='light'] .obsidian-app .keep-dark-panel p,
+html[data-theme='light'] .obsidian-app .keep-dark-panel .text-neutral-200,
+html[data-theme='light'] .obsidian-app .keep-dark-panel .text-neutral-300 {
+  color: #e2e8f0;
+}
+html[data-theme='light'] .obsidian-app .keep-dark-panel .border-white\/10,
+html[data-theme='light'] .obsidian-app .keep-dark-panel .border-white\/15 {
+  border-color: rgba(255, 255, 255, 0.2);
+}
+html[data-theme='light'] .obsidian-app .panorama small {
+  color: #f59723;
+}
+
+/* StatusBadge high-contrast light mode polish */
+html[data-theme='light'] .obsidian-app span.bg-emerald-50,
+html[data-theme='light'] .obsidian-app span.bg-\[\#DCFCE7\],
+html[data-theme='light'] .obsidian-app span.bg-\[\#ecfdf5\] {
+  background-color: #ecfdf5;
+  color: #065f46;
+  border-color: #6ee7b7;
+}
 
 html[data-theme='light'] .obsidian-app button.bg-white,
 html[data-theme='light'] .obsidian-app a.bg-white {
