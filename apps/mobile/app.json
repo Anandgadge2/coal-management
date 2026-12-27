@@ -2,7 +2,7 @@
   "expo": {
     "name": "CoalFlow Field",
     "slug": "coalflow-field",
-    "version": "1.0.4",
+    "version": "1.0.5",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -17,12 +17,13 @@
       "bundleIdentifier": "com.coalflow.field",
       "infoPlist": {
         "NSCameraUsageDescription": "Scan trip and vehicle QR passes at mine gates and capture delivery proof photos.",
-        "NSPhotoLibraryUsageDescription": "Attach delivery receipt or grievance evidence photos."
+        "NSPhotoLibraryUsageDescription": "Attach delivery receipt or grievance evidence photos.",
+        "NSLocationWhenInUseUsageDescription": "Automatically attach your current GPS coordinates when submitting a grievance report."
       }
     },
     "android": {
       "package": "com.coalflow.field",
-      "versionCode": 5,
+      "versionCode": 6,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#070707"
@@ -30,7 +31,9 @@
       "permissions": [
         "CAMERA",
         "INTERNET",
-        "ACCESS_NETWORK_STATE"
+        "ACCESS_NETWORK_STATE",
+        "ACCESS_FINE_LOCATION",
+        "ACCESS_COARSE_LOCATION"
       ]
     },
     "extra": {
@@ -40,7 +43,19 @@
       }
     },
     "plugins": [
-      "expo-font"
+      "expo-font",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Allow CoalFlow Field to access your camera to capture delivery proof photos."
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Allow CoalFlow Field to attach your current GPS location to grievance reports."
+        }
+      ]
     ]
   }
 }
