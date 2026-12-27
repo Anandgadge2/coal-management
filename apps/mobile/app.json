@@ -2,13 +2,15 @@
   "expo": {
     "name": "CoalFlow Field",
     "slug": "coalflow-field",
-    "version": "1.0.2",
+    "version": "1.0.4",
     "orientation": "portrait",
-    "userInterfaceStyle": "light",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
     "scheme": "coalflow",
     "splash": {
+      "image": "./assets/splash-icon.png",
       "resizeMode": "contain",
-      "backgroundColor": "#0F172A"
+      "backgroundColor": "#070707"
     },
     "ios": {
       "supportsTablet": true,
@@ -20,7 +22,11 @@
     },
     "android": {
       "package": "com.coalflow.field",
-      "versionCode": 3,
+      "versionCode": 5,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#070707"
+      },
       "permissions": [
         "CAMERA",
         "INTERNET",

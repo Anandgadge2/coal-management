@@ -1,8 +1,98 @@
 import { NextRequest } from 'next/server';
-import { requirePermission } from '@/server/auth';
+import { requirePermission, requireSessionActor } from '@/server/auth';
+import { query } from '@/server/db';
 import { runIdempotentCommand } from '@/server/idempotency';
 import { jsonError, jsonOk } from '@/server/http';
 import { assertIsoDate, DomainError } from '@/domain/quota';
+
+export async function GET() {
+  try {
+    const actor = await requireSessionActor();
+    const role = actor.membership.role;
+    const params: unknown[] = [];
+    let whereSql = '';
+
+    if (role === 'driver') {
+      params.push(actor.userId);
+      whereSql = 'WHERE d.user_id = $1';
+    } else if (role === 'dispatcher') {
+      params.push(actor.membership.orgId);
+      whereSql = 'WHERE v.carrier_id = $1';
+    } else if (role === 'buyer') {
+      params.push(actor.membership.orgId);
+      whereSql = 'WHERE r.buyer_id = $1';
+    } else if (role === 'supplier_operator' || role === 'mine_manager' || role === 'gate_operator') {
+      if (actor.membership.siteId) {
+        params.push(actor.membership.siteId);
+        whereSql = 'WHERE t.site_id = $1';
+      }
+    }
+
+    const res = await query<{
+      id: string;
+      plate_no: string;
+      driver_name: string;
+      site_name: string;
+      destination_name: string | null;
+      planned_kg: string;
+      service_day: string;
+      state: string;
+      pass_short_ref: string | null;
+      pass_expires_at: string | null;
+      adjusted_deadline: string | null;
+      created_at: string;
+    }>(
+      `SELECT
+         t.id,
+         v.plate AS plate_no,
+         d.full_name AS driver_name,
+         s.name AS site_name,
+         dst.name AS destination_name,
+         t.planned_kg::text,
+         t.service_day::text,
+         t.state,
+         p.short_ref AS pass_short_ref,
+         p.expires_at::text AS pass_expires_at,
+         a.adjusted_deadline::text AS adjusted_deadline,
+         t.created_at::text
+       FROM trips t
+       JOIN vehicles v ON v.id = t.vehicle_id
+       JOIN drivers d ON d.id = t.driver_id
+       JOIN sites s ON s.id = t.site_id
+       JOIN allocations al ON al.id = t.allocation_id
+       JOIN requests r ON r.id = al.request_id
+       LEFT JOIN assignments a ON a.trip_id = t.id
+       LEFT JOIN transport_bookings tb ON tb.id = a.booking_id
+       LEFT JOIN destinations dst ON dst.id = tb.destination_id
+       LEFT JOIN passes p ON p.trip_id = t.id AND p.revoked_at IS NULL AND p.consumed_at IS NULL
+       ${whereSql}
+       ORDER BY t.created_at DESC
+       LIMIT 50`,
+      params,
+    );
+
+    return jsonOk({
+      items: res.rows.map((row) => ({
+        id: row.id,
+        code: row.pass_short_ref || `TRP-${row.id.slice(0, 8).toUpperCase()}`,
+        plate_no: row.plate_no,
+        driver_name: row.driver_name,
+        site_name: row.site_name,
+        destination_name: row.destination_name ?? 'Destination pending',
+        planned_kg: row.planned_kg,
+        service_day: row.service_day,
+        state: row.state,
+        pass_token: row.pass_short_ref,
+        pass_expires_at: row.pass_expires_at,
+        adjusted_deadline: row.adjusted_deadline,
+        created_at: row.created_at,
+      })),
+      asOf: new Date().toISOString(),
+    });
+  } catch (err) {
+    return jsonError(err);
+  }
+}
 
 export async function POST(req: NextRequest) {
   try {

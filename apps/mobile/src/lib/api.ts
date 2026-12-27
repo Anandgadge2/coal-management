@@ -1,5 +1,16 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+export class ApiError extends Error {
+  status: number;
+  code?: string;
+  constructor(message: string, status: number, code?: string) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+    this.code = code;
+  }
+}
+
 export interface MobileUser {
   userId: string;
   displayName: string;
@@ -7,6 +18,8 @@ export interface MobileUser {
   role: string;
   orgId: string;
   orgName: string;
+  orgKind?: string;
+  siteName?: string | null;
 }
 
 export interface PendingCommand {
@@ -25,8 +38,18 @@ const API_URL_KEY = 'coalflow_api_url';
 const SESSION_KEY = 'coalflow_mobile_user';
 const TOKEN_KEY = 'coalflow_mobile_token';
 const QUEUE_KEY = 'coalflow_offline_queue';
+const THEME_KEY = 'coalflow_theme_mode';
 
 export const DEFAULT_API_URL = 'https://coal-frontend-pugarch.vercel.app/api/v1';
+
+export async function loadThemeMode(): Promise<'dark' | 'light'> {
+  const saved = await AsyncStorage.getItem(THEME_KEY);
+  return saved === 'light' ? 'light' : 'dark';
+}
+
+export async function saveThemeMode(mode: 'dark' | 'light'): Promise<void> {
+  await AsyncStorage.setItem(THEME_KEY, mode);
+}
 
 export async function getAuthToken(): Promise<string | null> {
   return AsyncStorage.getItem(TOKEN_KEY);
@@ -157,7 +180,12 @@ export async function apiRequest<T = unknown>(
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw new Error((data as { message?: string }).message || `Request failed (${res.status})`);
+    const errBody = data as { message?: string; error?: string; code?: string };
+    throw new ApiError(
+      errBody.message || errBody.error || `Request failed (${res.status})`,
+      res.status,
+      errBody.code,
+    );
   }
   return data as T;
 }
