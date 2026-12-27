@@ -117,14 +117,27 @@ export async function enqueueOfflineCommand(
   return next;
 }
 
+export async function clearOfflineQueue(): Promise<void> {
+  await AsyncStorage.removeItem(QUEUE_KEY);
+}
+
+export async function removeOfflineCommand(key: string): Promise<PendingCommand[]> {
+  const current = await loadOfflineQueue();
+  const next = current.filter((cmd) => cmd.key !== key);
+  await AsyncStorage.setItem(QUEUE_KEY, JSON.stringify(next));
+  return next;
+}
+
 export async function flushOfflineQueue(): Promise<{
   sent: number;
   remaining: PendingCommand[];
+  firstError?: string;
 }> {
   const [baseUrl, token] = await Promise.all([getApiBaseUrl(), getAuthToken()]);
   const current = await loadOfflineQueue();
   const remaining: PendingCommand[] = [];
   let sent = 0;
+  let firstError: string | undefined;
 
   for (const cmd of current) {
     try {
@@ -142,26 +155,36 @@ export async function flushOfflineQueue(): Promise<{
       if (res.ok) {
         sent++;
       } else {
-        const text = await res.text().catch(() => `HTTP ${res.status}`);
+        const raw = await res.text().catch(() => '');
+        let friendly = `HTTP ${res.status}`;
+        try {
+          const parsed = JSON.parse(raw) as { message?: string; error?: string };
+          friendly = parsed.message || parsed.error || friendly;
+        } catch {
+          if (raw) friendly = raw.slice(0, 140);
+        }
+        if (!firstError) firstError = friendly;
         remaining.push({
           ...cmd,
           attempts: cmd.attempts + 1,
           status: 'failed',
-          lastError: text.slice(0, 140),
+          lastError: friendly,
         });
       }
     } catch (e) {
+      const msg = e instanceof Error ? e.message : 'Network unavailable';
+      if (!firstError) firstError = msg;
       remaining.push({
         ...cmd,
         attempts: cmd.attempts + 1,
         status: 'queued',
-        lastError: e instanceof Error ? e.message : 'Network unavailable',
+        lastError: msg,
       });
     }
   }
 
   await AsyncStorage.setItem(QUEUE_KEY, JSON.stringify(remaining));
-  return { sent, remaining };
+  return { sent, remaining, firstError };
 }
 
 export async function apiRequest<T = unknown>(

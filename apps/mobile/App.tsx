@@ -27,11 +27,13 @@ import {
   ApiError,
   DEFAULT_API_URL,
   apiRequest,
+  clearOfflineQueue,
   enqueueOfflineCommand,
   flushOfflineQueue,
   loadMobileUser,
   loadOfflineQueue,
   loadThemeMode,
+  removeOfflineCommand,
   saveAuthToken,
   saveMobileUser,
   saveThemeMode,
@@ -709,15 +711,59 @@ function CoalFlowApp() {
     setLastSyncedAt(null);
   }
 
+  async function handleClearQueue() {
+    Alert.alert(
+      'Clear offline queue?',
+      'This will remove all stuck/pending offline items from this device. Live synced data on the server will not be affected.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Clear all',
+          style: 'destructive',
+          onPress: async () => {
+            await clearOfflineQueue();
+            setPendingQueue([]);
+          },
+        },
+      ],
+    );
+  }
+
+  async function handleRemoveQueueItem(key: string) {
+    const next = await removeOfflineCommand(key);
+    setPendingQueue(next);
+  }
+
   async function handleSyncNow() {
     setSyncing(true);
     try {
       const res = await flushOfflineQueue();
       setPendingQueue(res.remaining);
-      Alert.alert(
-        'Sync complete',
-        `Sent ${res.sent} item(s). ${res.remaining.length} remaining in offline queue.`,
-      );
+      if (res.remaining.length > 0 && res.firstError) {
+        const hasFailed = res.remaining.some((c) => c.status === 'failed');
+        Alert.alert(
+          'Sync incomplete',
+          `Sent ${res.sent} item(s), ${res.remaining.length} failed.\n\nReason: ${res.firstError}`,
+          hasFailed
+            ? [
+                { text: 'OK', style: 'cancel' },
+                {
+                  text: 'Clear failed',
+                  style: 'destructive',
+                  onPress: async () => {
+                    await clearOfflineQueue();
+                    setPendingQueue([]);
+                  },
+                },
+              ]
+            : [{ text: 'OK' }],
+        );
+      } else {
+        Alert.alert(
+          'Sync complete',
+          `Sent ${res.sent} item(s). ${res.remaining.length} remaining in offline queue.`,
+        );
+      }
       await loadWorkspaceData();
     } finally {
       setSyncing(false);
@@ -1442,6 +1488,16 @@ function CoalFlowApp() {
                   </>
                 )}
               </TouchableOpacity>
+              {pendingQueue.length > 0 ? (
+                <TouchableOpacity
+                  onPress={handleClearQueue}
+                  activeOpacity={0.8}
+                  style={styles.subtleDangerLink}
+                >
+                  <Ionicons name="trash-outline" size={14} color={theme.dangerText} />
+                  <Text style={styles.subtleDangerLinkText}>Clear stuck offline items</Text>
+                </TouchableOpacity>
+              ) : null}
             </View>
           </View>
         )}
@@ -1988,17 +2044,31 @@ function CoalFlowApp() {
               />
               {pendingQueue.length > 0 ? (
                 <View style={styles.queuePreviewList}>
-                  {pendingQueue.slice(0, 3).map((item) => (
-                    <View key={item.key} style={styles.queuePreviewRow}>
-                      <Ionicons
-                        name={item.status === 'failed' ? 'warning' : 'time-outline'}
-                        size={14}
-                        color={item.status === 'failed' ? theme.dangerText : theme.warnText}
-                      />
-                      <Text style={styles.queuePreviewText} numberOfLines={1}>
-                        {item.operation}
-                      </Text>
-                      <Text style={styles.queuePreviewStatus}>{item.status.toUpperCase()}</Text>
+                  {pendingQueue.slice(0, 5).map((item) => (
+                    <View key={item.key} style={styles.queuePreviewItem}>
+                      <View style={styles.queuePreviewRow}>
+                        <Ionicons
+                          name={item.status === 'failed' ? 'warning' : 'time-outline'}
+                          size={14}
+                          color={item.status === 'failed' ? theme.dangerText : theme.warnText}
+                        />
+                        <Text style={styles.queuePreviewText} numberOfLines={1}>
+                          {item.operation}
+                        </Text>
+                        <Text style={styles.queuePreviewStatus}>{item.status.toUpperCase()}</Text>
+                        <TouchableOpacity
+                          onPress={() => handleRemoveQueueItem(item.key)}
+                          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                          accessibilityLabel="Remove item"
+                        >
+                          <Ionicons name="close-circle" size={16} color={theme.mutedLight} />
+                        </TouchableOpacity>
+                      </View>
+                      {item.lastError ? (
+                        <Text style={styles.queuePreviewError} numberOfLines={2}>
+                          {item.lastError}
+                        </Text>
+                      ) : null}
                     </View>
                   ))}
                 </View>
@@ -2948,6 +3018,12 @@ function createStyles(t: CoalFlowPalette) {
       borderWidth: 1,
       borderColor: t.borderSoft,
     },
+    queuePreviewItem: {
+      gap: 3,
+      paddingVertical: 4,
+      borderBottomWidth: 1,
+      borderBottomColor: t.borderSoft,
+    },
     queuePreviewRow: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -2955,6 +3031,16 @@ function createStyles(t: CoalFlowPalette) {
     },
     queuePreviewText: { flex: 1, fontSize: 12, fontWeight: '600', color: t.ink },
     queuePreviewStatus: { fontSize: 10, fontWeight: '800', color: t.mutedLight },
+    queuePreviewError: { fontSize: 11, color: t.dangerText, paddingLeft: 22 },
+    subtleDangerLink: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 6,
+      marginTop: 10,
+      paddingVertical: 6,
+    },
+    subtleDangerLinkText: { fontSize: 12, fontWeight: '700', color: t.dangerText },
 
     // Empty States
     emptyCard: {
