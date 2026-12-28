@@ -1,21 +1,8 @@
 import type { Metadata } from 'next';
-import { IBM_Plex_Sans, IBM_Plex_Mono } from 'next/font/google';
 import './globals.css';
 import './experience.css';
 import { QueryProvider } from '@/components/QueryProvider';
 import { PortalSessionProvider } from '@/components/PortalSessionProvider';
-
-const ibmPlexSans = IBM_Plex_Sans({
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
-  variable: '--font-ibm-plex-sans',
-});
-
-const ibmPlexMono = IBM_Plex_Mono({
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
-  variable: '--font-ibm-plex-mono',
-});
 
 export const metadata: Metadata = {
   title: 'CoalFlow · Coal Allocation, Dispatch & Gate Operations',
@@ -34,7 +21,6 @@ export default function RootLayout({
       data-theme="dark"
       data-scroll-behavior="smooth"
       suppressHydrationWarning
-      className={`${ibmPlexSans.variable} ${ibmPlexMono.variable}`}
     >
       <head>
         <script

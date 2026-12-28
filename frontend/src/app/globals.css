@@ -797,9 +797,7 @@ html[data-theme='light'] main > section:not(.relative) thead th {
   color: #475569;
   border-color: #e2e8f0;
 }
-html[data-theme='light'] main > div .bg-black\/40,
-html[data-theme='light'] main > div .bg-black\/50,
-html[data-theme='light'] main > div .bg-black\/60 {
+html[data-theme='light'] main > div .bg-black\/40 {
   background-color: #fff7ed;
   border-color: #fed7aa;
   color: #9a3412;
@@ -841,6 +839,14 @@ html[data-theme='light'] main > div .border-white\/10,
 html[data-theme='light'] main > div .border-white\/15,
 html[data-theme='light'] main > div .border-white\/20 {
   border-color: #e2e8f0;
+}
+html[data-theme='light'] main > section:not(.relative) .bg-black\/50,
+html[data-theme='light'] main > section:not(.relative) .bg-black\/60,
+html[data-theme='light'] main > div .bg-black\/50,
+html[data-theme='light'] main > div .bg-black\/60 {
+  background-color: #fff7ed;
+  border-color: #fed7aa;
+  color: #9a3412;
 }
 html[data-theme='light'] main > section:not(.relative) .divide-white\/8 > :not(:first-child),
 html[data-theme='light'] main > div .divide-white\/8 > :not(:first-child),
