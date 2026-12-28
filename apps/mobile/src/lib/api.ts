@@ -39,8 +39,39 @@ const SESSION_KEY = 'coalflow_mobile_user';
 const TOKEN_KEY = 'coalflow_mobile_token';
 const QUEUE_KEY = 'coalflow_offline_queue';
 const THEME_KEY = 'coalflow_theme_mode';
+const CACHE_KEY = 'coalflow_workspace_cache';
 
 export const DEFAULT_API_URL = 'https://coal-frontend-pugarch.vercel.app/api/v1';
+
+export interface WorkspaceCache {
+  trips: unknown[];
+  queueItems: unknown[];
+  cases: unknown[];
+  master: unknown;
+  lastSyncedAt: string | null;
+}
+
+export async function loadWorkspaceCache(): Promise<WorkspaceCache | null> {
+  const raw = await AsyncStorage.getItem(CACHE_KEY);
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw) as WorkspaceCache;
+  } catch {
+    return null;
+  }
+}
+
+export async function saveWorkspaceCache(cache: WorkspaceCache): Promise<void> {
+  try {
+    await AsyncStorage.setItem(CACHE_KEY, JSON.stringify(cache));
+  } catch {
+    // Non-fatal cache error
+  }
+}
+
+export async function clearWorkspaceCache(): Promise<void> {
+  await AsyncStorage.removeItem(CACHE_KEY);
+}
 
 export async function loadThemeMode(): Promise<'dark' | 'light'> {
   const saved = await AsyncStorage.getItem(THEME_KEY);

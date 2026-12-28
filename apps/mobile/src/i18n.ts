@@ -37,9 +37,9 @@ const STRINGS: Record<string, Record<MobileLocale, string>> = {
     'or-IN': 'ବ୍ୟକ୍ତିଗତ: ଆପଣଙ୍କ ଟ୍ରାନ୍ସପୋର୍ଟର ଏହି ଅଭିଯୋଗ ଦେଖିପାରିବେ ନାହିଁ।',
   },
   offlineBadge: {
-    'en-IN': 'Offline-ready cache',
-    'hi-IN': 'ऑफ़लाइन कैश तैयार',
-    'or-IN': 'ଅଫଲାଇନ୍ କ୍ୟାସ୍ ପ୍ରସ୍ତୁତ',
+    'en-IN': 'All updates are saved and up to date',
+    'hi-IN': 'सभी अपडेट सहेजे गए और अद्यतन हैं',
+    'or-IN': 'ସବୁ ଅପଡେଟ୍ ସୁରକ୍ଷିତ ଏବଂ ଅଦ୍ୟତନ ଅଛି',
   },
 };
 

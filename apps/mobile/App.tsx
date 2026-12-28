@@ -27,20 +27,25 @@ import QRCode from 'react-native-qrcode-svg';
 import * as Location from 'expo-location';
 import { CameraModal } from './src/components/CameraModal';
 import { FeedbackModal, type FeedbackModalState } from './src/components/FeedbackModal';
+import { CoalFlowHaulAnimation } from './src/components/CoalFlowHaulAnimation';
+import { MapPickerModal, type SelectedLocation } from './src/components/MapPickerModal';
 import {
   ApiError,
   DEFAULT_API_URL,
   apiRequest,
   clearOfflineQueue,
+  clearWorkspaceCache,
   enqueueOfflineCommand,
   flushOfflineQueue,
   loadMobileUser,
   loadOfflineQueue,
   loadThemeMode,
+  loadWorkspaceCache,
   removeOfflineCommand,
   saveAuthToken,
   saveMobileUser,
   saveThemeMode,
+  saveWorkspaceCache,
   setApiBaseUrl,
   type MobileUser,
   type PendingCommand,
@@ -430,12 +435,15 @@ function CoalFlowApp() {
   const authCardAnim = useRef(new Animated.Value(0)).current;
   const tabFadeAnim = useRef(new Animated.Value(1)).current;
 
-  // Grievance form (offline-first + automatic GPS)
+  // Grievance form (offline-first + automatic GPS + map picker)
   const [caseCategory, setCaseCategory] = useState<'revenue' | 'rto' | 'stoppage' | 'unclear'>(
     'rto',
   );
+  const [otherCategoryDetail, setOtherCategoryDetail] = useState('');
   const [caseLandmark, setCaseLandmark] = useState('');
   const [caseText, setCaseText] = useState('');
+  const [submittingGrievance, setSubmittingGrievance] = useState(false);
+  const [mapPickerVisible, setMapPickerVisible] = useState(false);
   const [gpsStatus, setGpsStatus] = useState<'idle' | 'loading' | 'ready' | 'denied' | 'error'>(
     'idle',
   );
@@ -451,6 +459,8 @@ function CoalFlowApp() {
   const [proofRef, setProofRef] = useState('');
   const [deliveryPhotoUri, setDeliveryPhotoUri] = useState<string | null>(null);
   const [cameraVisible, setCameraVisible] = useState(false);
+  const [submittingDeliveryId, setSubmittingDeliveryId] = useState<string | null>(null);
+  const [submittingCheckIn, setSubmittingCheckIn] = useState(false);
 
   // Portal-themed animated feedback modal
   const [feedback, setFeedback] = useState<FeedbackModalState>({
@@ -479,14 +489,25 @@ function CoalFlowApp() {
 
   useEffect(() => {
     (async () => {
-      const [savedUser, savedCmds, savedTheme] = await Promise.all([
+      const [savedUser, savedCmds, savedTheme, cached] = await Promise.all([
         loadMobileUser(),
         loadOfflineQueue(),
         loadThemeMode(),
+        loadWorkspaceCache(),
       ]);
       // Always bind app to the configured production endpoint
       await setApiBaseUrl(DEFAULT_API_URL);
       setThemeMode(savedTheme);
+      // Hydrate immediately from local cache for instant first paint
+      if (cached) {
+        if (Array.isArray(cached.trips)) setTrips(cached.trips as TripItem[]);
+        if (Array.isArray(cached.queueItems)) setQueueItems(cached.queueItems as QueueItem[]);
+        if (Array.isArray(cached.cases)) setCases(cached.cases as CaseItem[]);
+        if (cached.master && typeof cached.master === 'object') {
+          setMaster(cached.master as MasterOptions);
+        }
+        if (cached.lastSyncedAt) setLastSyncedAt(cached.lastSyncedAt);
+      }
       setUser(savedUser);
       setPendingQueue(savedCmds);
       setBooting(false);
@@ -600,35 +621,43 @@ function CoalFlowApp() {
         }
       };
 
+      let nextTrips = trips;
+      let nextQueue = queueItems;
+      let nextMaster = master;
+      let nextCases = cases;
+
       if (tripsRes.status === 'fulfilled') {
-        setTrips((tripsRes.value as { items?: TripItem[] }).items ?? []);
+        nextTrips = (tripsRes.value as { items?: TripItem[] }).items ?? [];
+        setTrips(nextTrips);
       } else {
         checkError('Trips', tripsRes);
       }
 
       if (qRes.status === 'fulfilled') {
-        setQueueItems((qRes.value as { items?: QueueItem[] }).items ?? []);
+        nextQueue = (qRes.value as { items?: QueueItem[] }).items ?? [];
+        setQueueItems(nextQueue);
       } else {
         checkError('Queue', qRes);
       }
 
       if (mRes.status === 'fulfilled') {
-        setMaster(mRes.value as MasterOptions);
+        nextMaster = mRes.value as MasterOptions;
+        setMaster(nextMaster);
       } else {
         checkError('Options', mRes);
       }
 
       if (shouldFetchCases && cRes) {
         if (cRes.status === 'fulfilled') {
-          setCases((cRes.value as { items?: CaseItem[] }).items ?? []);
+          nextCases = (cRes.value as { items?: CaseItem[] }).items ?? [];
+          setCases(nextCases);
         } else {
           checkError('Grievances', cRes);
         }
       }
 
       if (unauthorized) {
-        await saveAuthToken(null);
-        await saveMobileUser(null);
+        await Promise.all([saveAuthToken(null), saveMobileUser(null), clearWorkspaceCache()]);
         setUser(null);
         setTrips([]);
         setQueueItems([]);
@@ -641,9 +670,15 @@ function CoalFlowApp() {
         setSyncError(failedMessages[0]);
       } else {
         const now = new Date();
-        setLastSyncedAt(
-          `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`,
-        );
+        const stamp = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+        setLastSyncedAt(stamp);
+        void saveWorkspaceCache({
+          trips: nextTrips,
+          queueItems: nextQueue,
+          cases: nextCases,
+          master: nextMaster,
+          lastSyncedAt: stamp,
+        });
       }
     } finally {
       setRefreshing(false);
@@ -722,8 +757,7 @@ function CoalFlowApp() {
   }
 
   async function handleLogout() {
-    await saveAuthToken(null);
-    await saveMobileUser(null);
+    await Promise.all([saveAuthToken(null), saveMobileUser(null), clearWorkspaceCache()]);
     setDriverTab('home');
     setTransporterTab('home');
     setUser(null);
@@ -757,13 +791,34 @@ function CoalFlowApp() {
     setPendingQueue(next);
   }
 
-  const captureCurrentLocation = useCallback(async () => {
+  const handleMapSelect = useCallback(async (loc: SelectedLocation) => {
+    setGpsCoords({ lat: loc.lat, lng: loc.lng, accuracy: null, place: null });
+    setGpsStatus('ready');
+    try {
+      const rev = await Location.reverseGeocodeAsync({
+        latitude: loc.lat,
+        longitude: loc.lng,
+      });
+      const first = rev[0];
+      if (first) {
+        const place = [first.name || first.street, first.city || first.subregion]
+          .filter(Boolean)
+          .slice(0, 2)
+          .join(', ');
+        setGpsCoords((prev) => (prev ? { ...prev, place } : prev));
+      }
+    } catch {
+      // Optional reverse geocoding
+    }
+  }, []);
+
+  const fetchGpsCoords = useCallback(async (): Promise<SelectedLocation | null> => {
     setGpsStatus('loading');
     try {
       const { status } = await Location.requestForegroundPermissionsAsync();
       if (status !== 'granted') {
         setGpsStatus('denied');
-        return;
+        return null;
       }
       const pos = await Location.getCurrentPositionAsync({
         accuracy: Location.Accuracy.Balanced,
@@ -790,10 +845,16 @@ function CoalFlowApp() {
         place,
       });
       setGpsStatus('ready');
+      return { lat, lng };
     } catch {
       setGpsStatus('error');
+      return null;
     }
   }, []);
+
+  const captureCurrentLocation = useCallback(async () => {
+    await fetchGpsCoords();
+  }, [fetchGpsCoords]);
 
   // Automatically fetch GPS location when Driver opens the Grievances tab
   useEffect(() => {
@@ -848,7 +909,19 @@ function CoalFlowApp() {
   }
 
   async function submitGrievance() {
+    if (submittingGrievance) return;
     const desc = caseText.trim();
+    const otherText = otherCategoryDetail.trim();
+    if (caseCategory === 'unclear' && !otherText) {
+      setFeedback({
+        visible: true,
+        tone: 'error',
+        title: 'Specify issue type',
+        message: 'Please enter what the "Other" issue is about.',
+        primaryLabel: 'Got it',
+      });
+      return;
+    }
     if (desc.length < 10) {
       setFeedback({
         visible: true,
@@ -870,6 +943,10 @@ function CoalFlowApp() {
       });
       return;
     }
+
+    setSubmittingGrievance(true);
+    const fullDescription =
+      caseCategory === 'unclear' && otherText ? `[${otherText}] ${desc}` : desc;
     const gpsTag = gpsCoords
       ? `${gpsCoords.place ? `${gpsCoords.place} ` : ''}(${gpsCoords.lat.toFixed(5)}, ${gpsCoords.lng.toFixed(5)})`
       : '';
@@ -879,10 +956,23 @@ function CoalFlowApp() {
       tripId,
       category: caseCategory,
       occurredAt: new Date().toISOString(),
-      description: desc,
+      description: fullDescription,
       landmark: combinedLandmark || undefined,
     };
     const key = `grv-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+
+    // Optimistic UI: prepend instant entry, clear form, show confirmation right away
+    const optimisticId = `temp-${Date.now()}`;
+    const optimisticItem: CaseItem = {
+      id: optimisticId,
+      ticketCode: 'SUBMITTING',
+      tripId,
+      category: caseCategory,
+      jurisdiction: gpsCoords?.place || 'Sending to queue',
+      status: 'received',
+    };
+    setCases((prev) => [optimisticItem, ...prev]);
+
     try {
       const created = await apiRequest<{ ticketCode?: string }>('/cases', {
         method: 'POST',
@@ -891,17 +981,30 @@ function CoalFlowApp() {
       });
       setCaseText('');
       setCaseLandmark('');
-      await loadWorkspaceData();
+      setOtherCategoryDetail('');
+      // Update optimistic card immediately with real ticket code, refresh silently in background
+      setCases((prev) =>
+        prev.map((c) =>
+          c.id === optimisticId
+            ? {
+                ...c,
+                ticketCode: created.ticketCode || 'SUBMITTED',
+                jurisdiction: gpsCoords?.place || 'Routed to queue',
+              }
+            : c,
+        ),
+      );
       setFeedback({
         visible: true,
         tone: 'success',
         title: 'Grievance Submitted',
         badgeText: created.ticketCode || undefined,
-        message:
-          'Your private ticket has been securely routed to the authority queue. Your transporter cannot view it.',
+        message: 'Your private report has been received. Your transporter cannot view it.',
         primaryLabel: 'Done',
       });
+      void loadWorkspaceData();
     } catch (e) {
+      setCases((prev) => prev.filter((c) => c.id !== optimisticId));
       if (e instanceof ApiError && e.status >= 400 && e.status < 500) {
         setFeedback({
           visible: true,
@@ -922,17 +1025,21 @@ function CoalFlowApp() {
       setPendingQueue(next);
       setCaseText('');
       setCaseLandmark('');
+      setOtherCategoryDetail('');
       setFeedback({
         visible: true,
         tone: 'warning',
-        title: 'Saved offline',
-        message: `${tr('syncPending', locale)}. Your report will upload when you tap Sync now.`,
+        title: 'Saved on device',
+        message: 'No connection right now. Your report will send automatically when you tap Sync.',
         primaryLabel: 'OK',
       });
+    } finally {
+      setSubmittingGrievance(false);
     }
   }
 
   async function submitDeliveryProof(tripId: string) {
+    if (submittingDeliveryId) return;
     const receivedKg = Math.round(Number(receivedTonnes) * 1000);
     if (!Number.isSafeInteger(receivedKg) || receivedKg <= 0) {
       setFeedback({
@@ -944,6 +1051,7 @@ function CoalFlowApp() {
       });
       return;
     }
+    setSubmittingDeliveryId(tripId);
     const baseRef = proofRef.trim() || `POD-${Date.now()}`;
     const payload = {
       receivedKg,
@@ -960,7 +1068,6 @@ function CoalFlowApp() {
       setReceivedTonnes('');
       setProofRef('');
       setDeliveryPhotoUri(null);
-      await loadWorkspaceData();
       setFeedback({
         visible: true,
         tone: 'success',
@@ -969,6 +1076,7 @@ function CoalFlowApp() {
         message: 'Receiver confirmation is now pending for this trip.',
         primaryLabel: 'Done',
       });
+      void loadWorkspaceData();
     } catch (e) {
       if (e instanceof ApiError && e.status >= 400 && e.status < 500) {
         setFeedback({
@@ -991,23 +1099,39 @@ function CoalFlowApp() {
       setFeedback({
         visible: true,
         tone: 'warning',
-        title: 'Saved offline',
-        message: 'Delivery proof has been queued. Tap Sync now when back online.',
+        title: 'Saved on device',
+        message: 'No connection right now. Delivery proof will send when you tap Sync.',
         primaryLabel: 'OK',
       });
+    } finally {
+      setSubmittingDeliveryId(null);
     }
   }
 
   async function submitCheckIn() {
+    if (submittingCheckIn) return;
     const dests = [dest1, dest2, dest3];
     if (!poolId || !pointId || !vehicleId || !driverId) {
-      Alert.alert('Missing fields', 'Select Pool, Reporting Point, Vehicle, and Driver.');
+      setFeedback({
+        visible: true,
+        tone: 'error',
+        title: 'Missing fields',
+        message: 'Select Pool, Reporting Point, Vehicle, and Driver.',
+        primaryLabel: 'OK',
+      });
       return;
     }
     if (dests.some((d) => !d) || new Set(dests).size !== 3) {
-      Alert.alert('Invalid destinations', 'Select 3 distinct destination preferences.');
+      setFeedback({
+        visible: true,
+        tone: 'error',
+        title: 'Invalid destinations',
+        message: 'Select 3 distinct destination preferences.',
+        primaryLabel: 'OK',
+      });
       return;
     }
+    setSubmittingCheckIn(true);
     try {
       const res = await apiRequest<{ seq: string }>('/queue/check-in', {
         method: 'POST',
@@ -1019,11 +1143,26 @@ function CoalFlowApp() {
           destinationIds: dests,
         }),
       });
-      Alert.alert('Checked in', `Assigned immutable FIFO position #${res.seq}`);
-      await loadWorkspaceData();
+      setFeedback({
+        visible: true,
+        tone: 'success',
+        title: 'Checked In',
+        badgeText: `FIFO #${res.seq}`,
+        message: 'Your vehicle has joined the queue.',
+        primaryLabel: 'View Queue',
+      });
       setTransporterTab('queue');
+      void loadWorkspaceData();
     } catch (e) {
-      Alert.alert('Check-in failed', e instanceof Error ? e.message : 'Unable to check in.');
+      setFeedback({
+        visible: true,
+        tone: 'error',
+        title: 'Check-in failed',
+        message: e instanceof Error ? e.message : 'Unable to check in.',
+        primaryLabel: 'OK',
+      });
+    } finally {
+      setSubmittingCheckIn(false);
     }
   }
 
@@ -1115,15 +1254,9 @@ function CoalFlowApp() {
                   },
                 ]}
               >
-                <View style={styles.authEyebrow}>
-                  <View style={styles.authEyebrowDot} />
-                  <Text style={styles.authEyebrowText}>FIELD OPERATIONS</Text>
-                </View>
+                <CoalFlowHaulAnimation theme={theme} />
                 <Text style={styles.authTitle}>{tr('appTitle', locale)}</Text>
-                <Text style={styles.authSubtitle}>
-                  Sign in to access assigned trips, FIFO queue check-in, QR gate passes, and
-                  grievance reporting.
-                </Text>
+                <Text style={styles.authSubtitle}>Dispatch & Fleet</Text>
               </Animated.View>
 
               <Animated.View
@@ -1238,10 +1371,13 @@ function CoalFlowApp() {
                   disabled={authBusy}
                   onPress={handleLogin}
                   activeOpacity={0.85}
-                  style={[styles.primaryBtn, authBusy && { opacity: 0.75 }]}
+                  style={[styles.primaryBtn, authBusy && { opacity: 0.8 }]}
                 >
                   {authBusy ? (
-                    <ActivityIndicator size="small" color={theme.primaryOn} />
+                    <>
+                      <ActivityIndicator size="small" color={theme.primaryOn} />
+                      <Text style={styles.primaryBtnText}>Signing in...</Text>
+                    </>
                   ) : (
                     <>
                       <Text style={styles.primaryBtnText}>{tr('signIn', locale)}</Text>
@@ -1251,43 +1387,13 @@ function CoalFlowApp() {
                 </TouchableOpacity>
                 </View>
               </Animated.View>
-
-              {/* Rearranged sleek segmented language control below the card */}
-              <View style={styles.authLangBar}>
-                <Ionicons name="globe-outline" size={15} color={theme.mutedLight} />
-                <View style={styles.authLangSegment}>
-                  {LOCALE_OPTIONS.map((opt) => {
-                    const active = locale === opt.code;
-                    return (
-                      <TouchableOpacity
-                        key={opt.code}
-                        onPress={() => setLocale(opt.code)}
-                        activeOpacity={0.75}
-                        style={[
-                          styles.authLangBtn,
-                          active && styles.authLangBtnActive,
-                        ]}
-                      >
-                        <Text
-                          style={[
-                            styles.authLangText,
-                            active && styles.authLangTextActive,
-                          ]}
-                        >
-                          {opt.label}
-                        </Text>
-                      </TouchableOpacity>
-                    );
-                  })}
-                </View>
-              </View>
             </View>
 
             {/* Footer */}
             <View style={styles.authFooter}>
               <Ionicons name="shield-checkmark-outline" size={14} color={theme.mutedLight} />
               <Text style={styles.authFooterText}>
-                Secured CoalFlow Session · v1.0.5
+                Secured session · v1.0.6
               </Text>
             </View>
           </ScrollView>
@@ -1523,7 +1629,7 @@ function CoalFlowApp() {
               )}
               <KpiCard
                 icon={pendingQueue.length > 0 ? 'cloud-upload' : 'cloud-done'}
-                label="Pending Sync"
+                label="Pending"
                 value={pendingQueue.length}
                 bg={theme.surface}
                 border={pendingQueue.length > 0 ? theme.warnBorder : theme.border}
@@ -1598,12 +1704,14 @@ function CoalFlowApp() {
 
             <View style={[styles.card, theme.mode === 'light' && SHADOW.card]}>
               <SectionHeading
-                icon={pendingQueue.length > 0 ? 'cloud-offline' : 'cloud-done'}
-                title="Offline Sync Queue"
+                icon={pendingQueue.length > 0 ? 'cloud-upload' : 'checkmark-circle'}
+                title="Updates & Sync"
                 subtitle={
                   pendingQueue.length === 0
-                    ? tr('offlineBadge', locale)
-                    : `${pendingQueue.length} item(s) — ${tr('syncPending', locale)}`
+                    ? lastSyncedAt
+                      ? `Up to date · ${lastSyncedAt}`
+                      : 'Up to date'
+                    : `${pendingQueue.length} update(s) waiting to send`
                 }
                 theme={theme}
                 styles={styles}
@@ -1612,10 +1720,13 @@ function CoalFlowApp() {
                 disabled={syncing}
                 onPress={handleSyncNow}
                 activeOpacity={0.8}
-                style={styles.secondaryBtn}
+                style={[styles.secondaryBtn, syncing && { opacity: 0.8 }]}
               >
                 {syncing ? (
-                  <ActivityIndicator size="small" color={theme.primaryText} />
+                  <>
+                    <ActivityIndicator size="small" color={theme.primaryText} />
+                    <Text style={styles.secondaryBtnText}>Syncing...</Text>
+                  </>
                 ) : (
                   <>
                     <Ionicons name="sync" size={16} color={theme.primaryText} />
@@ -1745,7 +1856,10 @@ function CoalFlowApp() {
                   return (
                     <TouchableOpacity
                       key={cat.key}
-                      onPress={() => setCaseCategory(cat.key)}
+                      onPress={() => {
+                        setCaseCategory(cat.key);
+                        if (cat.key !== 'unclear') setOtherCategoryDetail('');
+                      }}
                       activeOpacity={0.75}
                       style={[styles.catCard, active && styles.chipActive]}
                     >
@@ -1762,7 +1876,23 @@ function CoalFlowApp() {
                 })}
               </View>
 
-              <Text style={styles.label}>Current GPS Location (auto)</Text>
+              {caseCategory === 'unclear' ? (
+                <View style={{ marginTop: 2 }}>
+                  <Text style={styles.label}>Specify issue type</Text>
+                  <View style={styles.inputWrap}>
+                    <Ionicons name="create-outline" size={17} color={theme.primaryText} />
+                    <TextInput
+                      value={otherCategoryDetail}
+                      onChangeText={setOtherCategoryDetail}
+                      placeholder="e.g. Weighbridge slip, Gate delay..."
+                      placeholderTextColor={theme.mutedLight}
+                      style={styles.inputInner}
+                    />
+                  </View>
+                </View>
+              ) : null}
+
+              <Text style={styles.label}>Location / Landmark</Text>
               <View style={styles.gpsCard}>
                 <View style={styles.gpsIconWrap}>
                   <Ionicons
@@ -1779,57 +1909,70 @@ function CoalFlowApp() {
                 </View>
                 <View style={{ flex: 1, minWidth: 0 }}>
                   {gpsStatus === 'loading' ? (
-                    <Text style={styles.gpsCoordsText}>Detecting coordinates...</Text>
+                    <Text style={styles.gpsCoordsText}>Locating...</Text>
                   ) : gpsStatus === 'ready' && gpsCoords ? (
                     <>
                       <Text style={styles.gpsCoordsText} numberOfLines={1}>
                         {formatCoordsText(gpsCoords.lat, gpsCoords.lng)}
                       </Text>
                       <Text style={styles.gpsSubText} numberOfLines={1}>
-                        {gpsCoords.place ? `${gpsCoords.place}` : 'GPS locked'}
+                        {gpsCoords.place ? `${gpsCoords.place}` : 'Pinned location'}
                         {gpsCoords.accuracy ? ` · ±${Math.round(gpsCoords.accuracy)}m` : ''}
                       </Text>
                     </>
                   ) : gpsStatus === 'denied' ? (
                     <>
-                      <Text style={styles.gpsCoordsText}>Location permission denied</Text>
-                      <Text style={styles.gpsSubText}>Tap refresh to allow GPS</Text>
+                      <Text style={styles.gpsCoordsText}>Location permission needed</Text>
+                      <Text style={styles.gpsSubText}>Use GPS or pick on map</Text>
                     </>
                   ) : (
                     <>
-                      <Text style={styles.gpsCoordsText}>GPS not captured yet</Text>
-                      <Text style={styles.gpsSubText}>Tap refresh to detect coordinates</Text>
+                      <Text style={styles.gpsCoordsText}>No location selected</Text>
+                      <Text style={styles.gpsSubText}>Fetch GPS or pick on map</Text>
                     </>
                   )}
                 </View>
+              </View>
+
+              <View style={styles.locationBtnRow}>
                 <TouchableOpacity
                   onPress={captureCurrentLocation}
                   disabled={gpsStatus === 'loading'}
                   activeOpacity={0.75}
-                  style={styles.gpsRefreshBtn}
-                  accessibilityLabel="Refresh GPS location"
+                  style={styles.locationActionBtn}
                 >
                   {gpsStatus === 'loading' ? (
                     <ActivityIndicator size="small" color={theme.primaryText} />
                   ) : (
-                    <Ionicons name="locate" size={16} color={theme.primaryText} />
+                    <Ionicons name="locate" size={15} color={theme.primaryText} />
                   )}
+                  <Text style={styles.locationActionText}>
+                    {gpsStatus === 'loading' ? 'Locating...' : 'Use GPS'}
+                  </Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  onPress={() => setMapPickerVisible(true)}
+                  activeOpacity={0.75}
+                  style={styles.locationActionBtn}
+                >
+                  <Ionicons name="map-outline" size={15} color={theme.primaryText} />
+                  <Text style={styles.locationActionText}>Pick on Map</Text>
                 </TouchableOpacity>
               </View>
 
-              <Text style={styles.label}>Landmark (optional)</Text>
-              <View style={styles.inputWrap}>
-                <Ionicons name="location-outline" size={17} color={theme.mutedLight} />
+              <View style={[styles.inputWrap, { marginTop: 10 }]}>
+                <Ionicons name="flag-outline" size={16} color={theme.mutedLight} />
                 <TextInput
                   value={caseLandmark}
                   onChangeText={setCaseLandmark}
-                  placeholder="Near mine gate or highway milestone"
+                  placeholder="Optional landmark note"
                   placeholderTextColor={theme.mutedLight}
                   style={styles.inputInner}
                 />
               </View>
 
-              <Text style={styles.label}>Incident description (min 10 chars)</Text>
+              <Text style={styles.label}>Description</Text>
               <TextInput
                 value={caseText}
                 onChangeText={setCaseText}
@@ -1841,12 +1984,22 @@ function CoalFlowApp() {
               />
 
               <TouchableOpacity
+                disabled={submittingGrievance}
                 onPress={submitGrievance}
                 activeOpacity={0.85}
-                style={styles.primaryBtn}
+                style={[styles.primaryBtn, submittingGrievance && { opacity: 0.8 }]}
               >
-                <Ionicons name="paper-plane" size={17} color={theme.primaryOn} />
-                <Text style={styles.primaryBtnText}>{tr('submitGrievance', locale)}</Text>
+                {submittingGrievance ? (
+                  <>
+                    <ActivityIndicator size="small" color={theme.primaryOn} />
+                    <Text style={styles.primaryBtnText}>Submitting...</Text>
+                  </>
+                ) : (
+                  <>
+                    <Ionicons name="paper-plane" size={17} color={theme.primaryOn} />
+                    <Text style={styles.primaryBtnText}>{tr('submitGrievance', locale)}</Text>
+                  </>
+                )}
               </TouchableOpacity>
             </View>
 
@@ -1993,12 +2146,22 @@ function CoalFlowApp() {
               />
 
               <TouchableOpacity
+                disabled={submittingCheckIn}
                 onPress={submitCheckIn}
                 activeOpacity={0.85}
-                style={styles.primaryBtn}
+                style={[styles.primaryBtn, submittingCheckIn && { opacity: 0.8 }]}
               >
-                <Ionicons name="add-circle" size={18} color={theme.primaryOn} />
-                <Text style={styles.primaryBtnText}>{tr('submitCheckIn', locale)}</Text>
+                {submittingCheckIn ? (
+                  <>
+                    <ActivityIndicator size="small" color={theme.primaryOn} />
+                    <Text style={styles.primaryBtnText}>Submitting...</Text>
+                  </>
+                ) : (
+                  <>
+                    <Ionicons name="add-circle" size={18} color={theme.primaryOn} />
+                    <Text style={styles.primaryBtnText}>{tr('submitCheckIn', locale)}</Text>
+                  </>
+                )}
               </TouchableOpacity>
             </View>
           </View>
@@ -2170,29 +2333,37 @@ function CoalFlowApp() {
                       ) : (
                         <TouchableOpacity
                           onPress={() => setCameraVisible(true)}
-                          activeOpacity={0.75}
+                          activeOpacity={0.72}
                           style={styles.photoDropBtn}
                         >
                           <View style={styles.photoDropIcon}>
                             <Ionicons name="camera" size={18} color={theme.primaryText} />
                           </View>
-                          <View style={{ flex: 1 }}>
-                            <Text style={styles.photoDropTitle}>Open Camera</Text>
-                            <Text style={styles.photoDropSub}>
-                              Front/rear · Flash · Zoom supported
-                            </Text>
-                          </View>
-                          <Ionicons name="chevron-forward" size={16} color={theme.mutedLight} />
+                          <Text style={styles.photoDropTitle}>Open Camera</Text>
+                          <Ionicons name="chevron-forward" size={16} color={theme.mutedLight} style={{ marginLeft: 'auto' }} />
                         </TouchableOpacity>
                       )}
 
                       <TouchableOpacity
+                        disabled={submittingDeliveryId === t.id}
                         onPress={() => submitDeliveryProof(t.id)}
                         activeOpacity={0.8}
-                        style={styles.secondaryBtn}
+                        style={[
+                          styles.secondaryBtn,
+                          submittingDeliveryId === t.id && { opacity: 0.8 },
+                        ]}
                       >
-                        <Ionicons name="checkmark-done" size={17} color={theme.primaryText} />
-                        <Text style={styles.secondaryBtnText}>Send Delivery Proof</Text>
+                        {submittingDeliveryId === t.id ? (
+                          <>
+                            <ActivityIndicator size="small" color={theme.primaryText} />
+                            <Text style={styles.secondaryBtnText}>Submitting...</Text>
+                          </>
+                        ) : (
+                          <>
+                            <Ionicons name="checkmark-done" size={17} color={theme.primaryText} />
+                            <Text style={styles.secondaryBtnText}>Send Delivery Proof</Text>
+                          </>
+                        )}
                       </TouchableOpacity>
                     </View>
                   )}
@@ -2202,9 +2373,10 @@ function CoalFlowApp() {
           </View>
         )}
 
-        {/* =================== PROFILE TAB =================== */}
+        {/* =================== PROFILE TAB (Minimalist Modern) =================== */}
         {currentTab === 'profile' && (
           <View style={styles.section}>
+            {/* Clean Compact Identity Card */}
             <View style={[styles.card, theme.mode === 'light' && SHADOW.card]}>
               <View style={styles.profileHeader}>
                 <View style={styles.avatar}>
@@ -2217,206 +2389,182 @@ function CoalFlowApp() {
                   <Text style={styles.profileEmail} numberOfLines={1}>
                     {user.email}
                   </Text>
-                  <View style={styles.inlineRow}>
+                  <View style={styles.profileMetaRow}>
                     <StatusBadge label={formattedRole} theme={theme} styles={styles} />
-                    {user.orgKind ? (
-                      <View style={styles.orgKindPill}>
-                        <Text style={styles.orgKindText}>{user.orgKind.toUpperCase()}</Text>
-                      </View>
-                    ) : null}
-                  </View>
-                </View>
-              </View>
-
-              <View style={styles.infoDivider}>
-                <View style={styles.infoRow}>
-                  <View style={styles.infoIconBox}>
-                    <Ionicons name="business-outline" size={15} color={theme.primaryText} />
-                  </View>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.infoLabel}>Organisation</Text>
-                    <Text style={styles.infoText}>{user.orgName}</Text>
-                  </View>
-                </View>
-                {user.siteName ? (
-                  <View style={styles.infoRow}>
-                    <View style={styles.infoIconBox}>
-                      <Ionicons name="location-outline" size={15} color={theme.primaryText} />
-                    </View>
-                    <View style={{ flex: 1 }}>
-                      <Text style={styles.infoLabel}>Assigned Site</Text>
-                      <Text style={styles.infoText}>{user.siteName}</Text>
-                    </View>
-                  </View>
-                ) : null}
-                <View style={styles.infoRow}>
-                  <View style={styles.infoIconBox}>
-                    <Ionicons name="phone-portrait-outline" size={15} color={theme.primaryText} />
-                  </View>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.infoLabel}>Application</Text>
-                    <Text style={styles.infoText}>CoalFlow Field · v1.0.5</Text>
+                    <Text style={styles.profileOrgInline} numberOfLines={1}>
+                      {user.orgName}
+                    </Text>
                   </View>
                 </View>
               </View>
             </View>
 
-            {/* Sync & Offline Queue Card */}
-            <View style={[styles.card, theme.mode === 'light' && SHADOW.card]}>
-              <SectionHeading
-                icon={
-                  syncError
-                    ? 'alert-circle'
-                    : pendingQueue.length > 0
-                      ? 'cloud-upload'
-                      : 'cloud-done'
-                }
-                title="Data Sync Status"
-                subtitle={
-                  syncError
-                    ? 'Sync issue — tap button below to retry'
-                    : pendingQueue.length > 0
-                      ? `${pendingQueue.length} item(s) queued offline`
+            {/* Single Grouped Settings Card */}
+            <View style={[styles.settingsGroup, theme.mode === 'light' && SHADOW.card]}>
+              {/* Sync Row */}
+              <View style={styles.settingRow}>
+                <View style={styles.infoIconBox}>
+                  <Ionicons
+                    name={pendingQueue.length > 0 ? 'cloud-upload-outline' : 'checkmark-circle-outline'}
+                    size={16}
+                    color={pendingQueue.length > 0 ? theme.warnText : theme.primaryText}
+                  />
+                </View>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text style={styles.settingTitle}>Sync</Text>
+                  <Text style={styles.settingSub} numberOfLines={1}>
+                    {pendingQueue.length > 0
+                      ? `${pendingQueue.length} waiting to send`
                       : lastSyncedAt
-                        ? `All synced · Last updated ${lastSyncedAt}`
-                        : 'Connected to CoalFlow Portal'
-                }
-                theme={theme}
-                styles={styles}
-              />
+                        ? `Updated ${lastSyncedAt}`
+                        : 'Up to date'}
+                  </Text>
+                </View>
+                <TouchableOpacity
+                  disabled={syncing || refreshing}
+                  onPress={handleSyncNow}
+                  activeOpacity={0.75}
+                  style={styles.settingActionPill}
+                >
+                  {syncing || refreshing ? (
+                    <ActivityIndicator size="small" color={theme.primaryText} />
+                  ) : (
+                    <>
+                      <Ionicons name="sync" size={13} color={theme.primaryText} />
+                      <Text style={styles.settingActionText}>Sync</Text>
+                    </>
+                  )}
+                </TouchableOpacity>
+              </View>
+
               {pendingQueue.length > 0 ? (
-                <View style={styles.queuePreviewList}>
-                  {pendingQueue.slice(0, 5).map((item) => (
+                <View style={styles.queueInlineBox}>
+                  {pendingQueue.slice(0, 4).map((item) => (
                     <View key={item.key} style={styles.queuePreviewItem}>
                       <View style={styles.queuePreviewRow}>
                         <Ionicons
                           name={item.status === 'failed' ? 'warning' : 'time-outline'}
-                          size={14}
+                          size={13}
                           color={item.status === 'failed' ? theme.dangerText : theme.warnText}
                         />
                         <Text style={styles.queuePreviewText} numberOfLines={1}>
                           {item.operation}
                         </Text>
-                        <Text style={styles.queuePreviewStatus}>{item.status.toUpperCase()}</Text>
                         <TouchableOpacity
                           onPress={() => handleRemoveQueueItem(item.key)}
                           hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                          accessibilityLabel="Remove item"
                         >
                           <Ionicons name="close-circle" size={16} color={theme.mutedLight} />
                         </TouchableOpacity>
                       </View>
                       {item.lastError ? (
-                        <Text style={styles.queuePreviewError} numberOfLines={2}>
+                        <Text style={styles.queuePreviewError} numberOfLines={1}>
                           {item.lastError}
                         </Text>
                       ) : null}
                     </View>
                   ))}
+                  <TouchableOpacity onPress={handleClearQueue} style={styles.clearInlineLink}>
+                    <Text style={styles.subtleDangerLinkText}>Clear stuck items</Text>
+                  </TouchableOpacity>
                 </View>
               ) : null}
-              <TouchableOpacity
-                disabled={syncing || refreshing}
-                onPress={async () => {
-                  await handleSyncNow();
-                }}
-                activeOpacity={0.8}
-                style={styles.secondaryBtn}
-              >
-                {syncing || refreshing ? (
-                  <ActivityIndicator size="small" color={theme.primaryText} />
-                ) : (
-                  <>
-                    <Ionicons name="sync" size={16} color={theme.primaryText} />
-                    <Text style={styles.secondaryBtnText}>{tr('syncNow', locale)}</Text>
-                  </>
-                )}
-              </TouchableOpacity>
-            </View>
 
-            <View style={[styles.card, theme.mode === 'light' && SHADOW.card]}>
-              <SectionHeading
-                icon={themeMode === 'dark' ? 'moon' : 'sunny'}
-                title="Appearance"
-                subtitle="Switch between Obsidian Dark and Light mode"
-                theme={theme}
-                styles={styles}
-              />
-              <View style={styles.themeSwitchRow}>
-                <TouchableOpacity
-                  onPress={() => setExplicitTheme('dark')}
-                  activeOpacity={0.75}
-                  style={[
-                    styles.themeChoiceBtn,
-                    themeMode === 'dark' && styles.themeChoiceBtnActive,
-                  ]}
-                >
+              <View style={styles.settingDivider} />
+
+              {/* Theme Row */}
+              <View style={styles.settingRow}>
+                <View style={styles.infoIconBox}>
                   <Ionicons
-                    name="moon"
+                    name={themeMode === 'dark' ? 'moon-outline' : 'sunny-outline'}
                     size={16}
-                    color={themeMode === 'dark' ? theme.primaryOn : theme.muted}
+                    color={theme.primaryText}
                   />
-                  <Text
+                </View>
+                <Text style={[styles.settingTitle, { flex: 1 }]}>Theme</Text>
+                <View style={styles.inlineSegment}>
+                  <TouchableOpacity
+                    onPress={() => setExplicitTheme('dark')}
+                    activeOpacity={0.75}
                     style={[
-                      styles.themeChoiceText,
-                      themeMode === 'dark' && styles.themeChoiceTextActive,
+                      styles.inlineSegBtn,
+                      themeMode === 'dark' && styles.inlineSegBtnActive,
                     ]}
                   >
-                    Dark
-                  </Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  onPress={() => setExplicitTheme('light')}
-                  activeOpacity={0.75}
-                  style={[
-                    styles.themeChoiceBtn,
-                    themeMode === 'light' && styles.themeChoiceBtnActive,
-                  ]}
-                >
-                  <Ionicons
-                    name="sunny"
-                    size={16}
-                    color={themeMode === 'light' ? theme.primaryOn : theme.muted}
-                  />
-                  <Text
-                    style={[
-                      styles.themeChoiceText,
-                      themeMode === 'light' && styles.themeChoiceTextActive,
-                    ]}
-                  >
-                    Light
-                  </Text>
-                </TouchableOpacity>
-              </View>
-            </View>
-
-            <View style={[styles.card, theme.mode === 'light' && SHADOW.card]}>
-              <SectionHeading
-                icon="globe"
-                title="Language"
-                subtitle="Switch app language anytime"
-                theme={theme}
-                styles={styles}
-              />
-              <View style={[styles.chipWrap, { marginTop: 12 }]}>
-                {LOCALE_OPTIONS.map((opt) => {
-                  const active = locale === opt.code;
-                  return (
-                    <TouchableOpacity
-                      key={opt.code}
-                      onPress={() => setLocale(opt.code)}
-                      activeOpacity={0.75}
-                      style={[styles.chip, active && styles.chipActive]}
+                    <Ionicons
+                      name="moon"
+                      size={12}
+                      color={themeMode === 'dark' ? theme.primaryOn : theme.muted}
+                    />
+                    <Text
+                      style={[
+                        styles.inlineSegText,
+                        themeMode === 'dark' && styles.inlineSegTextActive,
+                      ]}
                     >
-                      {active && (
-                        <Ionicons name="checkmark-circle" size={15} color={theme.primaryOn} />
-                      )}
-                      <Text style={[styles.chipText, active && styles.chipTextActive]}>
-                        {opt.label}
-                      </Text>
-                    </TouchableOpacity>
-                  );
-                })}
+                      Dark
+                    </Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    onPress={() => setExplicitTheme('light')}
+                    activeOpacity={0.75}
+                    style={[
+                      styles.inlineSegBtn,
+                      themeMode === 'light' && styles.inlineSegBtnActive,
+                    ]}
+                  >
+                    <Ionicons
+                      name="sunny"
+                      size={12}
+                      color={themeMode === 'light' ? theme.primaryOn : theme.muted}
+                    />
+                    <Text
+                      style={[
+                        styles.inlineSegText,
+                        themeMode === 'light' && styles.inlineSegTextActive,
+                      ]}
+                    >
+                      Light
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+
+              <View style={styles.settingDivider} />
+
+              {/* Language Row */}
+              <View style={styles.settingRow}>
+                <View style={styles.infoIconBox}>
+                  <Ionicons name="globe-outline" size={16} color={theme.primaryText} />
+                </View>
+                <Text style={[styles.settingTitle, { flex: 1 }]}>Language</Text>
+                <View style={styles.inlineSegment}>
+                  {LOCALE_OPTIONS.map((opt) => {
+                    const active = locale === opt.code;
+                    const shortLabel =
+                      opt.code === 'en-IN' ? 'EN' : opt.code === 'hi-IN' ? 'हि' : 'ଓଡ଼ି';
+                    return (
+                      <TouchableOpacity
+                        key={opt.code}
+                        onPress={() => setLocale(opt.code)}
+                        activeOpacity={0.75}
+                        style={[
+                          styles.inlineSegBtn,
+                          active && styles.inlineSegBtnActive,
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            styles.inlineSegText,
+                            active && styles.inlineSegTextActive,
+                          ]}
+                        >
+                          {shortLabel}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
               </View>
             </View>
 
@@ -2428,6 +2576,8 @@ function CoalFlowApp() {
               <Ionicons name="log-out-outline" size={18} color={theme.dangerText} />
               <Text style={styles.dangerBtnText}>{tr('signOut', locale)}</Text>
             </TouchableOpacity>
+
+            <Text style={styles.profileVersionFooter}>CoalFlow Field · v1.0.6</Text>
           </View>
         )}
         </Animated.View>
@@ -2485,6 +2635,17 @@ function CoalFlowApp() {
         theme={theme}
         onClose={() => setCameraVisible(false)}
         onCapture={(uri) => setDeliveryPhotoUri(uri)}
+      />
+
+      {/* Full-screen zoomable Normal/Satellite map picker for Grievances */}
+      <MapPickerModal
+        visible={mapPickerVisible}
+        initialLat={gpsCoords?.lat ?? 20.9517}
+        initialLng={gpsCoords?.lng ?? 85.0985}
+        theme={theme}
+        onClose={() => setMapPickerVisible(false)}
+        onConfirm={handleMapSelect}
+        onRequestGps={fetchGpsCoords}
       />
     </View>
   );
@@ -3021,6 +3182,134 @@ function createStyles(t: CoalFlowPalette) {
       backgroundColor: t.primarySoft,
       alignItems: 'center',
       justifyContent: 'center',
+    },
+    locationBtnRow: {
+      flexDirection: 'row',
+      gap: 8,
+      marginTop: 8,
+    },
+    locationActionBtn: {
+      flex: 1,
+      minHeight: 40,
+      borderRadius: t.radiusControl,
+      borderWidth: 1,
+      borderColor: t.primaryBorder,
+      backgroundColor: t.primarySoft,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 6,
+    },
+    locationActionText: {
+      fontSize: 12,
+      fontWeight: '800',
+      color: t.primaryText,
+    },
+    profileMetaRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+    },
+    profileOrgInline: {
+      flex: 1,
+      fontSize: 12,
+      color: t.muted,
+      fontWeight: '600',
+    },
+    settingsGroup: {
+      backgroundColor: t.surface,
+      borderRadius: t.radiusCard,
+      borderWidth: 1,
+      borderColor: t.border,
+      overflow: 'hidden',
+    },
+    settingRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 12,
+      paddingHorizontal: 16,
+      paddingVertical: 14,
+    },
+    settingTitle: {
+      fontSize: 14,
+      fontWeight: '700',
+      color: t.ink,
+    },
+    settingSub: {
+      fontSize: 12,
+      color: t.muted,
+      marginTop: 1,
+    },
+    settingDivider: {
+      height: 1,
+      backgroundColor: t.borderSoft,
+      marginLeft: 60,
+    },
+    settingActionPill: {
+      minHeight: 34,
+      paddingHorizontal: 12,
+      borderRadius: 999,
+      backgroundColor: t.primarySoft,
+      borderWidth: 1,
+      borderColor: t.primaryBorder,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 5,
+    },
+    settingActionText: {
+      fontSize: 12,
+      fontWeight: '800',
+      color: t.primaryText,
+    },
+    queueInlineBox: {
+      marginHorizontal: 16,
+      marginBottom: 12,
+      padding: 10,
+      borderRadius: t.radiusControl,
+      backgroundColor: t.surfaceSubtle,
+      borderWidth: 1,
+      borderColor: t.borderSoft,
+      gap: 4,
+    },
+    clearInlineLink: {
+      alignSelf: 'flex-end',
+      paddingTop: 4,
+    },
+    inlineSegment: {
+      flexDirection: 'row',
+      backgroundColor: t.surfaceSubtle,
+      borderRadius: 8,
+      borderWidth: 1,
+      borderColor: t.border,
+      padding: 2,
+      gap: 2,
+    },
+    inlineSegBtn: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 4,
+      paddingHorizontal: 10,
+      paddingVertical: 5,
+      borderRadius: 6,
+    },
+    inlineSegBtnActive: {
+      backgroundColor: t.primary,
+    },
+    inlineSegText: {
+      fontSize: 12,
+      fontWeight: '700',
+      color: t.muted,
+    },
+    inlineSegTextActive: {
+      color: t.primaryOn,
+      fontWeight: '800',
+    },
+    profileVersionFooter: {
+      textAlign: 'center',
+      fontSize: 12,
+      color: t.mutedLight,
+      fontWeight: '600',
+      marginTop: 4,
     },
     photoLabel: {
       fontSize: 10,
