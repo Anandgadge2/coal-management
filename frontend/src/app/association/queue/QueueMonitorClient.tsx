@@ -5,6 +5,7 @@ import { RefreshCw, Play, Clock3, AlertCircle, Eye } from 'lucide-react';
 import { AppShell } from '@/components/AppShell';
 import { PaginationBar } from '@/components/PaginationBar';
 import { RecordDetailModal } from '@/components/RecordDetailModal';
+import { formatShortId } from '@/domain/format';
 import { StatusBadge } from '@/components/StatusBadge';
 import type { ActorSession } from '@/server/auth';
 
@@ -239,7 +240,7 @@ export function QueueMonitorClient({ actor }: { actor: ActorSession }) {
         fields={
           selected
             ? [
-                { label: 'Queue Entry ID', value: selected.id, mono: true, fullWidth: true },
+                { label: 'Queue Entry ID', value: formatShortId(selected.id, 'QE'), mono: true },
                 { label: 'Sequence Number', value: `#${selected.seq}`, mono: true },
                 { label: 'Vehicle Plate', value: selected.plate_no, mono: true },
                 {

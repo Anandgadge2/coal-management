@@ -5,6 +5,7 @@ import { CheckCircle2, XCircle, RefreshCw, AlertCircle, Eye } from 'lucide-react
 import { AppShell } from '@/components/AppShell';
 import { PaginationBar } from '@/components/PaginationBar';
 import { RecordDetailModal } from '@/components/RecordDetailModal';
+import { formatShortId } from '@/domain/format';
 import { StatusBadge } from '@/components/StatusBadge';
 import type { ActorSession } from '@/server/auth';
 
@@ -236,7 +237,7 @@ export function BookingDeskClient({ actor, title = 'Association Booking Desk' }:
         fields={
           selected
             ? [
-                { label: 'Booking ID', value: selected.id, mono: true, fullWidth: true },
+                { label: 'Booking ID', value: formatShortId(selected.id, 'BK'), mono: true },
                 { label: 'Origin Site', value: selected.site_name },
                 { label: 'Destination', value: selected.destination_name },
                 {

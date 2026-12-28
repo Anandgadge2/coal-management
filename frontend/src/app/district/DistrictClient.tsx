@@ -18,6 +18,7 @@ import { KpiCard, KpiGrid } from '@/components/KpiCard';
 import { StatusBadge } from '@/components/StatusBadge';
 import { DataTable, type ColumnDef } from '@/components/DataTable';
 import { RecordDetailModal } from '@/components/RecordDetailModal';
+import { formatShortId } from '@/domain/format';
 
 export interface ReportingPointLoadRow {
   id: string;
@@ -499,7 +500,7 @@ export function DistrictClient({ data }: { data: DistrictOverviewData }) {
         fields={
           selectedPoint
             ? [
-                { label: 'Point ID', value: selectedPoint.id, mono: true, fullWidth: true },
+                { label: 'Point ID', value: formatShortId(selectedPoint.id, 'PT'), mono: true },
                 { label: 'Point Code', value: selectedPoint.code, mono: true },
                 { label: 'District Code', value: selectedPoint.districtCode, mono: true },
                 { label: 'FIFO Pool', value: selectedPoint.poolName },

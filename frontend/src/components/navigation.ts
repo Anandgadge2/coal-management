@@ -17,6 +17,7 @@ import {
   Settings,
   MessageSquareWarning,
   Layers,
+  MapPin,
 } from 'lucide-react';
 import type { Role } from '@/domain/types';
 import { t, type Locale } from '@/i18n';
@@ -256,6 +257,13 @@ const NAV_ITEMS: NavItem[] = [
     labelKey: 'nav.assocMembers',
     icon: Truck,
     roles: ['supervisor', 'administrator'],
+  },
+  {
+    href: '/admin/sites',
+    group: 'nav.admin',
+    labelKey: 'nav.sites',
+    icon: MapPin,
+    roles: ['administrator', 'supervisor', 'supplier_officer'],
   },
   {
     href: '/admin/reporting-points',

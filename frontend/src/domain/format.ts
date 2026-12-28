@@ -71,3 +71,18 @@ export function maskContact(contact: string | null | undefined): string {
 export function normalizePlate(plate: string): string {
   return plate.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
 }
+
+/**
+ * Formats a long UUID into a short, readable, unique display reference.
+ * Uses the trailing 6 uppercase hex characters (e.g. "f5000000-...-000000000002" -> "PT-000002"),
+ * so seeded records and random UUIDs both produce distinct, compact IDs.
+ */
+export function formatShortId(
+  id: string | null | undefined,
+  prefix?: string,
+): string {
+  if (!id) return '—';
+  const clean = id.replace(/-/g, '').trim().toUpperCase();
+  const short = clean.length > 6 ? clean.slice(-6) : clean;
+  return prefix ? `${prefix}-${short}` : short;
+}

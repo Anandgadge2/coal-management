@@ -3,14 +3,17 @@
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
+  AlertCircle,
   ArrowRight,
   Boxes,
   CalendarDays,
   CheckCircle2,
   Clock3,
   MapPin,
+  Pencil,
   Plus,
   Search,
+  Trash2,
   X,
 } from 'lucide-react';
 import { useDebouncedValue } from '@/lib/useDebouncedValue';
@@ -40,13 +43,19 @@ export function SitesClient({
   const [page, setPage] = useState(1);
   const pageSize = 10;
   const [notice, setNotice] = useState<string | null>(null);
-  const [showModal, setShowModal] = useState(false);
+  const [pageError, setPageError] = useState<string | null>(null);
 
+  const [showModal, setShowModal] = useState(false);
+  const [editing, setEditing] = useState<SiteRow | null>(null);
   const [name, setName] = useState('');
   const [code, setCode] = useState('');
   const [timezone, setTimezone] = useState('Asia/Kolkata');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const [deleteTarget, setDeleteTarget] = useState<SiteRow | null>(null);
+  const [deleteBusy, setDeleteBusy] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const filtered = useMemo(() => {
     const q = debouncedSearch.trim().toLowerCase();
@@ -65,36 +74,88 @@ export function SitesClient({
     [sites],
   );
 
+  function openCreate() {
+    setEditing(null);
+    setName('');
+    setCode('');
+    setTimezone('Asia/Kolkata');
+    setError(null);
+    setShowModal(true);
+  }
+
+  function openEdit(site: SiteRow) {
+    setEditing(site);
+    setName(site.name);
+    setCode(site.code);
+    setTimezone(site.timezone || 'Asia/Kolkata');
+    setError(null);
+    setShowModal(true);
+  }
+
   async function refreshSites() {
     const res = await fetch('/api/v1/sites').then((r) => r.json());
     if (Array.isArray(res.items)) setSites(res.items);
   }
 
-  async function handleCreate(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    setNotice(null);
+    setPageError(null);
     setBusy(true);
     try {
-      const res = await fetch('/api/v1/sites', {
-        method: 'POST',
+      const url = editing ? `/api/v1/sites/${editing.id}` : '/api/v1/sites';
+      const method = editing ? 'PATCH' : 'POST';
+      const res = await fetch(url, {
+        method,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name, code, timezone }),
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(data.message || 'Could not create site.');
+        setError(data.message || `Could not ${editing ? 'update' : 'create'} site.`);
         return;
       }
-      setNotice(`Created site "${data.item.name}" (${data.item.code}).`);
+      setNotice(
+        editing
+          ? `Updated site "${data.item.name}" (${data.item.code}).`
+          : `Created site "${data.item.name}" (${data.item.code}).`,
+      );
       setShowModal(false);
+      setEditing(null);
       setName('');
       setCode('');
       setTimezone('Asia/Kolkata');
       await refreshSites();
     } catch {
-      setError('Network error creating site.');
+      setError('Network error saving site.');
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function confirmDelete() {
+    if (!deleteTarget) return;
+    setDeleteBusy(true);
+    setDeleteError(null);
+    setNotice(null);
+    setPageError(null);
+    try {
+      const res = await fetch(`/api/v1/sites/${deleteTarget.id}`, {
+        method: 'DELETE',
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setDeleteError(data.message || 'Could not delete site.');
+        return;
+      }
+      setNotice(`Deleted site "${deleteTarget.name}" (${deleteTarget.code}).`);
+      setDeleteTarget(null);
+      await refreshSites();
+    } catch {
+      setDeleteError('Network error deleting site.');
+    } finally {
+      setDeleteBusy(false);
     }
   }
 
@@ -107,6 +168,15 @@ export function SitesClient({
         >
           <CheckCircle2 size={16} className="shrink-0" />
           <span>{notice}</span>
+        </div>
+      )}
+      {pageError && (
+        <div
+          role="alert"
+          className="flex items-center gap-2 border border-rose-500/40 bg-rose-950/30 px-4 py-3 text-xs font-semibold text-rose-300"
+        >
+          <AlertCircle size={16} className="shrink-0" />
+          <span>{pageError}</span>
         </div>
       )}
 
@@ -170,10 +240,7 @@ export function SitesClient({
             {canCreate && (
               <button
                 type="button"
-                onClick={() => {
-                  setError(null);
-                  setShowModal(true);
-                }}
+                onClick={openCreate}
                 className="inline-flex h-9 items-center gap-1.5 bg-[#f59723] px-4 text-xs font-bold uppercase tracking-wider text-black transition hover:bg-[#e0820f] cursor-pointer"
               >
                 <Plus size={14} />
@@ -193,7 +260,7 @@ export function SitesClient({
                 <th className="px-5 py-3.5 text-center">Listings</th>
                 <th className="px-5 py-3.5 text-center">Schedules</th>
                 <th className="px-5 py-3.5">Timezone</th>
-                <th className="px-5 py-3.5 text-right">Quick Action</th>
+                <th className="px-5 py-3.5 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-white/8">
@@ -217,12 +284,35 @@ export function SitesClient({
                     </td>
                     <td className="px-5 py-4 font-mono text-xs text-neutral-400">{s.timezone}</td>
                     <td className="px-5 py-4 text-right whitespace-nowrap">
-                      <Link
-                        href="/supply/schedules"
-                        className="inline-flex h-8 items-center gap-1 border border-[#f59723]/40 bg-[#f59723]/10 px-3 text-[11px] font-bold uppercase tracking-wider text-[#f59723] hover:bg-[#f59723] hover:text-black"
-                      >
-                        Schedules <ArrowRight size={12} />
-                      </Link>
+                      <div className="inline-flex items-center gap-2">
+                        {canCreate && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => openEdit(s)}
+                              className="inline-flex h-8 items-center gap-1 border border-white/15 bg-black/40 px-2.5 text-[11px] font-semibold text-neutral-200 transition hover:border-[#f59723] hover:text-[#f59723] cursor-pointer"
+                            >
+                              <Pencil size={12} /> Edit
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setDeleteError(null);
+                                setDeleteTarget(s);
+                              }}
+                              className="inline-flex h-8 items-center gap-1 border border-rose-500/35 bg-rose-950/20 px-2.5 text-[11px] font-semibold text-rose-300 transition hover:bg-rose-500/20 hover:text-rose-200 cursor-pointer"
+                            >
+                              <Trash2 size={12} /> Delete
+                            </button>
+                          </>
+                        )}
+                        <Link
+                          href="/supply/schedules"
+                          className="inline-flex h-8 items-center gap-1 border border-[#f59723]/40 bg-[#f59723]/10 px-2.5 text-[11px] font-bold uppercase tracking-wider text-[#f59723] hover:bg-[#f59723] hover:text-black"
+                        >
+                          Schedules <ArrowRight size={12} />
+                        </Link>
+                      </div>
                     </td>
                   </tr>
                 ))
@@ -238,12 +328,12 @@ export function SitesClient({
         />
       </div>
 
-      {/* Add Site Modal */}
+      {/* Add / Edit Site Modal */}
       {showModal && (
         <div
           role="dialog"
           aria-modal="true"
-          aria-label="Add new site or siding"
+          aria-label={editing ? 'Edit site or siding' : 'Add new site or siding'}
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-xs"
           onClick={() => !busy && setShowModal(false)}
         >
@@ -257,7 +347,7 @@ export function SitesClient({
                   Site Master
                 </p>
                 <h3 className="mt-1 text-base font-bold uppercase tracking-wide text-white">
-                  Add New Site / Siding
+                  {editing ? 'Edit Site / Siding' : 'Add New Site / Siding'}
                 </h3>
               </div>
               <button
@@ -276,7 +366,7 @@ export function SitesClient({
               </div>
             )}
 
-            <form onSubmit={handleCreate} className="space-y-4">
+            <form onSubmit={handleSubmit} className="space-y-4">
               <div>
                 <label className="block text-[10px] font-bold uppercase tracking-wider text-neutral-400 mb-1.5">
                   Site / Siding Name
@@ -329,10 +419,72 @@ export function SitesClient({
                   disabled={busy}
                   className="h-10 bg-[#f59723] px-5 text-xs font-bold uppercase tracking-wider text-black hover:bg-[#e0820f] disabled:opacity-60 cursor-pointer"
                 >
-                  {busy ? 'Creating…' : 'Create Site'}
+                  {busy ? 'Saving…' : editing ? 'Save Changes' : 'Create Site'}
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Delete Confirmation Modal */}
+      {deleteTarget && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Delete site confirmation"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-xs"
+          onClick={() => !deleteBusy && setDeleteTarget(null)}
+        >
+          <div
+            className="w-full max-w-md border border-rose-500/35 bg-[#111111] p-6 shadow-2xl space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3 border-b border-white/10 pb-3">
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-rose-400">
+                  Confirm Deletion
+                </p>
+                <h3 className="mt-1 text-base font-bold text-white">
+                  Delete {deleteTarget.name}?
+                </h3>
+              </div>
+              <button
+                type="button"
+                aria-label="Close modal"
+                onClick={() => setDeleteTarget(null)}
+                className="text-neutral-400 hover:text-white"
+              >
+                <X size={18} />
+              </button>
+            </div>
+            <p className="text-xs leading-relaxed text-neutral-300">
+              This will permanently remove site <strong className="font-mono text-white">{deleteTarget.code}</strong>.
+              Sites with linked supply listings or monthly schedules cannot be deleted.
+            </p>
+            {deleteError && (
+              <div className="border border-rose-500/40 bg-rose-950/30 px-3 py-2 text-xs font-semibold text-rose-300">
+                {deleteError}
+              </div>
+            )}
+            <div className="flex items-center justify-end gap-2.5 pt-1">
+              <button
+                type="button"
+                disabled={deleteBusy}
+                onClick={() => setDeleteTarget(null)}
+                className="h-10 border border-white/15 bg-black/40 px-4 text-xs font-bold uppercase tracking-wider text-neutral-300 hover:border-white/35 hover:text-white cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={deleteBusy}
+                onClick={confirmDelete}
+                className="h-10 bg-rose-600 px-5 text-xs font-bold uppercase tracking-wider text-white hover:bg-rose-500 disabled:opacity-60 cursor-pointer"
+              >
+                {deleteBusy ? 'Deleting…' : 'Delete Site'}
+              </button>
+            </div>
           </div>
         </div>
       )}

@@ -14,6 +14,8 @@ import {
   X,
   CheckCircle2,
   AlertCircle,
+  Pencil,
+  Trash2,
 } from 'lucide-react';
 import { AppShell } from '@/components/AppShell';
 import { KpiCard, KpiGrid } from '@/components/KpiCard';
@@ -86,6 +88,19 @@ export function SchedulesClient({ actor }: { actor: ActorSession }) {
   const [newSiteCode, setNewSiteCode] = useState('');
   const [newSiteBusy, setNewSiteBusy] = useState(false);
   const [newSiteError, setNewSiteError] = useState<string | null>(null);
+
+  // Edit / Delete schedule modal state
+  const [editTarget, setEditTarget] = useState<ScheduleRow | null>(null);
+  const [editGrade, setEditGrade] = useState('');
+  const [editMonth, setEditMonth] = useState('');
+  const [editTonnes, setEditTonnes] = useState('');
+  const [editStatus, setEditStatus] = useState('approved');
+  const [editBusy, setEditBusy] = useState(false);
+  const [editError, setEditError] = useState<string | null>(null);
+
+  const [deleteTarget, setDeleteTarget] = useState<ScheduleRow | null>(null);
+  const [deleteBusy, setDeleteBusy] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const canWrite = ['supplier_officer', 'supervisor', 'administrator'].includes(
     actor.membership.role,
@@ -226,6 +241,70 @@ export function SchedulesClient({ actor }: { actor: ActorSession }) {
       setAwardError(err instanceof Error ? err.message : 'Unable to record award.');
     } finally {
       setAwardBusy(false);
+    }
+  }
+
+  function openEditSchedule(row: ScheduleRow) {
+    setEditTarget(row);
+    setEditGrade(row.grade_code);
+    setEditMonth(row.month);
+    setEditTonnes(String(Number(row.scheduled_kg) / 1000));
+    setEditStatus(row.status);
+    setEditError(null);
+  }
+
+  async function submitEditSchedule(e: React.FormEvent) {
+    e.preventDefault();
+    if (!editTarget) return;
+    setEditError(null);
+    setNotice(null);
+    const qty = Number(editTonnes);
+    if (!Number.isFinite(qty) || qty <= 0) {
+      setEditError('Scheduled quantity must be greater than 0 tonnes.');
+      return;
+    }
+    setEditBusy(true);
+    try {
+      const res = await fetch(`/api/v1/schedules/${editTarget.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          gradeCode: editGrade.trim(),
+          month: editMonth,
+          scheduledKg: Math.round(qty * 1000),
+          status: editStatus,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || 'Failed to update schedule.');
+      setNotice(`Updated schedule for ${editTarget.site_name} (${formatMonthLabel(editMonth)}).`);
+      setEditTarget(null);
+      await load();
+    } catch (err) {
+      setEditError(err instanceof Error ? err.message : 'Unable to update schedule.');
+    } finally {
+      setEditBusy(false);
+    }
+  }
+
+  async function confirmDeleteSchedule() {
+    if (!deleteTarget) return;
+    setDeleteBusy(true);
+    setDeleteError(null);
+    setNotice(null);
+    try {
+      const res = await fetch(`/api/v1/schedules/${deleteTarget.id}`, {
+        method: 'DELETE',
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || 'Failed to delete schedule.');
+      setNotice(`Deleted schedule ${deleteTarget.grade_code} (${formatMonthLabel(deleteTarget.month)}).`);
+      setDeleteTarget(null);
+      await load();
+    } catch (err) {
+      setDeleteError(err instanceof Error ? err.message : 'Unable to delete schedule.');
+    } finally {
+      setDeleteBusy(false);
     }
   }
 
@@ -585,6 +664,23 @@ export function SchedulesClient({ actor }: { actor: ActorSession }) {
                               <Gavel size={12} />
                               Add E-Auction
                             </button>
+                            <button
+                              type="button"
+                              onClick={() => openEditSchedule(r)}
+                              className="inline-flex h-8 items-center gap-1 border border-white/15 bg-black/40 px-2.5 text-[11px] font-semibold text-neutral-200 transition hover:border-[#f59723] hover:text-[#f59723] cursor-pointer"
+                            >
+                              <Pencil size={12} /> Edit
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setDeleteError(null);
+                                setDeleteTarget(r);
+                              }}
+                              className="inline-flex h-8 items-center gap-1 border border-rose-500/35 bg-rose-950/20 px-2.5 text-[11px] font-semibold text-rose-300 transition hover:bg-rose-500/20 cursor-pointer"
+                            >
+                              <Trash2 size={12} /> Delete
+                            </button>
                             <Link
                               href="/supply"
                               className="inline-flex h-8 items-center gap-1 border border-white/15 bg-black/40 px-3 text-[11px] font-semibold text-neutral-300 transition hover:border-[#f59723] hover:text-[#f59723]"
@@ -820,6 +916,180 @@ export function SchedulesClient({ actor }: { actor: ActorSession }) {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Schedule Modal */}
+      {editTarget && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-xs"
+          onClick={() => !editBusy && setEditTarget(null)}
+        >
+          <div
+            className="w-full max-w-md border border-white/15 bg-[#111111] p-6 shadow-2xl space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3 border-b border-white/10 pb-3">
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#f59723]">
+                  Monthly Schedule
+                </p>
+                <h3 className="mt-1 text-base font-bold uppercase tracking-wide text-white">
+                  Edit Schedule
+                </h3>
+                <p className="mt-1 text-xs text-neutral-400">{editTarget.site_name}</p>
+              </div>
+              <button
+                type="button"
+                aria-label="Close modal"
+                onClick={() => setEditTarget(null)}
+                className="text-neutral-400 hover:text-white"
+              >
+                <X size={18} />
+              </button>
+            </div>
+            {editError && (
+              <div className="border border-rose-500/40 bg-rose-950/30 px-3 py-2 text-xs font-semibold text-rose-300">
+                {editError}
+              </div>
+            )}
+            <form onSubmit={submitEditSchedule} className="space-y-4">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-neutral-400 mb-1.5">
+                    Coal Grade
+                  </label>
+                  <input
+                    required
+                    value={editGrade}
+                    onChange={(e) => setEditGrade(e.target.value)}
+                    className="h-10 w-full border border-white/15 bg-[#0a0a0a] px-3 text-sm text-white focus:border-[#f59723] focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-neutral-400 mb-1.5">
+                    Target Month
+                  </label>
+                  <input
+                    required
+                    type="month"
+                    value={editMonth}
+                    onChange={(e) => setEditMonth(e.target.value)}
+                    className="h-10 w-full border border-white/15 bg-[#0a0a0a] px-3 text-sm text-white focus:border-[#f59723] focus:outline-none"
+                  />
+                </div>
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-neutral-400 mb-1.5">
+                    Scheduled Qty (Tonnes)
+                  </label>
+                  <input
+                    required
+                    type="number"
+                    min="0.001"
+                    step="0.001"
+                    value={editTonnes}
+                    onChange={(e) => setEditTonnes(e.target.value)}
+                    className="h-10 w-full border border-white/15 bg-[#0a0a0a] px-3 text-sm font-mono tabular-nums text-white focus:border-[#f59723] focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-neutral-400 mb-1.5">
+                    Status
+                  </label>
+                  <select
+                    value={editStatus}
+                    onChange={(e) => setEditStatus(e.target.value)}
+                    className="h-10 w-full border border-white/15 bg-[#0a0a0a] px-3 text-sm text-white focus:border-[#f59723] focus:outline-none"
+                  >
+                    <option value="approved">Approved</option>
+                    <option value="draft">Draft</option>
+                    <option value="closed">Closed</option>
+                  </select>
+                </div>
+              </div>
+              <div className="flex items-center justify-end gap-2.5 pt-1">
+                <button
+                  type="button"
+                  disabled={editBusy}
+                  onClick={() => setEditTarget(null)}
+                  className="h-10 border border-white/15 bg-black/40 px-4 text-xs font-bold uppercase tracking-wider text-neutral-300 hover:text-white cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={editBusy}
+                  className="h-10 bg-[#f59723] px-5 text-xs font-bold uppercase tracking-wider text-black hover:bg-[#e0820f] disabled:opacity-60 cursor-pointer"
+                >
+                  {editBusy ? 'Saving…' : 'Save Changes'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Delete Schedule Modal */}
+      {deleteTarget && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-xs"
+          onClick={() => !deleteBusy && setDeleteTarget(null)}
+        >
+          <div
+            className="w-full max-w-md border border-rose-500/35 bg-[#111111] p-6 shadow-2xl space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3 border-b border-white/10 pb-3">
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-rose-400">
+                  Confirm Deletion
+                </p>
+                <h3 className="mt-1 text-base font-bold text-white">
+                  Delete {deleteTarget.grade_code} ({deleteTarget.month})?
+                </h3>
+              </div>
+              <button
+                type="button"
+                aria-label="Close modal"
+                onClick={() => setDeleteTarget(null)}
+                className="text-neutral-400 hover:text-white"
+              >
+                <X size={18} />
+              </button>
+            </div>
+            <p className="text-xs leading-relaxed text-neutral-300">
+              Schedules with attached e-auction awards cannot be deleted.
+            </p>
+            {deleteError && (
+              <div className="border border-rose-500/40 bg-rose-950/30 px-3 py-2 text-xs font-semibold text-rose-300">
+                {deleteError}
+              </div>
+            )}
+            <div className="flex items-center justify-end gap-2.5 pt-1">
+              <button
+                type="button"
+                disabled={deleteBusy}
+                onClick={() => setDeleteTarget(null)}
+                className="h-10 border border-white/15 bg-black/40 px-4 text-xs font-bold uppercase tracking-wider text-neutral-300 hover:text-white cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={deleteBusy}
+                onClick={confirmDeleteSchedule}
+                className="h-10 bg-rose-600 px-5 text-xs font-bold uppercase tracking-wider text-white hover:bg-rose-500 disabled:opacity-60 cursor-pointer"
+              >
+                {deleteBusy ? 'Deleting…' : 'Delete Schedule'}
+              </button>
+            </div>
           </div>
         </div>
       )}

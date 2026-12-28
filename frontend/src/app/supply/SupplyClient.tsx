@@ -16,6 +16,8 @@ import {
   ChevronDown,
   X,
   CalendarDays,
+  Pencil,
+  Trash2,
 } from 'lucide-react';
 import { useDebouncedValue } from '@/lib/useDebouncedValue';
 import { QuantityField } from '@/components/QuantityField';
@@ -81,6 +83,86 @@ export function SupplyClient({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+
+  const [editTarget, setEditTarget] = useState<ListingItem | null>(null);
+  const [editGrade, setEditGrade] = useState('');
+  const [editTonnes, setEditTonnes] = useState('');
+  const [editStartDay, setEditStartDay] = useState('');
+  const [editEndDay, setEditEndDay] = useState('');
+  const [editBusy, setEditBusy] = useState(false);
+  const [editError, setEditError] = useState<string | null>(null);
+
+  const [deleteTarget, setDeleteTarget] = useState<ListingItem | null>(null);
+  const [deleteBusy, setDeleteBusy] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  function openEditListing(item: ListingItem) {
+    setEditTarget(item);
+    setEditGrade(item.grade);
+    setEditTonnes(String(item.totalKg / 1000));
+    setEditStartDay(item.startDay);
+    setEditEndDay(item.endDay);
+    setEditError(null);
+  }
+
+  async function submitEditListing(e: React.FormEvent) {
+    e.preventDefault();
+    if (!editTarget) return;
+    setEditError(null);
+    const parsed = parseTonnesToKg(editTonnes);
+    if (!parsed.ok) {
+      setEditError(parsed.error);
+      return;
+    }
+    setEditBusy(true);
+    try {
+      const res = await fetch(`/api/v1/listings/${editTarget.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          grade: editGrade.trim(),
+          totalKg: parsed.kg,
+          startDay: editStartDay,
+          endDay: editEndDay,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setEditError(data.message || 'Could not update listing.');
+        return;
+      }
+      setNotice(`Updated listing "${editGrade.trim()}" (${editTarget.siteName}).`);
+      setEditTarget(null);
+      router.refresh();
+    } catch {
+      setEditError('Network error updating listing.');
+    } finally {
+      setEditBusy(false);
+    }
+  }
+
+  async function confirmDeleteListing() {
+    if (!deleteTarget) return;
+    setDeleteBusy(true);
+    setDeleteError(null);
+    try {
+      const res = await fetch(`/api/v1/listings/${deleteTarget.id}`, {
+        method: 'DELETE',
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setDeleteError(data.message || 'Could not delete listing.');
+        return;
+      }
+      setNotice(`Deleted listing "${deleteTarget.grade}" (${deleteTarget.siteName}).`);
+      setDeleteTarget(null);
+      router.refresh();
+    } catch {
+      setDeleteError('Network error deleting listing.');
+    } finally {
+      setDeleteBusy(false);
+    }
+  }
 
   async function handleCreateDraft(e: React.FormEvent) {
     e.preventDefault();
@@ -651,23 +733,42 @@ export function SupplyClient({
                   )}
                 </strong>
               </div>
-              {l.status === 'draft' ? (
+              <div className="flex flex-wrap items-center gap-2">
+                {l.status === 'draft' ? (
+                  <button
+                    disabled={saving}
+                    className="secondary"
+                    onClick={() => {
+                      review(l);
+                      dialog.current?.showModal();
+                    }}
+                  >
+                    <Send size={14} />
+                    Review draft
+                  </button>
+                ) : l.status === 'published' ? (
+                  <Link className="secondary" prefetch={true} href={'/queue?listingId=' + l.id}>
+                    Review queue <ArrowUpRight size={15} />
+                  </Link>
+                ) : null}
                 <button
-                  disabled={saving}
-                  className="secondary"
-                  onClick={() => {
-                    review(l);
-                    dialog.current?.showModal();
-                  }}
+                  type="button"
+                  onClick={() => openEditListing(l)}
+                  className="inline-flex h-9 items-center gap-1 rounded-md border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 hover:border-[#f59723] hover:text-[#f59723] cursor-pointer"
                 >
-                  <Send size={14} />
-                  Review draft
+                  <Pencil size={13} /> Edit
                 </button>
-              ) : l.status === 'published' ? (
-                <Link className="secondary" prefetch={true} href={'/queue?listingId=' + l.id}>
-                  Review queue <ArrowUpRight size={15} />
-                </Link>
-              ) : null}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDeleteError(null);
+                    setDeleteTarget(l);
+                  }}
+                  className="inline-flex h-9 items-center gap-1 rounded-md border border-rose-200 bg-rose-50 px-3 text-xs font-semibold text-rose-700 hover:bg-rose-100 cursor-pointer"
+                >
+                  <Trash2 size={13} /> Delete
+                </button>
+              </div>
             </div>
             <details>
               <summary>
@@ -742,6 +843,176 @@ export function SupplyClient({
           </>
         )}
       </dialog>
+
+      {/* Edit Listing Modal */}
+      {editTarget && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-xs"
+          onClick={() => !editBusy && setEditTarget(null)}
+        >
+          <div
+            className="w-full max-w-md border border-white/15 bg-[#111111] p-6 shadow-2xl space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3 border-b border-white/10 pb-3">
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#f59723]">
+                  Supply Listing
+                </p>
+                <h3 className="mt-1 text-base font-bold uppercase tracking-wide text-white">
+                  Edit Listing
+                </h3>
+                <p className="mt-1 text-xs text-neutral-400">{editTarget.siteName}</p>
+              </div>
+              <button
+                type="button"
+                aria-label="Close modal"
+                onClick={() => setEditTarget(null)}
+                className="text-neutral-400 hover:text-white"
+              >
+                <X size={18} />
+              </button>
+            </div>
+            {editError && (
+              <div className="border border-rose-500/40 bg-rose-950/30 px-3 py-2 text-xs font-semibold text-rose-300">
+                {editError}
+              </div>
+            )}
+            <form onSubmit={submitEditListing} className="space-y-4">
+              <div>
+                <label className="block text-[10px] font-bold uppercase tracking-wider text-neutral-400 mb-1.5">
+                  Coal Grade
+                </label>
+                <input
+                  required
+                  value={editGrade}
+                  onChange={(e) => setEditGrade(e.target.value)}
+                  className="h-10 w-full border border-white/15 bg-[#0a0a0a] px-3 text-sm text-white focus:border-[#f59723] focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="block text-[10px] font-bold uppercase tracking-wider text-neutral-400 mb-1.5">
+                  Total Quantity (Tonnes)
+                </label>
+                <input
+                  required
+                  type="number"
+                  min="0.001"
+                  step="0.001"
+                  value={editTonnes}
+                  onChange={(e) => setEditTonnes(e.target.value)}
+                  className="h-10 w-full border border-white/15 bg-[#0a0a0a] px-3 text-sm font-mono tabular-nums text-white focus:border-[#f59723] focus:outline-none"
+                />
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-neutral-400 mb-1.5">
+                    Start Day
+                  </label>
+                  <input
+                    required
+                    type="date"
+                    value={editStartDay}
+                    onChange={(e) => setEditStartDay(e.target.value)}
+                    className="h-10 w-full border border-white/15 bg-[#0a0a0a] px-3 text-sm text-white focus:border-[#f59723] focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-neutral-400 mb-1.5">
+                    End Day
+                  </label>
+                  <input
+                    required
+                    type="date"
+                    value={editEndDay}
+                    onChange={(e) => setEditEndDay(e.target.value)}
+                    className="h-10 w-full border border-white/15 bg-[#0a0a0a] px-3 text-sm text-white focus:border-[#f59723] focus:outline-none"
+                  />
+                </div>
+              </div>
+              <div className="flex items-center justify-end gap-2.5 pt-1">
+                <button
+                  type="button"
+                  disabled={editBusy}
+                  onClick={() => setEditTarget(null)}
+                  className="h-10 border border-white/15 bg-black/40 px-4 text-xs font-bold uppercase tracking-wider text-neutral-300 hover:text-white cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={editBusy}
+                  className="h-10 bg-[#f59723] px-5 text-xs font-bold uppercase tracking-wider text-black hover:bg-[#e0820f] disabled:opacity-60 cursor-pointer"
+                >
+                  {editBusy ? 'Saving…' : 'Save Changes'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Delete Listing Modal */}
+      {deleteTarget && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-xs"
+          onClick={() => !deleteBusy && setDeleteTarget(null)}
+        >
+          <div
+            className="w-full max-w-md border border-rose-500/35 bg-[#111111] p-6 shadow-2xl space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3 border-b border-white/10 pb-3">
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-rose-400">
+                  Confirm Deletion
+                </p>
+                <h3 className="mt-1 text-base font-bold text-white">
+                  Delete {deleteTarget.grade} listing?
+                </h3>
+              </div>
+              <button
+                type="button"
+                aria-label="Close modal"
+                onClick={() => setDeleteTarget(null)}
+                className="text-neutral-400 hover:text-white"
+              >
+                <X size={18} />
+              </button>
+            </div>
+            <p className="text-xs leading-relaxed text-neutral-300">
+              Listings with buyer requests or approved tonnage cannot be deleted.
+            </p>
+            {deleteError && (
+              <div className="border border-rose-500/40 bg-rose-950/30 px-3 py-2 text-xs font-semibold text-rose-300">
+                {deleteError}
+              </div>
+            )}
+            <div className="flex items-center justify-end gap-2.5 pt-1">
+              <button
+                type="button"
+                disabled={deleteBusy}
+                onClick={() => setDeleteTarget(null)}
+                className="h-10 border border-white/15 bg-black/40 px-4 text-xs font-bold uppercase tracking-wider text-neutral-300 hover:text-white cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={deleteBusy}
+                onClick={confirmDeleteListing}
+                className="h-10 bg-rose-600 px-5 text-xs font-bold uppercase tracking-wider text-white hover:bg-rose-500 disabled:opacity-60 cursor-pointer"
+              >
+                {deleteBusy ? 'Deleting…' : 'Delete Listing'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

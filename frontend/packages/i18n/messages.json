@@ -19,6 +19,7 @@
     "nav.gateArrival": { "en-IN": "Gate arrivals", "hi-IN": "गेट पर आगमन", "or-IN": "ଗେଟ୍ ଆଗମନ" },
     "nav.district": { "en-IN": "District overview", "hi-IN": "जिला अवलोकन", "or-IN": "ଜିଲ୍ଲା ସମୀକ୍ଷା" },
     "nav.reportingPoints": { "en-IN": "Reporting points", "hi-IN": "रिपोर्टिंग स्थल", "or-IN": "ରିପୋର୍ଟିଂ ସ୍ଥଳ" },
+    "nav.sites": { "en-IN": "Sites & sidings", "hi-IN": "साइट और साइडिंग", "or-IN": "ସାଇଟ୍ ଓ ସାଇଡିଂ" },
     "nav.deliveries": { "en-IN": "Deliveries & disputes", "hi-IN": "डिलीवरी और विवाद", "or-IN": "ବିତରଣ ଓ ବିବାଦ" },
     "nav.notifications": { "en-IN": "Notifications", "hi-IN": "सूचनाएँ", "or-IN": "ସୂଚନା" },
     "nav.workspace": { "en-IN": "My workspace", "hi-IN": "मेरा कार्यक्षेत्र", "or-IN": "ମୋ କାର୍ଯ୍ୟକ୍ଷେତ୍ର" },

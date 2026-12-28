@@ -12,6 +12,7 @@ import {
 import { getSessionActor } from '@/server/auth';
 import { AppShell } from '@/components/AppShell';
 import { query } from '@/server/db';
+import { formatShortId } from '@/domain/format';
 
 interface NotificationDetailRow {
   id: string;
@@ -95,7 +96,7 @@ export default async function NotificationDetailPage({
 
   const category = formatCategory(item.template_key);
   const safeHref = isSafeInternalHref(item.href) ? item.href : null;
-  const shortRef = item.id.slice(0, 8).toUpperCase();
+  const shortRef = formatShortId(item.id, 'NTF');
 
   return (
     <AppShell
