@@ -1,5 +1,6 @@
 import {
   Bell,
+  Building2,
   CalendarDays,
   BookOpen,
   CircleUserRound,
@@ -9,6 +10,7 @@ import {
   ListOrdered,
   ShoppingBag,
   Truck,
+  Users,
   QrCode,
   ShieldAlert,
   Scale,
@@ -248,14 +250,14 @@ const NAV_ITEMS: NavItem[] = [
     href: '/associations',
     group: 'nav.admin',
     labelKey: 'nav.associations',
-    icon: Layers,
+    icon: Building2,
     roles: ['supervisor', 'administrator'],
   },
   {
     href: '/association/members',
     group: 'nav.admin',
     labelKey: 'nav.assocMembers',
-    icon: Truck,
+    icon: Users,
     roles: ['supervisor', 'administrator'],
   },
   {

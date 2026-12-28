@@ -1,4 +1,6 @@
+import Link from 'next/link';
 import { redirect } from 'next/navigation';
+import { Users } from 'lucide-react';
 import { getSessionActor } from '@/server/auth';
 import { AppShell } from '@/components/AppShell';
 import { query } from '@/server/db';
@@ -43,6 +45,15 @@ export default async function AssociationsPage() {
       actor={actor}
       title="Association Directory"
       subtitle="Verified transport Associations, queue pools, and reporting coverage."
+      action={
+        <Link
+          href="/association/members"
+          className="inline-flex h-10 items-center gap-2 border border-white/15 bg-[#121212] px-4 text-xs font-bold uppercase tracking-wider text-neutral-200 transition hover:border-[#f59723] hover:text-[#f59723]"
+        >
+          <Users size={14} />
+          Carrier Memberships
+        </Link>
+      }
     >
       <AssociationsClient
         initialRows={res.rows.map((r) => ({

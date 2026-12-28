@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { Users, CheckCircle2, Building2, AlertCircle } from 'lucide-react';
 import { getSessionActor } from '@/server/auth';
@@ -36,6 +37,15 @@ export default async function AssociationMembersPage() {
       actor={actor}
       title="Carrier Memberships"
       subtitle="Transporters and verified independent owners registered under each Association."
+      action={
+        <Link
+          href="/associations"
+          className="inline-flex h-10 items-center gap-2 border border-white/15 bg-[#121212] px-4 text-xs font-bold uppercase tracking-wider text-neutral-200 transition hover:border-[#f59723] hover:text-[#f59723]"
+        >
+          <Building2 size={14} />
+          Association Directory
+        </Link>
+      }
     >
       <div className="space-y-5">
         <KpiGrid columns={4}>

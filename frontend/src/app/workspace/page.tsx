@@ -15,6 +15,7 @@ import {
   MapPin,
   ShieldAlert,
   Truck,
+  Users,
 } from 'lucide-react';
 import { getSessionActor, hasPermission } from '@/server/auth';
 import { query } from '@/server/db';
@@ -138,6 +139,20 @@ export default async function WorkspaceOverviewPage() {
       desc: 'Resolve excess load & cutoff alerts.',
       icon: ShieldAlert,
       show: hasPermission(actor, 'queue.view') || hasPermission(actor, 'weights.settle'),
+    },
+    {
+      href: '/associations',
+      title: 'Transport Associations',
+      desc: 'Verified associations & FIFO queue pools.',
+      icon: Building2,
+      show: ['administrator', 'supervisor'].includes(actor.membership.role),
+    },
+    {
+      href: '/association/members',
+      title: 'Carrier Memberships',
+      desc: 'Carriers & owners registered per association.',
+      icon: Users,
+      show: ['administrator', 'supervisor'].includes(actor.membership.role),
     },
     {
       href: '/admin/sites',
