@@ -13,6 +13,8 @@ import {
   Search,
   X,
 } from 'lucide-react';
+import { useDebouncedValue } from '@/lib/useDebouncedValue';
+import { KpiCard, KpiGrid } from '@/components/KpiCard';
 import { PaginationBar } from '@/components/PaginationBar';
 
 export interface SiteRow {
@@ -34,6 +36,7 @@ export function SitesClient({
 }) {
   const [sites, setSites] = useState<SiteRow[]>(initialSites);
   const [search, setSearch] = useState('');
+  const debouncedSearch = useDebouncedValue(search, 250);
   const [page, setPage] = useState(1);
   const pageSize = 10;
   const [notice, setNotice] = useState<string | null>(null);
@@ -46,12 +49,12 @@ export function SitesClient({
   const [error, setError] = useState<string | null>(null);
 
   const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
+    const q = debouncedSearch.trim().toLowerCase();
     if (!q) return sites;
     return sites.filter((s) =>
       `${s.name} ${s.code} ${s.supplier_name}`.toLowerCase().includes(q),
     );
-  }, [sites, search]);
+  }, [sites, debouncedSearch]);
 
   const totals = useMemo(
     () => ({
@@ -107,55 +110,36 @@ export function SitesClient({
         </div>
       )}
 
-      {/* 4-Card KPI Strip */}
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-        <div className="kpi-card p-4 sm:p-5">
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-neutral-400">
-              Active Sites
-            </p>
-            <MapPin size={16} className="text-[#f59723]" />
-          </div>
-          <p className="mt-2 font-mono text-2xl font-bold tabular-nums text-white">
-            {totals.sites}
-          </p>
-          <p className="mt-1 text-[11px] text-neutral-500">Mines, sidings &amp; gates</p>
-        </div>
-        <div className="kpi-card p-4 sm:p-5">
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-neutral-400">
-              Total Listings
-            </p>
-            <Boxes size={16} className="text-[#f59723]" />
-          </div>
-          <p className="mt-2 font-mono text-2xl font-bold tabular-nums text-[#f59723]">
-            {totals.listings}
-          </p>
-          <p className="mt-1 text-[11px] text-neutral-500">Supply windows linked</p>
-        </div>
-        <div className="kpi-card p-4 sm:p-5">
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-neutral-400">
-              Monthly Schedules
-            </p>
-            <CalendarDays size={16} className="text-[#f59723]" />
-          </div>
-          <p className="mt-2 font-mono text-2xl font-bold tabular-nums text-white">
-            {totals.schedules}
-          </p>
-          <p className="mt-1 text-[11px] text-neutral-500">Site-level plans</p>
-        </div>
-        <div className="kpi-card p-4 sm:p-5">
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-neutral-400">
-              Default Timezone
-            </p>
-            <Clock3 size={16} className="text-[#f59723]" />
-          </div>
-          <p className="mt-2 font-mono text-lg font-bold text-[#f59723]">Asia/Kolkata</p>
-          <p className="mt-1 text-[11px] text-neutral-500">IST stamped cutoffs</p>
-        </div>
-      </div>
+      <KpiGrid columns={4}>
+        <KpiCard
+          tone="blue"
+          label="Active Sites"
+          value={totals.sites}
+          subtext="Mines, sidings & gates"
+          icon={<MapPin className="h-4 w-4" />}
+        />
+        <KpiCard
+          tone="teal"
+          label="Total Listings"
+          value={totals.listings}
+          subtext="Supply windows linked"
+          icon={<Boxes className="h-4 w-4" />}
+        />
+        <KpiCard
+          tone="emerald"
+          label="Monthly Schedules"
+          value={totals.schedules}
+          subtext="Site-level plans"
+          icon={<CalendarDays className="h-4 w-4" />}
+        />
+        <KpiCard
+          tone="amber"
+          label="Default Timezone"
+          value="Asia/Kolkata"
+          subtext="IST stamped cutoffs"
+          icon={<Clock3 className="h-4 w-4" />}
+        />
+      </KpiGrid>
 
       {/* Table Card */}
       <div className="border border-white/10 bg-[#111111] overflow-hidden">

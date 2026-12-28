@@ -28,6 +28,7 @@ pagesRouter.get('/supply', async (req: AuthedRequest, res: Response) => {
          ORDER BY l.created_at DESC`,
       ),
     ]);
+    res.setHeader('Cache-Control', 'private, max-age=15, stale-while-revalidate=60');
     res.json({ actor, sites: sitesRes.rows, listings: listingsRes.rows });
   } catch (err) {
     logger.error('GET /api/v1/pages/supply error', err);
@@ -56,6 +57,7 @@ pagesRouter.get('/settings', async (req: AuthedRequest, res: Response) => {
       ),
       pool.query(`SELECT id, name FROM sites ORDER BY name ASC LIMIT 1`),
     ]);
+    res.setHeader('Cache-Control', 'private, max-age=15, stale-while-revalidate=60');
     res.json({
       actor,
       memberships: memRes.rows,
@@ -79,6 +81,7 @@ pagesRouter.get('/me/tours', async (req: AuthedRequest, res: Response) => {
        ORDER BY last_event_at DESC`,
       [actor.membership.membershipId],
     );
+    res.setHeader('Cache-Control', 'private, max-age=30, stale-while-revalidate=120');
     res.json({ history: q.rows });
   } catch (err) {
     logger.error('GET /api/v1/pages/me/tours error', err);

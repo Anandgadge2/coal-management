@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server';
 import { requirePermission } from '@/server/auth';
+import { invalidateCachePrefix } from '@/server/cache';
 import { runIdempotentCommand } from '@/server/idempotency';
 import { jsonError, jsonOk } from '@/server/http';
 import { computeBucketReleases, DomainError } from '@/domain/quota';
@@ -166,17 +167,29 @@ export async function POST(
           listing.policy_version,
         );
 
-        for (const b of bucketDefs) {
-          const bRes = await tx.query<{ id: string }>(
+        if (bucketDefs.length > 0) {
+          const serviceDays = bucketDefs.map((b) => b.serviceDay);
+          const expiresOns = bucketDefs.map((b) => b.expiresOn);
+          const releasedKgs = bucketDefs.map((b) => b.releasedKg);
+
+          // Single batched INSERT for all buckets + single batched INSERT for all ledger entries
+          const bRes = await tx.query<{ id: string; released_kg: string }>(
             `INSERT INTO buckets (allocation_id, service_day, expires_on, released_kg)
-             VALUES ($1, $2, $3, $4)
-             RETURNING id`,
-            [allocationId, b.serviceDay, b.expiresOn, b.releasedKg],
+             SELECT $1, d, e, k
+             FROM unnest($2::date[], $3::date[], $4::bigint[]) AS t(d, e, k)
+             RETURNING id, released_kg::text`,
+            [allocationId, serviceDays, expiresOns, releasedKgs],
           );
+
           await tx.query(
             `INSERT INTO ledger (bucket_id, kind, kg, command_id, note)
-             VALUES ($1, 'release', $2, $3, 'Allocation approved')`,
-            [bRes.rows[0]!.id, b.releasedKg, commandId],
+             SELECT bid, 'release', kg, $3, 'Allocation approved'
+             FROM unnest($1::uuid[], $2::bigint[]) AS t(bid, kg)`,
+            [
+              bRes.rows.map((r) => r.id),
+              bRes.rows.map((r) => Number(r.released_kg)),
+              commandId,
+            ],
           );
         }
 
@@ -198,6 +211,10 @@ export async function POST(
       },
     });
 
+    invalidateCachePrefix('supply:');
+    invalidateCachePrefix('listings:');
+    invalidateCachePrefix('allocations:');
+    invalidateCachePrefix('workspace:');
     return jsonOk(result.payload, result.status);
   } catch (err) {
     return jsonError(err);

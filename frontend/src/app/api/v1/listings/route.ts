@@ -1,6 +1,7 @@
 import { NextRequest } from 'next/server';
 import { requirePermission, requireSessionActor } from '@/server/auth';
 import { query } from '@/server/db';
+import { getOrSetCache, invalidateCachePrefix } from '@/server/cache';
 import { runIdempotentCommand } from '@/server/idempotency';
 import { jsonError, jsonOk } from '@/server/http';
 import { assertIsoDate, DomainError } from '@/domain/quota';
@@ -11,7 +12,9 @@ export async function GET(req: NextRequest) {
     const actor = await requireSessionActor();
     const { searchParams } = new URL(req.url);
     const siteId = searchParams.get('siteId');
-    const cursor = searchParams.get('cursor');
+    const page = Math.max(1, Number(searchParams.get('page') || 1) || 1);
+    const limit = Math.min(100, Math.max(1, Number(searchParams.get('limit') || 25) || 25));
+    const offset = (page - 1) * limit;
 
     const params: unknown[] = [];
     const where: string[] = [];
@@ -28,62 +31,73 @@ export async function GET(req: NextRequest) {
       params.push(siteId);
       where.push(`l.site_id = $${params.length}`);
     }
-    if (cursor) {
-      params.push(cursor);
-      where.push(`l.id > $${params.length}`);
-    }
 
     const whereClause = where.length > 0 ? `WHERE ${where.join(' AND ')}` : '';
-    const res = await query<{
-      id: string;
-      site_id: string;
-      site_name: string;
-      grade: string;
-      open_at: string;
-      close_at: string;
-      start_day: string;
-      end_day: string;
-      total_kg: string;
-      approved_kg: string;
-      status: string;
-      policy_version: PolicyVersion;
-      version: number;
-    }>(
-      `SELECT
-         l.id, l.site_id, s.name AS site_name, l.grade,
-         l.open_at, l.close_at, l.start_day::text, l.end_day::text,
-         l.total_kg::text, l.approved_kg::text, l.status, l.policy_version, l.version
-       FROM listings l
-       JOIN sites s ON s.id = l.site_id
-       ${whereClause}
-       ORDER BY l.created_at DESC, l.id ASC
-       LIMIT 25`,
-      params,
-    );
+    const cacheKey = `listings:${actor.membership.role}:${actor.membership.siteId ?? 'all'}:${siteId ?? 'all'}:${page}:${limit}`;
+    const payload = await getOrSetCache(cacheKey, 15_000, async () => {
+      const [res, countRes] = await Promise.all([
+        query<{
+          id: string;
+          site_id: string;
+          site_name: string;
+          grade: string;
+          open_at: string;
+          close_at: string;
+          start_day: string;
+          end_day: string;
+          total_kg: string;
+          approved_kg: string;
+          status: string;
+          policy_version: PolicyVersion;
+          version: number;
+        }>(
+          `SELECT
+             l.id, l.site_id, s.name AS site_name, l.grade,
+             l.open_at, l.close_at, l.start_day::text, l.end_day::text,
+             l.total_kg::text, l.approved_kg::text, l.status, l.policy_version, l.version
+           FROM listings l
+           JOIN sites s ON s.id = l.site_id
+           ${whereClause}
+           ORDER BY l.created_at DESC, l.id ASC
+           LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
+          [...params, limit, offset],
+        ),
+        query<{ total: number }>(
+          `SELECT COUNT(*)::int AS total FROM listings l ${whereClause}`,
+          params,
+        ),
+      ]);
 
-    const items = res.rows.map((r) => {
-      const totalKg = Number(r.total_kg);
-      const approvedKg = Number(r.approved_kg);
-      return {
-        id: r.id,
-        siteId: r.site_id,
-        siteName: r.site_name,
-        grade: r.grade,
-        openAt: r.open_at,
-        closeAt: r.close_at,
-        startDay: r.start_day,
-        endDay: r.end_day,
-        totalKg,
-        approvedKg,
-        availableKg: totalKg - approvedKg,
-        status: r.status,
-        policyVersion: r.policy_version,
-        version: r.version,
-      };
+      const items = res.rows.map((r) => {
+        const totalKg = Number(r.total_kg);
+        const approvedKg = Number(r.approved_kg);
+        return {
+          id: r.id,
+          siteId: r.site_id,
+          siteName: r.site_name,
+          grade: r.grade,
+          openAt: r.open_at,
+          closeAt: r.close_at,
+          startDay: r.start_day,
+          endDay: r.end_day,
+          totalKg,
+          approvedKg,
+          availableKg: totalKg - approvedKg,
+          status: r.status,
+          policyVersion: r.policy_version,
+          version: r.version,
+        };
+      });
+
+      const total = countRes.rows[0]?.total ?? items.length;
+      const nextCursor =
+        offset + items.length < total ? items[items.length - 1]?.id ?? null : null;
+      return { items, nextCursor, page, limit, total };
     });
 
-    const nextCursor = items.length === 25 ? items[items.length - 1]?.id ?? null : null;
-    return jsonOk({ items, nextCursor });
+    return jsonOk(payload, 200, {
+      'Cache-Control': 'private, max-age=15, stale-while-revalidate=60',
+    });
   } catch (err) {
     return jsonError(err);
   }
@@ -186,6 +200,9 @@ export async function POST(req: NextRequest) {
       },
     });
 
+    invalidateCachePrefix('supply:');
+    invalidateCachePrefix('listings:');
+    invalidateCachePrefix('workspace:');
     return jsonOk(result.payload, result.status);
   } catch (err) {
     return jsonError(err);

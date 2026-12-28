@@ -17,7 +17,31 @@ export interface DbClient {
 type Connections = {
   pgPool?: Pool;
   initPromise?: Promise<void> | null;
+  errorHandlerAttached?: boolean;
 };
+
+const TRANSIENT_DB_CODES = new Set([
+  'ECONNRESET',
+  'ETIMEDOUT',
+  'EPIPE',
+  'ECONNREFUSED',
+  '57P01',
+  '57P02',
+  '57P03',
+]);
+
+function isTransientConnectionError(err: unknown): boolean {
+  if (!err || typeof err !== 'object') return false;
+  const code = (err as { code?: string }).code;
+  const message = (err as { message?: string }).message ?? '';
+  if (code && TRANSIENT_DB_CODES.has(code)) return true;
+  return (
+    message.includes('ECONNRESET') ||
+    message.includes('Connection terminated unexpectedly') ||
+    message.includes('Client has encountered a connection error') ||
+    message.includes('timeout expired')
+  );
+}
 
 const runtime = globalThis as typeof globalThis & { coalFlowConnections?: Connections };
 const connections: Connections = runtime.coalFlowConnections ??= {};
@@ -51,11 +75,25 @@ export function getPool(): Pool {
   if (!connections.pgPool) {
     connections.pgPool = new Pool({
       connectionString: requireDatabaseUrl(),
-      max: 10,
-      idleTimeoutMillis: 60_000,
+      max: 12,
+      idleTimeoutMillis: 10_000,
       connectionTimeoutMillis: 15_000,
       keepAlive: true,
+      keepAliveInitialDelayMillis: 10_000,
+      statement_timeout: 15_000,
     });
+    connections.errorHandlerAttached = false;
+  }
+  if (!connections.errorHandlerAttached) {
+    connections.pgPool.on('error', (err) => {
+      // Idle Neon pooler connections can be reset by the remote proxy; absorb
+      // pool-level idle errors so Node never crashes with uncaughtException.
+      console.warn(
+        '[CoalFlow DB Pool] Idle client error (will reconnect automatically):',
+        (err as { code?: string }).code || err.message,
+      );
+    });
+    connections.errorHandlerAttached = true;
   }
   return connections.pgPool;
 }
@@ -64,6 +102,7 @@ export async function closePool(): Promise<void> {
   if (connections.pgPool) {
     await connections.pgPool.end();
     connections.pgPool = undefined;
+    connections.errorHandlerAttached = false;
     connections.initPromise = null;
   }
 }
@@ -141,8 +180,16 @@ export async function query<T = Record<string, unknown>>(
   params?: unknown[],
 ): Promise<QueryResult<T>> {
   await ensureDbReady();
-  const res = await getPool().query(sql, params);
-  return { rows: res.rows as T[], rowCount: res.rowCount };
+  try {
+    const res = await getPool().query(sql, params);
+    return { rows: res.rows as T[], rowCount: res.rowCount };
+  } catch (err) {
+    if (isTransientConnectionError(err)) {
+      const res = await getPool().query(sql, params);
+      return { rows: res.rows as T[], rowCount: res.rowCount };
+    }
+    throw err;
+  }
 }
 
 export async function withTransaction<T>(

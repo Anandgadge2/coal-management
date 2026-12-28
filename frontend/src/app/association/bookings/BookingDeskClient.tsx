@@ -1,8 +1,11 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { CheckCircle2, XCircle, RefreshCw, AlertCircle } from 'lucide-react';
+import { CheckCircle2, XCircle, RefreshCw, AlertCircle, Eye } from 'lucide-react';
 import { AppShell } from '@/components/AppShell';
+import { PaginationBar } from '@/components/PaginationBar';
+import { RecordDetailModal } from '@/components/RecordDetailModal';
+import { StatusBadge } from '@/components/StatusBadge';
 import type { ActorSession } from '@/server/auth';
 
 interface BookingRow {
@@ -25,6 +28,9 @@ export function BookingDeskClient({ actor, title = 'Association Booking Desk' }:
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [selected, setSelected] = useState<BookingRow | null>(null);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
 
   async function load() {
     setLoading(true);
@@ -34,6 +40,7 @@ export function BookingDeskClient({ actor, title = 'Association Booking Desk' }:
       const data = await res.json();
       if (!res.ok) throw new Error(data.message || 'Failed to load transport bookings.');
       setItems(data.items ?? []);
+      setPage(1);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Unable to load bookings.');
     } finally {
@@ -67,6 +74,15 @@ export function BookingDeskClient({ actor, title = 'Association Booking Desk' }:
   }
 
   const canReview = ['supervisor', 'administrator', 'supplier_officer'].includes(actor.membership.role);
+  const startIdx = (page - 1) * pageSize;
+  const pageItems = items.slice(startIdx, startIdx + pageSize);
+
+  const statusTone = (status: string): 'success' | 'caution' | 'blocked' | 'neutral' => {
+    if (status === 'completed' || status === 'open') return 'success';
+    if (status === 'pending_review') return 'caution';
+    if (status === 'declined') return 'blocked';
+    return 'neutral';
+  };
 
   return (
     <AppShell
@@ -91,89 +107,161 @@ export function BookingDeskClient({ actor, title = 'Association Booking Desk' }:
         </div>
       )}
 
-      <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-2xs">
-        <table className="min-w-full divide-y divide-slate-200 text-sm">
-          <thead className="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
-            <tr>
-              <th className="px-4 py-3">Reference</th>
-              <th className="px-4 py-3">Route</th>
-              <th className="px-4 py-3">Requested</th>
-              <th className="px-4 py-3">Assigned</th>
-              <th className="px-4 py-3">Window</th>
-              <th className="px-4 py-3">Status</th>
-              {canReview && <th className="px-4 py-3 text-right">Actions</th>}
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100">
-            {loading ? (
+      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xs">
+        <div className="overflow-x-auto">
+          <table className="min-w-full divide-y divide-slate-200 text-sm">
+            <thead className="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
               <tr>
-                <td colSpan={7} className="px-4 py-10 text-center text-slate-500">
-                  Loading transport bookings…
-                </td>
+                <th className="w-16 px-4 py-3 text-center">Sr. No.</th>
+                <th className="px-4 py-3">Reference</th>
+                <th className="px-4 py-3">Route</th>
+                <th className="px-4 py-3">Requested</th>
+                <th className="px-4 py-3">Assigned</th>
+                <th className="px-4 py-3">Window</th>
+                <th className="px-4 py-3">Status</th>
+                <th className="px-4 py-3 text-right">Actions</th>
               </tr>
-            ) : items.length === 0 ? (
-              <tr>
-                <td colSpan={7} className="px-4 py-10 text-center text-slate-500">
-                  No transport bookings found in your scope.
-                </td>
-              </tr>
-            ) : (
-              items.map((row) => (
-                <tr key={row.id} className="hover:bg-slate-50/70">
-                  <td className="px-4 py-3">
-                    <div className="font-semibold text-slate-900">{row.reference}</div>
-                    <div className="text-xs text-slate-500">{row.association_name}</div>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {loading ? (
+                <tr>
+                  <td colSpan={8} className="px-4 py-10 text-center text-slate-500">
+                    Loading transport bookings…
                   </td>
-                  <td className="px-4 py-3">
-                    <div className="font-medium text-slate-900">{row.site_name} → {row.destination_name}</div>
-                    <div className="text-xs text-slate-500">{row.contact_ref}</div>
-                  </td>
-                  <td className="px-4 py-3 tabular-nums font-semibold">
-                    {(Number(row.requested_kg) / 1000).toFixed(3)} t
-                  </td>
-                  <td className="px-4 py-3 tabular-nums text-slate-700">
-                    {(Number(row.assigned_kg) / 1000).toFixed(3)} t
-                  </td>
-                  <td className="px-4 py-3 text-xs text-slate-600">
-                    {String(row.from_day).slice(0, 10)} → {String(row.to_day).slice(0, 10)}
-                  </td>
-                  <td className="px-4 py-3">
-                    <span className="inline-flex rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold capitalize text-slate-700">
-                      {row.status.replace('_', ' ')}
-                    </span>
-                  </td>
-                  {canReview && (
-                    <td className="px-4 py-3 text-right">
-                      {row.status === 'pending_review' ? (
-                        <div className="inline-flex items-center gap-2">
-                          <button
-                            type="button"
-                            disabled={busyId === row.id}
-                            onClick={() => decide(row.id, 'open')}
-                            className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
-                          >
-                            <CheckCircle2 size={13} /> Open
-                          </button>
-                          <button
-                            type="button"
-                            disabled={busyId === row.id}
-                            onClick={() => decide(row.id, 'declined')}
-                            className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100 disabled:opacity-50"
-                          >
-                            <XCircle size={13} /> Decline
-                          </button>
-                        </div>
-                      ) : (
-                        <span className="text-xs text-slate-400">Reviewed</span>
-                      )}
-                    </td>
-                  )}
                 </tr>
-              ))
-            )}
-          </tbody>
-        </table>
+              ) : pageItems.length === 0 ? (
+                <tr>
+                  <td colSpan={8} className="px-4 py-10 text-center text-slate-500">
+                    No transport bookings found in your scope.
+                  </td>
+                </tr>
+              ) : (
+                pageItems.map((row, i) => (
+                  <tr key={row.id} className="hover:bg-slate-50/70">
+                    <td className="px-4 py-3 text-center font-mono text-xs font-semibold text-slate-500 tabular-nums">
+                      {startIdx + i + 1}
+                    </td>
+                    <td className="px-4 py-3">
+                      <button
+                        type="button"
+                        onClick={() => setSelected(row)}
+                        className="font-mono font-bold text-[#f59723] hover:underline cursor-pointer text-left"
+                        title="View booking details"
+                      >
+                        {row.reference}
+                      </button>
+                      <div className="text-xs text-slate-500">{row.association_name}</div>
+                    </td>
+                    <td className="px-4 py-3">
+                      <div className="font-medium text-slate-900">
+                        {row.site_name} → {row.destination_name}
+                      </div>
+                      <div className="text-xs text-slate-500">{row.contact_ref}</div>
+                    </td>
+                    <td className="px-4 py-3 tabular-nums font-semibold">
+                      {(Number(row.requested_kg) / 1000).toFixed(3)} t
+                    </td>
+                    <td className="px-4 py-3 tabular-nums text-slate-700">
+                      {(Number(row.assigned_kg) / 1000).toFixed(3)} t
+                    </td>
+                    <td className="px-4 py-3 text-xs text-slate-600">
+                      {String(row.from_day).slice(0, 10)} → {String(row.to_day).slice(0, 10)}
+                    </td>
+                    <td className="px-4 py-3">
+                      <StatusBadge
+                        label={row.status.replaceAll('_', ' ')}
+                        tone={statusTone(row.status)}
+                      />
+                    </td>
+                    <td className="px-4 py-3 text-right">
+                      <div className="inline-flex items-center justify-end gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setSelected(row)}
+                          className="inline-flex h-8 items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 transition hover:border-[#f59723] hover:text-[#f59723] cursor-pointer"
+                        >
+                          <Eye size={13} /> View
+                        </button>
+                        {canReview && row.status === 'pending_review' ? (
+                          <>
+                            <button
+                              type="button"
+                              disabled={busyId === row.id}
+                              onClick={() => decide(row.id, 'open')}
+                              className="inline-flex h-8 items-center gap-1 rounded-md bg-emerald-600 px-2.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
+                            >
+                              <CheckCircle2 size={13} /> Open
+                            </button>
+                            <button
+                              type="button"
+                              disabled={busyId === row.id}
+                              onClick={() => decide(row.id, 'declined')}
+                              className="inline-flex h-8 items-center gap-1 rounded-md border border-rose-200 bg-rose-50 px-2.5 text-xs font-semibold text-rose-700 hover:bg-rose-100 disabled:opacity-50"
+                            >
+                              <XCircle size={13} /> Decline
+                            </button>
+                          </>
+                        ) : null}
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+        <PaginationBar
+          page={page}
+          pageSize={pageSize}
+          totalItems={items.length}
+          onPageChange={setPage}
+          pageSizeOptions={[10, 25, 50]}
+          onPageSizeChange={setPageSize}
+        />
       </div>
+
+      <RecordDetailModal
+        open={selected !== null}
+        title={selected?.reference ?? ''}
+        subtitle={selected?.association_name}
+        badge={
+          selected ? (
+            <StatusBadge
+              label={selected.status.replaceAll('_', ' ')}
+              tone={statusTone(selected.status)}
+            />
+          ) : undefined
+        }
+        onClose={() => setSelected(null)}
+        fields={
+          selected
+            ? [
+                { label: 'Booking ID', value: selected.id, mono: true, fullWidth: true },
+                { label: 'Origin Site', value: selected.site_name },
+                { label: 'Destination', value: selected.destination_name },
+                {
+                  label: 'Requested Quantity',
+                  value: `${(Number(selected.requested_kg) / 1000).toFixed(3)} t`,
+                  mono: true,
+                },
+                {
+                  label: 'Assigned Quantity',
+                  value: `${(Number(selected.assigned_kg) / 1000).toFixed(3)} t`,
+                  mono: true,
+                },
+                { label: 'From Day', value: String(selected.from_day).slice(0, 10), mono: true },
+                { label: 'To Day', value: String(selected.to_day).slice(0, 10), mono: true },
+                { label: 'Contact Reference', value: selected.contact_ref, mono: true },
+                { label: 'Association', value: selected.association_name },
+                {
+                  label: 'Review Note',
+                  value: selected.review_reason || 'No review remarks recorded.',
+                  fullWidth: true,
+                },
+              ]
+            : []
+        }
+      />
     </AppShell>
   );
 }

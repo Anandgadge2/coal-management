@@ -12,6 +12,7 @@ import {
   X,
 } from 'lucide-react';
 import { AppShell } from '@/components/AppShell';
+import { KpiCard, KpiGrid } from '@/components/KpiCard';
 import { PaginationBar } from '@/components/PaginationBar';
 import type { ActorSession } from '@/server/auth';
 
@@ -147,57 +148,36 @@ export function ExceptionsClient({ actor }: { actor: ActorSession }) {
         </div>
       )}
 
-      {/* 4-Card KPI Strip */}
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-        <div className="kpi-card p-4 sm:p-5">
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-neutral-400">
-              Total Logged
-            </p>
-            <ShieldAlert size={16} className="text-[#f59723]" />
-          </div>
-          <p className="mt-2 font-mono text-2xl font-bold tabular-nums text-white">
-            {counts.total}
-          </p>
-          <p className="mt-1 text-[11px] text-neutral-500">All exception records</p>
-        </div>
-        <div className="kpi-card p-4 sm:p-5">
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-neutral-400">
-              Open / Pending
-            </p>
-            <Clock3 size={16} className="text-rose-400" />
-          </div>
-          <p className="mt-2 font-mono text-2xl font-bold tabular-nums text-[#f59723]">
-            {counts.open}
-          </p>
-          <p className="mt-1 text-[11px] text-neutral-500">Awaiting sign-off</p>
-        </div>
-        <div className="kpi-card p-4 sm:p-5">
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-neutral-400">
-              Resolved
-            </p>
-            <CheckCircle2 size={16} className="text-emerald-400" />
-          </div>
-          <p className="mt-2 font-mono text-2xl font-bold tabular-nums text-white">
-            {counts.resolved}
-          </p>
-          <p className="mt-1 text-[11px] text-neutral-500">Closed with audit note</p>
-        </div>
-        <div className="kpi-card p-4 sm:p-5">
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-neutral-400">
-              Excess Weight
-            </p>
-            <AlertTriangle size={16} className="text-[#f59723]" />
-          </div>
-          <p className="mt-2 font-mono text-2xl font-bold tabular-nums text-[#f59723]">
-            {counts.excess}
-          </p>
-          <p className="mt-1 text-[11px] text-neutral-500">Over tolerance flags</p>
-        </div>
-      </div>
+      <KpiGrid columns={4}>
+        <KpiCard
+          tone="blue"
+          label="Total Logged"
+          value={counts.total}
+          subtext="All exception records"
+          icon={<ShieldAlert className="h-4 w-4" />}
+        />
+        <KpiCard
+          tone="rose"
+          label="Open / Pending"
+          value={counts.open}
+          subtext="Awaiting sign-off"
+          icon={<Clock3 className="h-4 w-4" />}
+        />
+        <KpiCard
+          tone="emerald"
+          label="Resolved"
+          value={counts.resolved}
+          subtext="Closed with audit note"
+          icon={<CheckCircle2 className="h-4 w-4" />}
+        />
+        <KpiCard
+          tone="amber"
+          label="Excess Weight"
+          value={counts.excess}
+          subtext="Over tolerance flags"
+          icon={<AlertTriangle className="h-4 w-4" />}
+        />
+      </KpiGrid>
 
       {/* Filterable Table */}
       <div className="border border-white/10 bg-[#111111] overflow-hidden">

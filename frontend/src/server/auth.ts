@@ -87,9 +87,25 @@ export function hasAnyPermission(actor: ActorSession, permissions: string[]): bo
   return permissions.some((p) => actor.membership.permissions.includes(p));
 }
 
-// Short-lived in-memory cache per warm Node process to eliminate repeated Neon auth lookups
+// Short-lived bounded in-memory cache per warm Node process to eliminate repeated Neon auth lookups
 const ACTOR_CACHE_TTL_MS = 60_000;
+const ACTOR_CACHE_MAX = 500;
 const actorCache = new Map<string, { actor: ActorSession; expiresAt: number }>();
+
+function setCachedActor(userId: string, actor: ActorSession): void {
+  const now = Date.now();
+  if (actorCache.size >= ACTOR_CACHE_MAX) {
+    for (const [k, v] of actorCache.entries()) {
+      if (v.expiresAt <= now) actorCache.delete(k);
+    }
+    while (actorCache.size >= ACTOR_CACHE_MAX) {
+      const oldest = actorCache.keys().next().value;
+      if (oldest === undefined) break;
+      actorCache.delete(oldest);
+    }
+  }
+  actorCache.set(userId, { actor, expiresAt: now + ACTOR_CACHE_TTL_MS });
+}
 
 export function invalidateActorCache(userId?: string): void {
   if (userId) {
@@ -181,7 +197,7 @@ export async function loadActorByUserId(userId: string): Promise<ActorSession | 
     },
   };
 
-  actorCache.set(userId, { actor, expiresAt: Date.now() + ACTOR_CACHE_TTL_MS });
+  setCachedActor(userId, actor);
   return actor;
 }
 

@@ -48,9 +48,12 @@ export default function Loading() {
             {[0, 1, 2, 3].map((i) => (
               <div
                 key={i}
-                className="kpi-card p-4 space-y-3 animate-pulse"
+                className="kpi-card p-3.5 sm:p-5 space-y-2.5 animate-pulse"
               >
-                <div className="h-3 w-20 rounded-xs bg-neutral-500/20" />
+                <div className="flex items-center justify-between gap-2">
+                  <div className="h-3 w-24 rounded-xs bg-neutral-500/20" />
+                  <div className="h-8 w-8 rounded-lg bg-neutral-500/15" />
+                </div>
                 <div className="h-7 w-28 rounded-xs bg-neutral-500/25" />
                 <div className="h-2.5 w-24 rounded-xs bg-neutral-500/20" />
               </div>

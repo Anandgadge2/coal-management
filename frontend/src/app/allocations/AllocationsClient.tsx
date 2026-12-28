@@ -12,6 +12,7 @@ import {
   Search,
   X,
 } from 'lucide-react';
+import { KpiCard, KpiGrid } from '@/components/KpiCard';
 import { PaginationBar } from '@/components/PaginationBar';
 
 export interface AllocationRow {
@@ -101,65 +102,40 @@ export function AllocationsClient({ rows }: { rows: AllocationRow[] }) {
         </div>
       )}
 
-      {/* 4-Card KPI Strip */}
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-        <div className="kpi-card p-4 sm:p-5">
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-neutral-400">
-              Total Approved
-            </p>
-            <Boxes size={16} className="text-[#f59723]" />
-          </div>
-          <p className="mt-2 font-mono text-xl sm:text-2xl font-bold tabular-nums text-white">
-            {fmtMt(totals.approved)}
-          </p>
-          <p className="mt-1 text-[11px] text-neutral-500">
-            {filtered.length} allocation{filtered.length === 1 ? '' : 's'}
-          </p>
-        </div>
-        <div className="kpi-card p-4 sm:p-5">
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-neutral-400">
-              Held at Gate
-            </p>
-            <Clock3 size={16} className="text-[#f59723]" />
-          </div>
-          <p className="mt-2 font-mono text-xl sm:text-2xl font-bold tabular-nums text-[#f59723]">
-            {fmtMt(totals.held)}
-          </p>
-          <p className="mt-1 text-[11px] text-neutral-500">Reserved for active trucks</p>
-        </div>
-        <div className="kpi-card p-4 sm:p-5">
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-neutral-400">
-              Lifted &amp; Settled
-            </p>
-            <CheckCircle2 size={16} className="text-[#f59723]" />
-          </div>
-          <p className="mt-2 font-mono text-xl sm:text-2xl font-bold tabular-nums text-white">
-            {fmtMt(totals.lifted)}
-          </p>
-          <p className="mt-1 text-[11px] text-neutral-500">
-            {totals.approved > 0
+      <KpiGrid columns={4}>
+        <KpiCard
+          tone="blue"
+          label="Total Approved"
+          value={fmtMt(totals.approved)}
+          subtext={`${filtered.length} allocation${filtered.length === 1 ? '' : 's'}`}
+          icon={<Boxes className="h-4 w-4" />}
+        />
+        <KpiCard
+          tone="amber"
+          label="Held at Gate"
+          value={fmtMt(totals.held)}
+          subtext="Reserved for active trucks"
+          icon={<Clock3 className="h-4 w-4" />}
+        />
+        <KpiCard
+          tone="teal"
+          label="Lifted & Settled"
+          value={fmtMt(totals.lifted)}
+          subtext={
+            totals.approved > 0
               ? `${((totals.lifted / totals.approved) * 100).toFixed(1)}% completed`
-              : '0% completed'}
-          </p>
-        </div>
-        <div className="kpi-card p-4 sm:p-5">
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-neutral-400">
-              Free Balance
-            </p>
-            <Layers size={16} className="text-[#f59723]" />
-          </div>
-          <p className="mt-2 font-mono text-xl sm:text-2xl font-bold tabular-nums text-[#f59723]">
-            {fmtMt(totals.free)}
-          </p>
-          <p className="mt-1 text-[11px] text-neutral-500">
-            Expired: {fmtMt(totals.expired)}
-          </p>
-        </div>
-      </div>
+              : '0% completed'
+          }
+          icon={<CheckCircle2 className="h-4 w-4" />}
+        />
+        <KpiCard
+          tone="emerald"
+          label="Free Balance"
+          value={fmtMt(totals.free)}
+          subtext={`Expired: ${fmtMt(totals.expired)}`}
+          icon={<Layers className="h-4 w-4" />}
+        />
+      </KpiGrid>
 
       {/* Filterable Table */}
       <div className="border border-white/10 bg-[#111111] overflow-hidden">

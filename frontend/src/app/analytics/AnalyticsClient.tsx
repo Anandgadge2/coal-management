@@ -12,6 +12,7 @@ import {
   PieChart,
 } from 'lucide-react';
 import { DataTable, type ColumnDef } from '@/components/DataTable';
+import { KpiCard, KpiGrid } from '@/components/KpiCard';
 import { StatusBadge } from '@/components/StatusBadge';
 import { formatTonnes } from '@/domain/format';
 
@@ -182,76 +183,36 @@ export function AnalyticsClient({ rows }: { rows: AnalyticsListingRow[] }) {
 
   return (
     <div className="space-y-5">
-      {/* 4-Card Solid Semantic KPI Strip */}
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-        <div className="kpi-card kpi-blue p-4 sm:p-5">
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-blue-900/80">
-              Total published
-            </p>
-            <span className="inline-grid h-8 w-8 place-items-center rounded-lg bg-blue-200/70 text-blue-800">
-              <Boxes size={16} />
-            </span>
-          </div>
-          <p className="mt-2 font-mono text-xl sm:text-2xl font-bold text-slate-950 tabular-nums">
-            {formatTonnes(totals.totalKg)}
-          </p>
-          <p className="mt-1 text-[11px] font-medium text-blue-900/75">
-            Across {filtered.length} listing{filtered.length === 1 ? '' : 's'}
-          </p>
-        </div>
-
-        <div className="kpi-card kpi-teal p-4 sm:p-5">
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-teal-900/80">
-              Total approved
-            </p>
-            <span className="inline-grid h-8 w-8 place-items-center rounded-lg bg-teal-200/70 text-teal-800">
-              <CircleCheck size={16} />
-            </span>
-          </div>
-          <p className="mt-2 font-mono text-xl sm:text-2xl font-bold text-slate-950 tabular-nums">
-            {formatTonnes(totals.approvedKg)}
-          </p>
-          <p className="mt-1 text-[11px] font-medium text-teal-900/75">
-            {allocationRate.toFixed(1)}% allocation rate
-          </p>
-        </div>
-
-        <div className="kpi-card kpi-emerald p-4 sm:p-5">
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-900">
-              Total lifted
-            </p>
-            <span className="inline-grid h-8 w-8 place-items-center rounded-lg bg-emerald-200/80 text-emerald-800">
-              <TrendingUp size={16} />
-            </span>
-          </div>
-          <p className="mt-2 font-mono text-xl sm:text-2xl font-bold text-emerald-950 tabular-nums">
-            {formatTonnes(totals.liftedKg)}
-          </p>
-          <p className="mt-1 text-[11px] font-medium text-emerald-800">
-            {fulfillmentRate.toFixed(1)}% fulfillment rate
-          </p>
-        </div>
-
-        <div className="kpi-card kpi-amber p-4 sm:p-5">
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-amber-900">
-              Pending requests
-            </p>
-            <span className="inline-grid h-8 w-8 place-items-center rounded-lg bg-amber-200/80 text-amber-800">
-              <Clock3 size={16} />
-            </span>
-          </div>
-          <p className="mt-2 font-mono text-xl sm:text-2xl font-bold text-amber-950 tabular-nums">
-            {totals.pendingCount}
-          </p>
-          <p className="mt-1 text-[11px] font-medium text-amber-800">
-            Awaiting FCFS decision
-          </p>
-        </div>
-      </div>
+      <KpiGrid columns={4}>
+        <KpiCard
+          tone="blue"
+          label="Total published"
+          value={formatTonnes(totals.totalKg)}
+          subtext={`Across ${filtered.length} listing${filtered.length === 1 ? '' : 's'}`}
+          icon={<Boxes className="h-4 w-4" />}
+        />
+        <KpiCard
+          tone="teal"
+          label="Total approved"
+          value={formatTonnes(totals.approvedKg)}
+          subtext={`${allocationRate.toFixed(1)}% allocation rate`}
+          icon={<CircleCheck className="h-4 w-4" />}
+        />
+        <KpiCard
+          tone="emerald"
+          label="Total lifted"
+          value={formatTonnes(totals.liftedKg)}
+          subtext={`${fulfillmentRate.toFixed(1)}% fulfillment rate`}
+          icon={<TrendingUp className="h-4 w-4" />}
+        />
+        <KpiCard
+          tone="amber"
+          label="Pending requests"
+          value={totals.pendingCount}
+          subtext="Awaiting FCFS decision"
+          icon={<Clock3 className="h-4 w-4" />}
+        />
+      </KpiGrid>
 
       {/* Analytics Charts Row */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5">

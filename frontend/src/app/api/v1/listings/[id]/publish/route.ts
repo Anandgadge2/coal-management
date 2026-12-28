@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server';
 import { requirePermission } from '@/server/auth';
+import { invalidateCachePrefix } from '@/server/cache';
 import { runIdempotentCommand } from '@/server/idempotency';
 import { jsonError, jsonOk } from '@/server/http';
 import { DomainError } from '@/domain/quota';
@@ -59,6 +60,9 @@ export async function POST(
       },
     });
 
+    invalidateCachePrefix('supply:');
+    invalidateCachePrefix('listings:');
+    invalidateCachePrefix('workspace:');
     return jsonOk(result.payload, result.status);
   } catch (err) {
     return jsonError(err);

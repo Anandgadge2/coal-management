@@ -1,16 +1,20 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import Link from 'next/link';
+import dynamic from 'next/dynamic';
 import { usePathname, useRouter } from 'next/navigation';
 import {
   Search,
   RefreshCw,
   ChevronLeft,
   ChevronRight,
-  Clock3,
+  ChevronDown,
   Globe,
   HelpCircle,
+  BookOpen,
+  Settings,
+  User,
   Menu,
   X,
   LogOut,
@@ -20,9 +24,14 @@ import {
 import type { ActorSession } from '@/server/auth';
 import { getNavigation } from './navigation';
 import { LOCALES, DEFAULT_LOCALE, isSupportedLocale, t, type Locale } from '@/i18n';
-import { SpotlightTour } from './SpotlightTour';
 import { ThemeToggle } from './ThemeToggle';
+import { NotificationBell } from './NotificationBell';
 import { usePortalSession } from './PortalSessionProvider';
+
+const SpotlightTour = dynamic(
+  () => import('./SpotlightTour').then((m) => m.SpotlightTour),
+  { ssr: false },
+);
 
 export function AppShell({
   actor,
@@ -41,17 +50,25 @@ export function AppShell({
 }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { pendingHref, setActor, setPendingHref, clearActor } = usePortalSession();
+  const {
+    pendingHref,
+    railPinned: pinned,
+    setActor,
+    setPendingHref,
+    setRailPinned,
+    clearActor,
+  } = usePortalSession();
   const [search, setSearch] = useState('');
-  const [pinned, setPinned] = useState(true);
   const [hovered, setHovered] = useState(false);
+  const [railReady, setRailReady] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [locale, setLocale] = useState<Locale>(DEFAULT_LOCALE);
   const [tourTrigger, setTourTrigger] = useState(0);
-  const [now, setNow] = useState('');
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [busy, startRefresh] = React.useTransition();
   const navRef = useRef<HTMLElement>(null);
+  const profileMenuRef = useRef<HTMLDivElement>(null);
 
   // Register live actor in persistent portal session so loading boundaries keep the sidebar mounted
   useEffect(() => {
@@ -63,34 +80,38 @@ export function AppShell({
   // Clear pending nav indicator once pathname updates
   useEffect(() => {
     setSearch('');
+    setProfileMenuOpen(false);
     if (!isSkeleton) setPendingHref(null);
   }, [pathname, isSkeleton, setPendingHref]);
 
   useEffect(() => {
     try {
-      const savedRail = localStorage.getItem('coalflow-rail');
-      if (savedRail === 'compact') setPinned(false);
-      else setPinned(true);
       const savedLocale = localStorage.getItem('coalflow-locale');
       if (isSupportedLocale(savedLocale)) setLocale(savedLocale);
     } catch {}
+    // Enable width transitions only after initial mount so route changes never flicker
+    const raf = requestAnimationFrame(() => setRailReady(true));
+    return () => cancelAnimationFrame(raf);
   }, []);
 
+  // Close profile dropdown on outside click or Escape
   useEffect(() => {
-    const update = () =>
-      setNow(
-        new Intl.DateTimeFormat('en-IN', {
-          timeZone: 'Asia/Kolkata',
-          day: 'numeric',
-          month: 'short',
-          hour: '2-digit',
-          minute: '2-digit',
-        }).format(new Date()),
-      );
-    update();
-    const timer = setInterval(update, 30000);
-    return () => clearInterval(timer);
-  }, []);
+    if (!profileMenuOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (profileMenuRef.current && !profileMenuRef.current.contains(e.target as Node)) {
+        setProfileMenuOpen(false);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setProfileMenuOpen(false);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [profileMenuOpen]);
 
   // Close mobile drawer on Escape
   useEffect(() => {
@@ -104,11 +125,8 @@ export function AppShell({
 
   function togglePin() {
     const next = !pinned;
-    setPinned(next);
+    setRailPinned(next);
     setHovered(false);
-    try {
-      localStorage.setItem('coalflow-rail', next ? 'open' : 'compact');
-    } catch {}
   }
 
   function handleLocaleChange(next: Locale) {
@@ -125,7 +143,10 @@ export function AppShell({
 
   const roleHome = actor.membership.homePath || '/supply';
   const activePath = pendingHref || pathname;
-  const { visibleNav, matches, current } = getNavigation(actor.membership, activePath, search, locale);
+  const { visibleNav, matches, current } = React.useMemo(
+    () => getNavigation(actor.membership, activePath, search, locale),
+    [actor.membership, activePath, search, locale],
+  );
   const pageTitle = isSkeleton
     ? current
       ? t(current.labelKey, locale)
@@ -134,26 +155,51 @@ export function AppShell({
       ? t(current.labelKey, locale)
       : title;
 
-  // Idle-prefetch ALL visible sidebar routes so every single link opens like a native SPA
+  // Idle-prefetch ALL visible sidebar routes without blocking first paint
   useEffect(() => {
     if (isSkeleton) return;
     const hrefs = visibleNav.map((item) => item.href).filter((h) => h !== pathname);
-    const timer = window.setTimeout(() => {
+    const run = () => {
       for (const href of hrefs) {
         try {
           router.prefetch(href);
         } catch {}
       }
-    }, 200);
+    };
+    const w = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    if (typeof w.requestIdleCallback === 'function') {
+      const id = w.requestIdleCallback(run, { timeout: 1200 });
+      return () => w.cancelIdleCallback?.(id);
+    }
+    const timer = window.setTimeout(run, 250);
     return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [actor.membership.role, pathname, isSkeleton]);
 
-  useEffect(() => {
-    if (search) return;
-    const selected = navRef.current?.querySelector<HTMLElement>('[aria-current="page"]');
-    selected?.scrollIntoView({ block: 'nearest' });
-  }, [pathname, search, pinned]);
+  // Restore sidebar scroll position immediately before paint so clicking a tab
+  // never resets or visibly scrolls the sidebar back to the top.
+  useLayoutEffect(() => {
+    const nav = navRef.current;
+    if (!nav || search) return;
+    try {
+      const saved = sessionStorage.getItem('coalflow-sidebar-scroll');
+      if (saved !== null) {
+        const prevBehavior = nav.style.scrollBehavior;
+        nav.style.scrollBehavior = 'auto';
+        nav.scrollTop = Number(saved) || 0;
+        nav.style.scrollBehavior = prevBehavior;
+      }
+    } catch {}
+  }, [pathname, search]);
+
+  function handleNavScroll(e: React.UIEvent<HTMLElement>) {
+    try {
+      sessionStorage.setItem('coalflow-sidebar-scroll', String(e.currentTarget.scrollTop));
+    } catch {}
+  }
 
   async function handleLogout() {
     if (signingOut) return;
@@ -243,6 +289,7 @@ export function AppShell({
 
         <nav
           ref={isMobileDrawer ? undefined : navRef}
+          onScroll={isMobileDrawer ? undefined : handleNavScroll}
           aria-label="Workspace navigation"
           data-tour="sidebar.nav"
           className="flex-1 overflow-y-auto overflow-x-hidden space-y-1 pr-0.5"
@@ -278,6 +325,7 @@ export function AppShell({
                   onFocus={() => router.prefetch(href)}
                   onClick={() => {
                     if (href !== pathname) setPendingHref(href);
+                    if (!pinned) setHovered(false);
                     if (isMobileDrawer) setDrawerOpen(false);
                   }}
                   aria-current={active ? 'page' : undefined}
@@ -343,7 +391,9 @@ export function AppShell({
       <aside
         onMouseEnter={() => !pinned && setHovered(true)}
         onMouseLeave={() => !pinned && setHovered(false)}
-        className={`relative z-40 hidden lg:flex sticky top-0 h-screen shrink-0 flex-col border-r border-white/10 bg-[#0a0a0a] py-5 px-3 will-change-[width] transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] no-print ${
+        className={`app-sidebar relative z-[65] hidden lg:flex sticky top-0 h-screen shrink-0 flex-col border-r border-white/10 bg-[#0a0a0a] py-5 px-3 will-change-[width] no-print ${
+          railReady ? 'transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]' : ''
+        } ${
           expanded ? 'w-[268px]' : 'w-[72px]'
         }`}
       >
@@ -369,7 +419,7 @@ export function AppShell({
       <div
         inert={!drawerOpen}
         aria-hidden={!drawerOpen}
-        className={`fixed inset-0 z-50 lg:hidden no-print transition-opacity duration-250 ease-out ${
+        className={`fixed inset-0 z-[70] lg:hidden no-print transition-opacity duration-250 ease-out ${
           drawerOpen ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0'
         }`}
         role="dialog"
@@ -400,7 +450,7 @@ export function AppShell({
           </div>
         )}
         {/* Sticky Translucent Obsidian Top Header */}
-        <header className="sticky top-0 z-30 flex min-h-[60px] flex-wrap items-center gap-2 border-b border-white/10 bg-[#080808]/95 px-4 py-3 backdrop-blur-md sm:px-6 lg:px-8 no-print">
+        <header className="sticky top-0 z-[60] flex min-h-[60px] flex-wrap items-center gap-2 border-b border-white/10 bg-[#080808]/95 px-4 py-3 backdrop-blur-md sm:px-6 lg:px-8 no-print">
           <button
             type="button"
             aria-label="Open navigation"
@@ -426,47 +476,6 @@ export function AppShell({
           </span>
 
           <div className="ml-auto flex items-center gap-2">
-            <span className="hidden sm:inline-flex items-center gap-1.5 text-xs font-mono text-neutral-400 tabular-nums">
-              <Clock3 size={14} className="text-[#f59723]" />
-              {now} IST
-            </span>
-
-            <label
-              data-tour="topbar.locale"
-              className="inline-flex h-9 items-center gap-1.5 border border-white/15 bg-[#121212] px-2.5 text-xs font-semibold text-neutral-200"
-            >
-              <Globe size={14} className="text-[#f59723]" />
-              <span className="sr-only">{t('language.label', locale)}</span>
-              <select
-                aria-label={t('language.label', locale)}
-                value={locale}
-                onChange={(e) => {
-                  const next = e.target.value;
-                  if (isSupportedLocale(next)) handleLocaleChange(next);
-                }}
-                className="bg-transparent text-white outline-none cursor-pointer"
-              >
-                {LOCALES.map((loc) => (
-                  <option key={loc.code} value={loc.code} className="bg-[#111111] text-white">
-                    {loc.nativeLabel}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            <ThemeToggle variant="icon" />
-
-            <button
-              type="button"
-              data-tour="topbar.help"
-              title={t('action.replayTour', locale)}
-              aria-label={t('action.guidedTour', locale)}
-              onClick={() => setTourTrigger((c) => c + 1)}
-              className="inline-flex h-9 w-9 shrink-0 items-center justify-center border border-white/15 bg-[#121212] text-neutral-300 transition hover:border-[#f59723] hover:text-[#f59723]"
-            >
-              <HelpCircle size={16} />
-            </button>
-
             <button
               type="button"
               data-tour="topbar.refresh"
@@ -474,10 +483,175 @@ export function AppShell({
               aria-label={t('action.refresh', locale)}
               disabled={busy}
               onClick={() => startRefresh(() => router.refresh())}
-              className="inline-flex h-9 w-9 shrink-0 items-center justify-center border border-white/15 bg-[#121212] text-neutral-300 transition hover:border-[#f59723] hover:text-[#f59723] disabled:opacity-50"
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center border border-white/15 bg-[#121212] text-neutral-300 transition hover:border-[#f59723] hover:text-[#f59723] disabled:opacity-50 cursor-pointer"
             >
               <RefreshCw size={16} className={busy ? 'animate-spin' : ''} />
             </button>
+
+            <NotificationBell disabled={isSkeleton} />
+
+            <ThemeToggle variant="icon" />
+
+            {/* Profile Name & Dropdown Tray */}
+            <div ref={profileMenuRef} className="relative">
+              <button
+                type="button"
+                onClick={() => setProfileMenuOpen((open) => !open)}
+                aria-expanded={profileMenuOpen}
+                aria-haspopup="menu"
+                aria-label="Open profile menu"
+                className="inline-flex h-9 items-center gap-2 border border-white/15 bg-[#121212] pl-1.5 pr-2.5 text-xs font-semibold text-white transition hover:border-[#f59723] cursor-pointer"
+              >
+                <span className="inline-grid h-6 w-6 shrink-0 place-items-center bg-[#f59723]/15 border border-[#f59723]/40 text-[10px] font-bold text-[#f59723]">
+                  {initials}
+                </span>
+                <span className="hidden sm:inline max-w-[150px] truncate">
+                  {actor.displayName}
+                </span>
+                <ChevronDown
+                  size={14}
+                  className={`text-neutral-400 transition-transform duration-200 ${
+                    profileMenuOpen ? 'rotate-180 text-[#f59723]' : ''
+                  }`}
+                />
+              </button>
+
+              {profileMenuOpen && (
+                <>
+                  {/* Mobile backdrop for clean focused menu */}
+                  <div
+                    className="fixed inset-0 z-40 bg-black/60 backdrop-blur-[1px] sm:hidden"
+                    onClick={() => setProfileMenuOpen(false)}
+                    aria-hidden="true"
+                  />
+
+                  <div
+                    role="menu"
+                    aria-label="Profile menu"
+                    className="fixed left-3 right-3 top-[68px] z-50 overflow-hidden border border-white/15 bg-[#111111] shadow-2xl sm:absolute sm:left-auto sm:right-0 sm:top-[calc(100%+8px)] sm:w-[300px]"
+                  >
+                    {/* User Identity Header */}
+                    <div className="flex items-start justify-between gap-2 border-b border-white/10 bg-[#0a0a0a] px-4 py-3.5">
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-bold text-white">
+                          {actor.displayName}
+                        </p>
+                        <p className="mt-0.5 truncate text-[11px] text-neutral-400">
+                          {actor.email}
+                        </p>
+                        <span className="mt-2 inline-flex items-center border border-[#f59723]/35 bg-[#f59723]/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#f59723]">
+                          {actor.membership.roleName}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setProfileMenuOpen(false)}
+                        aria-label="Close profile menu"
+                        className="inline-flex h-7 w-7 shrink-0 items-center justify-center border border-white/15 bg-[#141414] text-neutral-300 transition hover:border-[#f59723] hover:text-[#f59723] sm:hidden cursor-pointer"
+                      >
+                        <X size={14} />
+                      </button>
+                    </div>
+
+                    {/* Primary Menu Links */}
+                    <div className="py-1.5">
+                      <Link
+                        href="/profile"
+                        role="menuitem"
+                        onClick={() => setProfileMenuOpen(false)}
+                        className="flex items-center gap-3 px-4 py-2.5 text-xs font-medium text-neutral-200 transition hover:bg-white/[0.06] hover:text-white"
+                      >
+                        <User size={15} className="shrink-0 text-neutral-400" />
+                        <span>Profile</span>
+                      </Link>
+
+                      <Link
+                        href="/settings"
+                        role="menuitem"
+                        onClick={() => setProfileMenuOpen(false)}
+                        className="flex items-center gap-3 px-4 py-2.5 text-xs font-medium text-neutral-200 transition hover:bg-white/[0.06] hover:text-white"
+                      >
+                        <Settings size={15} className="shrink-0 text-neutral-400" />
+                        <span>Settings</span>
+                      </Link>
+
+                      <Link
+                        href="/guide"
+                        role="menuitem"
+                        onClick={() => setProfileMenuOpen(false)}
+                        className="flex items-center gap-3 px-4 py-2.5 text-xs font-medium text-neutral-200 transition hover:bg-white/[0.06] hover:text-white"
+                      >
+                        <BookOpen size={15} className="shrink-0 text-neutral-400" />
+                        <span>Guide instructions</span>
+                      </Link>
+
+                      <button
+                        type="button"
+                        role="menuitem"
+                        data-tour="topbar.help"
+                        onClick={() => {
+                          setProfileMenuOpen(false);
+                          setTourTrigger((c) => c + 1);
+                        }}
+                        className="flex w-full items-center gap-3 px-4 py-2.5 text-left text-xs font-medium text-neutral-200 transition hover:bg-white/[0.06] hover:text-white cursor-pointer"
+                      >
+                        <HelpCircle size={15} className="shrink-0 text-neutral-400" />
+                        <span>{t('action.replayTour', locale)}</span>
+                      </button>
+                    </div>
+
+                    {/* Language Switcher */}
+                    <div className="border-t border-white/10 px-4 py-3">
+                      <label
+                        data-tour="topbar.locale"
+                        className="flex items-center justify-between gap-3 text-xs text-neutral-400"
+                      >
+                        <span className="inline-flex items-center gap-2.5 font-medium">
+                          <Globe size={15} className="shrink-0 text-[#f59723]" />
+                          {t('language.label', locale)}
+                        </span>
+                        <select
+                          aria-label={t('language.label', locale)}
+                          value={locale}
+                          onChange={(e) => {
+                            const next = e.target.value;
+                            if (isSupportedLocale(next)) handleLocaleChange(next);
+                          }}
+                          className="border border-white/15 bg-[#141414] px-2.5 py-1.5 text-xs font-semibold text-white outline-none focus:border-[#f59723] cursor-pointer"
+                        >
+                          {LOCALES.map((loc) => (
+                            <option key={loc.code} value={loc.code} className="bg-[#111111] text-white">
+                              {loc.nativeLabel}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    </div>
+
+                    {/* Sign Out */}
+                    <div className="border-t border-white/10 p-2">
+                      <button
+                        type="button"
+                        role="menuitem"
+                        disabled={signingOut}
+                        onClick={() => {
+                          setProfileMenuOpen(false);
+                          void handleLogout();
+                        }}
+                        className="flex w-full items-center gap-3 px-3 py-2.5 text-left text-xs font-bold uppercase tracking-wider text-rose-500 transition hover:bg-rose-500/15 hover:text-rose-400 disabled:opacity-50 cursor-pointer"
+                      >
+                        {signingOut ? (
+                          <Loader2 size={15} className="shrink-0 animate-spin" />
+                        ) : (
+                          <LogOut size={15} className="shrink-0" />
+                        )}
+                        <span>{signingOut ? 'Signing out…' : t('action.signOut', locale)}</span>
+                      </button>
+                    </div>
+                  </div>
+                </>
+              )}
+            </div>
           </div>
         </header>
 

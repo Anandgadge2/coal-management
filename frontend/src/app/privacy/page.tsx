@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { ShieldCheck, Lock, FileText, UserCheck, Database, Download, ArrowRight } from 'lucide-react';
 import { getSessionActor } from '@/server/auth';
 import { AppShell } from '@/components/AppShell';
+import { KpiCard, KpiGrid } from '@/components/KpiCard';
 import { PublicPageShell } from '@/components/PublicChrome';
 
 export const dynamic = 'force-dynamic';
@@ -18,37 +19,36 @@ export default async function PrivacyPage() {
 
   const body = (
     <div className="space-y-5">
-      {/* 4-Card Obsidian & Amber Compliance Summary Strip */}
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-        <div className="kpi-card p-4 sm:p-5">
-          <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-neutral-400">
-            Framework
-          </p>
-          <p className="mt-2 text-base font-bold text-[#f59723]">DPDP Act 2023</p>
-          <p className="mt-0.5 text-[11px] font-medium text-neutral-500">India digital privacy</p>
-        </div>
-        <div className="kpi-card p-4 sm:p-5">
-          <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-neutral-400">
-            Transport Security
-          </p>
-          <p className="mt-2 font-mono text-base font-bold text-white">TLS + HSTS</p>
-          <p className="mt-0.5 text-[11px] font-medium text-neutral-500">Strict verify-full DB</p>
-        </div>
-        <div className="kpi-card p-4 sm:p-5">
-          <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-neutral-400">
-            Session Cookies
-          </p>
-          <p className="mt-2 font-mono text-base font-bold text-[#f59723]">HttpOnly</p>
-          <p className="mt-0.5 text-[11px] font-medium text-neutral-500">SameSite=Lax + Secure</p>
-        </div>
-        <div className="kpi-card p-4 sm:p-5">
-          <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-neutral-400">
-            Optional GPS
-          </p>
-          <p className="mt-2 text-base font-bold text-white">Disabled by default</p>
-          <p className="mt-0.5 text-[11px] font-medium text-neutral-500">Data minimization</p>
-        </div>
-      </div>
+      <KpiGrid columns={4}>
+        <KpiCard
+          tone="blue"
+          label="Framework"
+          value="DPDP Act 2023"
+          subtext="India digital privacy"
+          icon={<ShieldCheck className="h-4 w-4" />}
+        />
+        <KpiCard
+          tone="teal"
+          label="Transport Security"
+          value="TLS + HSTS"
+          subtext="Strict verify-full DB"
+          icon={<Lock className="h-4 w-4" />}
+        />
+        <KpiCard
+          tone="amber"
+          label="Session Cookies"
+          value="HttpOnly"
+          subtext="SameSite=Lax + Secure"
+          icon={<FileText className="h-4 w-4" />}
+        />
+        <KpiCard
+          tone="emerald"
+          label="Optional GPS"
+          value="Disabled"
+          subtext="Data minimization default"
+          icon={<Database className="h-4 w-4" />}
+        />
+      </KpiGrid>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
         <section className="border border-white/10 bg-[#111111] p-6 space-y-3">

@@ -15,6 +15,7 @@ import {
   KeyRound,
 } from 'lucide-react';
 import { StatusBadge } from '@/components/StatusBadge';
+import { KpiCard, KpiGrid } from '@/components/KpiCard';
 import {
   ROLE_GROUPS,
   ROLE_HOME_OPTIONS,
@@ -288,45 +289,36 @@ export function RolesClient({
 
   return (
     <div className="space-y-6">
-      {/* Top KPI summary */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="rounded-[var(--radius)] border border-[var(--line)] bg-[var(--surface)] p-5 flex items-center gap-4 shadow-[var(--shadow)]">
-          <span className="tile">
-            <ShieldCheck size={20} />
-          </span>
-          <div>
-            <p className="text-xs text-[var(--muted)]">Active roles</p>
-            <p className="text-2xl font-bold text-[var(--ink)] tabular-nums">
-              {roles.length}{' '}
-              <span className="text-xs font-medium text-[var(--muted)]">
-                ({roles.filter((r) => !r.isSystem).length} custom)
-              </span>
-            </p>
-          </div>
-        </div>
-        <div className="rounded-[var(--radius)] border border-[var(--line)] bg-[var(--surface)] p-5 flex items-center gap-4 shadow-[var(--shadow)]">
-          <span className="tile" style={{ background: '#e9f2ff', color: '#2862ad' }}>
-            <KeyRound size={20} />
-          </span>
-          <div>
-            <p className="text-xs text-[var(--muted)]">Permission keys</p>
-            <p className="text-2xl font-bold text-[var(--ink)] tabular-nums">
-              {permissions.length}
-            </p>
-          </div>
-        </div>
-        <div className="rounded-[var(--radius)] border border-[var(--line)] bg-[var(--surface)] p-5 flex items-center gap-4 shadow-[var(--shadow)]">
-          <span className="tile" style={{ background: '#fff3da', color: '#ab6003' }}>
-            <Users size={20} />
-          </span>
-          <div>
-            <p className="text-xs text-[var(--muted)]">Assigned users</p>
-            <p className="text-2xl font-bold text-[var(--ink)] tabular-nums">
-              {members.filter((m) => m.active).length}
-            </p>
-          </div>
-        </div>
-      </div>
+      <KpiGrid columns={4}>
+        <KpiCard
+          tone="blue"
+          label="Active roles"
+          value={roles.length}
+          subtext={`${roles.filter((r) => r.isSystem).length} system role${roles.filter((r) => r.isSystem).length === 1 ? '' : 's'}`}
+          icon={<ShieldCheck className="h-4 w-4" />}
+        />
+        <KpiCard
+          tone="teal"
+          label="Custom roles"
+          value={roles.filter((r) => !r.isSystem).length}
+          subtext="Tenant-defined RBAC"
+          icon={<Lock className="h-4 w-4" />}
+        />
+        <KpiCard
+          tone="emerald"
+          label="Permission keys"
+          value={permissions.length}
+          subtext={`${groupedPermissions.length} modules`}
+          icon={<KeyRound className="h-4 w-4" />}
+        />
+        <KpiCard
+          tone="amber"
+          label="Assigned users"
+          value={members.filter((m) => m.active).length}
+          subtext={`${members.length} total memberships`}
+          icon={<Users className="h-4 w-4" />}
+        />
+      </KpiGrid>
 
       {/* Tabs + Create CTA */}
       <div className="flex flex-wrap items-center justify-between gap-3">

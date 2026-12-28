@@ -20,6 +20,7 @@ import { getSessionActor, hasPermission } from '@/server/auth';
 import { query } from '@/server/db';
 import { getOrSetCache } from '@/server/cache';
 import { AppShell } from '@/components/AppShell';
+import { KpiCard, KpiGrid } from '@/components/KpiCard';
 
 export const dynamic = 'force-dynamic';
 
@@ -169,88 +170,56 @@ export default async function WorkspaceOverviewPage() {
         </Link>
       }
     >
-      {/* 6-Card Executive KPI Grid */}
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-6">
-        <div className="kpi-card p-4">
-          <div className="flex items-center justify-between">
-            <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-neutral-400">
-              Published
-            </p>
-            <Boxes size={15} className="text-[#f59723]" />
-          </div>
-          <p className="mt-2 font-mono text-xl font-bold tabular-nums text-white">
-            {fmtTonnes(publishedKg)}
-          </p>
-          <p className="mt-1 text-[11px] text-neutral-500">{kpi.site_count} active site(s)</p>
-        </div>
-
-        <div className="kpi-card p-4">
-          <div className="flex items-center justify-between">
-            <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-neutral-400">
-              Approved
-            </p>
-            <CheckCircle2 size={15} className="text-[#f59723]" />
-          </div>
-          <p className="mt-2 font-mono text-xl font-bold tabular-nums text-[#f59723]">
-            {fmtTonnes(approvedKg)}
-          </p>
-          <p className="mt-1 text-[11px] text-neutral-500">{allocPct}% allocated</p>
-        </div>
-
-        <div className="kpi-card p-4">
-          <div className="flex items-center justify-between">
-            <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-neutral-400">
-              Lifted
-            </p>
-            <Layers size={15} className="text-emerald-400" />
-          </div>
-          <p className="mt-2 font-mono text-xl font-bold tabular-nums text-white">
-            {fmtTonnes(liftedKg)}
-          </p>
-          <p className="mt-1 text-[11px] text-neutral-500">Settled net coal</p>
-        </div>
-
-        <div className="kpi-card p-4">
-          <div className="flex items-center justify-between">
-            <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-neutral-400">
-              Held at Gate
-            </p>
-            <Clock3 size={15} className="text-[#f59723]" />
-          </div>
-          <p className="mt-2 font-mono text-xl font-bold tabular-nums text-[#f59723]">
-            {fmtTonnes(heldKg)}
-          </p>
-          <p className="mt-1 text-[11px] text-neutral-500">Active bucket holds</p>
-        </div>
-
-        <div className="kpi-card p-4">
-          <div className="flex items-center justify-between">
-            <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-neutral-400">
-              Active Trips
-            </p>
-            <Truck size={15} className="text-[#f59723]" />
-          </div>
-          <p className="mt-2 font-mono text-xl font-bold tabular-nums text-white">
-            {kpi.active_trips}
-          </p>
-          <p className="mt-1 text-[11px] text-neutral-500">
-            {kpi.pending_requests} pending queue
-          </p>
-        </div>
-
-        <div className="kpi-card p-4">
-          <div className="flex items-center justify-between">
-            <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-neutral-400">
-              Exceptions
-            </p>
-            <ShieldAlert size={15} className="text-rose-400" />
-          </div>
-          <p className="mt-2 font-mono text-xl font-bold tabular-nums text-[#f59723]">
-            {kpi.open_exceptions}
-          </p>
-          <p className="mt-1 text-[11px] text-neutral-500">Open review items</p>
-        </div>
-      </div>
+      <KpiGrid columns={6}>
+        <KpiCard
+          compact
+          tone="blue"
+          label="Published"
+          value={fmtTonnes(publishedKg)}
+          subtext={`${kpi.site_count} active site(s)`}
+          icon={<Boxes className="h-4 w-4" />}
+        />
+        <KpiCard
+          compact
+          tone="teal"
+          label="Approved"
+          value={fmtTonnes(approvedKg)}
+          subtext={`${allocPct}% allocated`}
+          icon={<CheckCircle2 className="h-4 w-4" />}
+        />
+        <KpiCard
+          compact
+          tone="emerald"
+          label="Lifted"
+          value={fmtTonnes(liftedKg)}
+          subtext="Settled net coal"
+          icon={<Layers className="h-4 w-4" />}
+        />
+        <KpiCard
+          compact
+          tone="amber"
+          label="Held at Gate"
+          value={fmtTonnes(heldKg)}
+          subtext="Active bucket holds"
+          icon={<Clock3 className="h-4 w-4" />}
+        />
+        <KpiCard
+          compact
+          tone="slate"
+          label="Active Trips"
+          value={kpi.active_trips}
+          subtext={`${kpi.pending_requests} pending queue`}
+          icon={<Truck className="h-4 w-4" />}
+        />
+        <KpiCard
+          compact
+          tone="rose"
+          label="Exceptions"
+          value={kpi.open_exceptions}
+          subtext="Open review items"
+          icon={<ShieldAlert className="h-4 w-4" />}
+        />
+      </KpiGrid>
 
       {/* Main Split: Quick Actions + Role Scope & Audit Feed */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">

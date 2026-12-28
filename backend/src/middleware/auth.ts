@@ -81,7 +81,29 @@ export function readCookie(req: Request, name: string): string | null {
   return null;
 }
 
+const ACTOR_CACHE_MAX = 500;
+const ACTOR_CACHE_TTL_MS = 30_000;
 const actorCache = new Map<string, { actor: ActorSession; expiresAt: number }>();
+
+export function invalidateBackendActorCache(userId?: string): void {
+  if (userId) actorCache.delete(userId);
+  else actorCache.clear();
+}
+
+function setCachedActor(userId: string, actor: ActorSession): void {
+  const now = Date.now();
+  if (actorCache.size >= ACTOR_CACHE_MAX) {
+    for (const [k, v] of actorCache.entries()) {
+      if (v.expiresAt <= now) actorCache.delete(k);
+    }
+    while (actorCache.size >= ACTOR_CACHE_MAX) {
+      const oldest = actorCache.keys().next().value;
+      if (oldest === undefined) break;
+      actorCache.delete(oldest);
+    }
+  }
+  actorCache.set(userId, { actor, expiresAt: now + ACTOR_CACHE_TTL_MS });
+}
 
 export async function loadActorByUserId(userId: string): Promise<ActorSession | null> {
   const cached = actorCache.get(userId);
@@ -129,7 +151,7 @@ export async function loadActorByUserId(userId: string): Promise<ActorSession | 
       siteName: row.site_name,
     },
   };
-  actorCache.set(userId, { actor, expiresAt: Date.now() + 15_000 });
+  setCachedActor(userId, actor);
   return actor;
 }
 

@@ -12,6 +12,7 @@ import {
   FileText,
 } from 'lucide-react';
 import { PublicPageShell } from '@/components/PublicChrome';
+import { KpiCard, KpiGrid } from '@/components/KpiCard';
 
 export const metadata: Metadata = {
   title: 'Security & DPDP Act 2023 · CoalFlow',
@@ -96,37 +97,36 @@ export default function SecurityPage() {
       }
     >
       <div className="space-y-8">
-        {/* Highlight KPI strip */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="kpi-card p-5">
-            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-neutral-400">
-              Compliance
-            </p>
-            <p className="mt-2 text-lg font-bold text-[#f59723]">DPDP Act 2023</p>
-            <p className="mt-0.5 text-xs text-neutral-500">India digital privacy aligned</p>
-          </div>
-          <div className="kpi-card p-5">
-            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-neutral-400">
-              Encryption
-            </p>
-            <p className="mt-2 text-lg font-bold text-white">TLS + HSTS</p>
-            <p className="mt-0.5 text-xs text-neutral-500">Strict transport security</p>
-          </div>
-          <div className="kpi-card p-5">
-            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-neutral-400">
-              Access Control
-            </p>
-            <p className="mt-2 text-lg font-bold text-[#f59723]">Dynamic RBAC</p>
-            <p className="mt-0.5 text-xs text-neutral-500">Org &amp; site scoped SQL</p>
-          </div>
-          <div className="kpi-card p-5">
-            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-neutral-400">
-              Data Minimisation
-            </p>
-            <p className="mt-2 text-lg font-bold text-white">GPS Off Default</p>
-            <p className="mt-0.5 text-xs text-neutral-500">Opt-in optional modules</p>
-          </div>
-        </div>
+        <KpiGrid columns={4}>
+          <KpiCard
+            tone="blue"
+            label="Compliance"
+            value="DPDP Act 2023"
+            subtext="India digital privacy aligned"
+            icon={<ShieldCheck className="h-4 w-4" />}
+          />
+          <KpiCard
+            tone="teal"
+            label="Encryption"
+            value="TLS + HSTS"
+            subtext="Strict transport security"
+            icon={<Lock className="h-4 w-4" />}
+          />
+          <KpiCard
+            tone="amber"
+            label="Access Control"
+            value="Dynamic RBAC"
+            subtext="Org & site scoped SQL"
+            icon={<KeyRound className="h-4 w-4" />}
+          />
+          <KpiCard
+            tone="emerald"
+            label="Data Minimisation"
+            value="GPS Off Default"
+            subtext="Opt-in optional modules"
+            icon={<EyeOff className="h-4 w-4" />}
+          />
+        </KpiGrid>
 
         {/* 4-Card Controls Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">

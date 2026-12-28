@@ -1,3 +1,4 @@
+import zlib from 'node:zlib';
 import express from 'express';
 import cors, { type CorsOptions } from 'cors';
 import helmet from 'helmet';
@@ -48,6 +49,30 @@ const corsOptions: CorsOptions = {
 app.use(cors(corsOptions));
 app.options('/{*splat}', cors(corsOptions));
 app.use(express.json({ limit: '1mb' }));
+
+// Lightweight zero-dependency gzip compression for JSON/text responses > 1 KB
+app.use((req, res, next) => {
+  const acceptEncoding = String(req.headers['accept-encoding'] ?? '');
+  if (!/\bgzip\b/i.test(acceptEncoding)) {
+    next();
+    return;
+  }
+  const origJson = res.json.bind(res);
+  res.json = ((body: unknown) => {
+    const serialized = JSON.stringify(body);
+    if (serialized.length < 1024 || res.headersSent) {
+      return origJson(body);
+    }
+    const compressed = zlib.gzipSync(serialized);
+    res.setHeader('Content-Encoding', 'gzip');
+    res.setHeader('Vary', 'Accept-Encoding');
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    res.setHeader('Content-Length', String(compressed.length));
+    return res.send(compressed);
+  }) as typeof res.json;
+  next();
+});
+
 app.use(requestLogger);
 
 app.use('/health', healthRouter);

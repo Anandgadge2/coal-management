@@ -62,7 +62,7 @@ export default async function SettingsPage() {
     <AppShell
       actor={actor}
       title="Settings & governance"
-      subtitle="Manage scoped memberships, optional feature flags, volume limits, and policy previews."
+      subtitle="Organisation configuration, member access, policy previews, and pilot decisions."
       action={
         canManageRoles ? (
           <Link

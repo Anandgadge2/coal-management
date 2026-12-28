@@ -1,9 +1,10 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { Download, Search } from 'lucide-react';
+import { Download, Search, Layers, Clock3, CircleCheck, AlertTriangle, Boxes, TrendingUp } from 'lucide-react';
 import { StatusBadge } from '@/components/StatusBadge';
 import { DataTable, type ColumnDef } from '@/components/DataTable';
+import { KpiCard, KpiGrid } from '@/components/KpiCard';
 import { formatTonnesFixed } from '@/domain/format';
 
 interface LiftingRow {
@@ -300,47 +301,48 @@ export function ReportsClient({
 
       {tab === 'lifting' ? (
         <div className="space-y-4">
-          {/* 6-Card Solid Semantic KPI Strip */}
-          <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-6">
+          <KpiGrid columns={6}>
             {(Object.keys(metrics) as Metric[]).map((key) => {
               const active = metric === key;
-              const toneMap: Record<Metric, string> = {
-                releasedKg: 'kpi-blue',
-                heldKg: 'kpi-amber',
-                liftedKg: 'kpi-teal',
-                expiredKg: 'kpi-rose',
-                freeKg: 'kpi-slate',
+              const toneMap: Record<Metric, 'blue' | 'amber' | 'teal' | 'rose' | 'slate'> = {
+                releasedKg: 'blue',
+                heldKg: 'amber',
+                liftedKg: 'teal',
+                expiredKg: 'rose',
+                freeKg: 'slate',
+              };
+              const iconMap: Record<Metric, React.ReactNode> = {
+                releasedKg: <Boxes className="h-4 w-4" />,
+                heldKg: <Clock3 className="h-4 w-4" />,
+                liftedKg: <CircleCheck className="h-4 w-4" />,
+                expiredKg: <AlertTriangle className="h-4 w-4" />,
+                freeKg: <Layers className="h-4 w-4" />,
               };
               return (
-                <button
+                <KpiCard
                   key={key}
-                  type="button"
-                  aria-pressed={active}
+                  compact
+                  tone={toneMap[key]}
+                  label={metrics[key]}
+                  value={formatTonnesFixed(totals[key])}
+                  icon={iconMap[key]}
+                  active={active}
                   onClick={() => pick(active ? null : key)}
-                  className={`kpi-card ${toneMap[key]} p-3.5 sm:p-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 ${
-                    active ? 'ring-2 ring-emerald-600' : ''
-                  }`}
-                >
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-slate-600">
-                    {metrics[key]}
-                  </p>
-                  <p className="mt-2 font-mono text-lg sm:text-xl font-bold text-slate-950 tabular-nums">
-                    {formatTonnesFixed(totals[key])}
-                  </p>
-                </button>
+                />
               );
             })}
-            <div className="kpi-card kpi-emerald p-3.5 sm:p-4 text-left">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-900">
-                Fulfillment
-              </p>
-              <p className="mt-2 font-mono text-lg sm:text-xl font-bold text-emerald-950 tabular-nums">
-                {totals.releasedKg > 0
+            <KpiCard
+              compact
+              tone="emerald"
+              label="Fulfillment"
+              value={
+                totals.releasedKg > 0
                   ? `${((totals.liftedKg / totals.releasedKg) * 100).toFixed(1)}%`
-                  : '0.0%'}
-              </p>
-            </div>
-          </div>
+                  : '0.0%'
+              }
+              icon={<TrendingUp className="h-4 w-4" />}
+            />
+          </KpiGrid>
 
           <DataTable
             rows={records}

@@ -1,6 +1,6 @@
 /**
  * CoalFlow VAPT & DPDP Security Utilities
- * - Sliding-window rate limiter (mitigates brute-force & abuse per IP/key)
+ * - Bounded sliding-window rate limiter (mitigates brute-force & abuse per IP/key)
  * - Same-origin CSRF check for cookie-authenticated mutations
  * - PII masking helper for logs & audit trails (DPDP data minimization)
  */
@@ -10,7 +10,22 @@ interface RateBucket {
   resetAt: number;
 }
 
+const MAX_RATE_BUCKETS = 5_000;
 const buckets = new Map<string, RateBucket>();
+
+function pruneExpiredBuckets(now: number): void {
+  if (buckets.size < MAX_RATE_BUCKETS) return;
+  for (const [k, b] of buckets.entries()) {
+    if (b.resetAt <= now) {
+      buckets.delete(k);
+    }
+  }
+  while (buckets.size >= MAX_RATE_BUCKETS) {
+    const oldest = buckets.keys().next().value;
+    if (oldest === undefined) break;
+    buckets.delete(oldest);
+  }
+}
 
 export function checkRateLimit(
   key: string,
@@ -21,6 +36,7 @@ export function checkRateLimit(
   const existing = buckets.get(key);
 
   if (!existing || existing.resetAt <= now) {
+    pruneExpiredBuckets(now);
     buckets.set(key, { count: 1, resetAt: now + windowMs });
     return { allowed: true, remaining: maxRequests - 1, retryAfterSeconds: 0 };
   }

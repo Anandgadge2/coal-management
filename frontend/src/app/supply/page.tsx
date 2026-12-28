@@ -41,10 +41,13 @@ export default async function SupplyPage() {
            l.id, l.site_id, s.name AS site_name, l.grade,
            l.open_at, l.close_at, l.start_day::text, l.end_day::text,
            l.total_kg::text, l.approved_kg::text, l.status, l.policy_version, l.version,
-           (SELECT COUNT(*)::int FROM requests r WHERE r.listing_id = l.id AND r.state = 'pending') AS pending_count
+           COUNT(r.id) FILTER (WHERE r.state = 'pending')::int AS pending_count
          FROM listings l
          JOIN sites s ON s.id = l.site_id
-         WHERE ($1::text IS NULL OR l.site_id::text=$1) ORDER BY l.created_at DESC`,
+         LEFT JOIN requests r ON r.listing_id = l.id
+         WHERE ($1::text IS NULL OR l.site_id::text = $1)
+         GROUP BY l.id, s.name
+         ORDER BY l.created_at DESC`,
         [actor.membership.siteId],
       ),
     ]);

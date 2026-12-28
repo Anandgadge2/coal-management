@@ -32,6 +32,7 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   serverExternalPackages: ["pg"],
   experimental: {
+    optimizePackageImports: ["lucide-react", "@tanstack/react-query", "framer-motion"],
     staleTimes: {
       dynamic: 60,
       static: 300,

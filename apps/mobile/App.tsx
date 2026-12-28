@@ -30,6 +30,10 @@ import { FeedbackModal, type FeedbackModalState } from './src/components/Feedbac
 import { CoalFlowHaulAnimation } from './src/components/CoalFlowHaulAnimation';
 import { MapPickerModal, type SelectedLocation } from './src/components/MapPickerModal';
 import {
+  NotificationsModal,
+  type NotificationItem,
+} from './src/components/NotificationsModal';
+import {
   ApiError,
   DEFAULT_API_URL,
   apiRequest,
@@ -355,6 +359,43 @@ function RefreshButton({
   );
 }
 
+function NotificationBellButton({
+  unreadCount,
+  theme,
+  onPress,
+  styles,
+}: {
+  unreadCount: number;
+  theme: CoalFlowPalette;
+  onPress: () => void;
+  styles: ReturnType<typeof createStyles>;
+}) {
+  return (
+    <TouchableOpacity
+      onPress={onPress}
+      activeOpacity={0.7}
+      accessibilityRole="button"
+      accessibilityLabel={
+        unreadCount > 0 ? `Notifications (${unreadCount} unread)` : 'Notifications'
+      }
+      style={styles.headerIconBtn}
+    >
+      <Ionicons
+        name={unreadCount > 0 ? 'notifications' : 'notifications-outline'}
+        size={18}
+        color={unreadCount > 0 ? theme.primary : theme.navInk}
+      />
+      {unreadCount > 0 && (
+        <View style={styles.headerNotifBadge}>
+          <Text style={styles.headerNotifBadgeText}>
+            {unreadCount > 99 ? '99+' : unreadCount}
+          </Text>
+        </View>
+      )}
+    </TouchableOpacity>
+  );
+}
+
 function ThemeToggleButton({
   theme,
   onToggle,
@@ -427,6 +468,16 @@ function CoalFlowApp() {
   });
   const [pendingQueue, setPendingQueue] = useState<PendingCommand[]>([]);
   const [syncing, setSyncing] = useState(false);
+
+  // Notifications
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  const [notifModalVisible, setNotifModalVisible] = useState(false);
+  const [notifLoading, setNotifLoading] = useState(false);
+  const [notifMarkingAll, setNotifMarkingAll] = useState(false);
+  const unreadNotifCount = useMemo(
+    () => notifications.filter((n) => n.state === 'unread').length,
+    [notifications],
+  );
 
   // Animations (native driver for crisp 60fps transitions)
   const bootPulse = useRef(new Animated.Value(0.92)).current;
@@ -503,6 +554,9 @@ function CoalFlowApp() {
         if (Array.isArray(cached.trips)) setTrips(cached.trips as TripItem[]);
         if (Array.isArray(cached.queueItems)) setQueueItems(cached.queueItems as QueueItem[]);
         if (Array.isArray(cached.cases)) setCases(cached.cases as CaseItem[]);
+        if (Array.isArray(cached.notifications)) {
+          setNotifications(cached.notifications as NotificationItem[]);
+        }
         if (cached.master && typeof cached.master === 'object') {
           setMaster(cached.master as MasterOptions);
         }
@@ -598,13 +652,14 @@ function CoalFlowApp() {
         apiRequest<{ items?: TripItem[] }>('/trips'),
         apiRequest<{ items?: QueueItem[] }>('/queue'),
         apiRequest<MasterOptions>('/master-options'),
+        apiRequest<{ items?: NotificationItem[] }>('/notifications'),
       ];
       if (shouldFetchCases) {
         requests.push(apiRequest<{ items?: CaseItem[] }>('/cases'));
       }
 
       const results = await Promise.allSettled(requests);
-      const [tripsRes, qRes, mRes, cRes] = results;
+      const [tripsRes, qRes, mRes, nRes, cRes] = results;
 
       const failedMessages: string[] = [];
       let unauthorized = false;
@@ -625,6 +680,7 @@ function CoalFlowApp() {
       let nextQueue = queueItems;
       let nextMaster = master;
       let nextCases = cases;
+      let nextNotifications = notifications;
 
       if (tripsRes.status === 'fulfilled') {
         nextTrips = (tripsRes.value as { items?: TripItem[] }).items ?? [];
@@ -647,6 +703,11 @@ function CoalFlowApp() {
         checkError('Options', mRes);
       }
 
+      if (nRes.status === 'fulfilled') {
+        nextNotifications = (nRes.value as { items?: NotificationItem[] }).items ?? [];
+        setNotifications(nextNotifications);
+      }
+
       if (shouldFetchCases && cRes) {
         if (cRes.status === 'fulfilled') {
           nextCases = (cRes.value as { items?: CaseItem[] }).items ?? [];
@@ -662,6 +723,7 @@ function CoalFlowApp() {
         setTrips([]);
         setQueueItems([]);
         setCases([]);
+        setNotifications([]);
         setAuthError('Your session expired. Please sign in again.');
         return;
       }
@@ -676,6 +738,7 @@ function CoalFlowApp() {
           trips: nextTrips,
           queueItems: nextQueue,
           cases: nextCases,
+          notifications: nextNotifications,
           master: nextMaster,
           lastSyncedAt: stamp,
         });
@@ -688,6 +751,80 @@ function CoalFlowApp() {
   useEffect(() => {
     if (user) loadWorkspaceData();
   }, [user, loadWorkspaceData]);
+
+  const loadNotifications = useCallback(async () => {
+    if (!user) return;
+    setNotifLoading(true);
+    try {
+      const res = await apiRequest<{ items?: NotificationItem[] }>('/notifications');
+      const items = Array.isArray(res.items) ? res.items : [];
+      setNotifications(items);
+    } catch {
+      // Keep existing cached notifications on transient network failures
+    } finally {
+      setNotifLoading(false);
+    }
+  }, [user]);
+
+  const handleOpenNotifications = useCallback(() => {
+    setNotifModalVisible(true);
+    void loadNotifications();
+  }, [loadNotifications]);
+
+  const handleMarkNotificationRead = useCallback(async (id: string) => {
+    const readAt = new Date().toISOString();
+    setNotifications((prev) =>
+      prev.map((n) => (n.id === id ? { ...n, state: 'read', read_at: readAt } : n)),
+    );
+    try {
+      await apiRequest('/notifications', {
+        method: 'PATCH',
+        body: JSON.stringify({ id }),
+      });
+    } catch {
+      setNotifications((prev) =>
+        prev.map((n) => (n.id === id ? { ...n, state: 'unread', read_at: null } : n)),
+      );
+    }
+  }, []);
+
+  const handleMarkAllNotificationsRead = useCallback(async () => {
+    if (notifMarkingAll) return;
+    setNotifMarkingAll(true);
+    const snapshot = notifications;
+    const readAt = new Date().toISOString();
+    setNotifications((prev) =>
+      prev.map((n) => (n.state === 'unread' ? { ...n, state: 'read', read_at: readAt } : n)),
+    );
+    try {
+      await apiRequest('/notifications', {
+        method: 'PATCH',
+        body: JSON.stringify({ markAll: true }),
+      });
+    } catch {
+      setNotifications(snapshot);
+    } finally {
+      setNotifMarkingAll(false);
+    }
+  }, [notifMarkingAll, notifications]);
+
+  const handleOpenNotificationHref = useCallback(
+    (href: string) => {
+      const isDriverRole = user?.role === 'driver';
+      const path = href.toLowerCase();
+      if (path.startsWith('/cases') || path.startsWith('/incidents')) {
+        if (isDriverRole) setDriverTab('grievances');
+      } else if (path.startsWith('/queue')) {
+        if (!isDriverRole) setTransporterTab('queue');
+      } else if (path.startsWith('/driver')) {
+        if (isDriverRole) setDriverTab('trips');
+      } else if (path.startsWith('/trips') || path.startsWith('/allocations')) {
+        if (isDriverRole) setDriverTab('trips');
+        else setTransporterTab('trips');
+      }
+    },
+    [user?.role],
+  );
 
   async function handleLogin() {
     setAuthError(null);
@@ -764,6 +901,8 @@ function CoalFlowApp() {
     setTrips([]);
     setQueueItems([]);
     setCases([]);
+    setNotifications([]);
+    setNotifModalVisible(false);
     setSyncError(null);
     setLastSyncedAt(null);
   }
@@ -1511,6 +1650,12 @@ function CoalFlowApp() {
               <Text style={styles.headerWarnText}>{pendingQueue.length}</Text>
             </View>
           )}
+          <NotificationBellButton
+            unreadCount={unreadNotifCount}
+            theme={theme}
+            onPress={handleOpenNotifications}
+            styles={styles}
+          />
           <ThemeToggleButton theme={theme} onToggle={toggleTheme} styles={styles} />
           <RefreshButton
             refreshing={refreshing}
@@ -2647,6 +2792,20 @@ function CoalFlowApp() {
         onConfirm={handleMapSelect}
         onRequestGps={fetchGpsCoords}
       />
+
+      {/* Portal-themed Notifications sheet with full detail view */}
+      <NotificationsModal
+        visible={notifModalVisible}
+        items={notifications}
+        loading={notifLoading}
+        markingAll={notifMarkingAll}
+        theme={theme}
+        onClose={() => setNotifModalVisible(false)}
+        onRefresh={loadNotifications}
+        onMarkRead={handleMarkNotificationRead}
+        onMarkAllRead={handleMarkAllNotificationsRead}
+        onOpenHref={handleOpenNotificationHref}
+      />
     </View>
   );
 }
@@ -2953,6 +3112,26 @@ function createStyles(t: CoalFlowPalette) {
       backgroundColor: t.navSurface,
       alignItems: 'center',
       justifyContent: 'center',
+    },
+    headerNotifBadge: {
+      position: 'absolute',
+      top: -5,
+      right: -5,
+      minWidth: 18,
+      height: 18,
+      borderRadius: 9,
+      paddingHorizontal: 4,
+      backgroundColor: t.primary,
+      borderWidth: 2,
+      borderColor: t.nav,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    headerNotifBadgeText: {
+      color: t.primaryOn,
+      fontSize: 10,
+      fontWeight: '800',
+      lineHeight: 12,
     },
 
     // Hero Card

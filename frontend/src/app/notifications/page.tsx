@@ -70,10 +70,13 @@ export default async function NotificationsPage({ searchParams }: {
               </span>
             </div>
             <p className="mt-1 text-sm text-slate-600">{item.summary}</p>
-            <div className="flex items-center gap-4 not-empty:mt-3">
-              {item.href && /^\/[a-zA-Z0-9_-][a-zA-Z0-9_/-]*$/.test(item.href) && (
-                <Link href={item.href} className="text-sm font-semibold text-[var(--accent-hover)] underline">View details</Link>
-              )}
+            <div className="flex flex-wrap items-center gap-4 not-empty:mt-3">
+              <Link
+                href={`/notifications/${encodeURIComponent(item.id)}`}
+                className="text-sm font-semibold text-[var(--accent-hover)] underline"
+              >
+                View details
+              </Link>
               {item.state === 'unread' && <ReadButton id={item.id} />}
             </div>
           </article>

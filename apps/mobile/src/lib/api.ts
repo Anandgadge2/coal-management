@@ -47,6 +47,7 @@ export interface WorkspaceCache {
   trips: unknown[];
   queueItems: unknown[];
   cases: unknown[];
+  notifications?: unknown[];
   master: unknown;
   lastSyncedAt: string | null;
 }

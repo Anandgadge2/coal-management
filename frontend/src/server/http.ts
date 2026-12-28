@@ -10,8 +10,12 @@ export async function readJsonBody<T>(req: Request): Promise<T> {
   }
 }
 
-export function jsonOk<T>(data: T, status = 200): NextResponse {
-  return NextResponse.json(data, { status });
+export function jsonOk<T>(
+  data: T,
+  status = 200,
+  headers?: Record<string, string>,
+): NextResponse {
+  return NextResponse.json(data, { status, headers });
 }
 
 export function jsonError(err: unknown): NextResponse {

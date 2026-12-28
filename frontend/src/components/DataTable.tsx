@@ -27,7 +27,7 @@ export function DataTable<T>({
   rows,
   columns,
   rowKey,
-  pageSize = 10,
+  pageSize: initialPageSize = 10,
   emptyMessage = 'No records match your current filters.',
   headerSlot,
   srNoLabel = 'Sr. No.',
@@ -35,6 +35,11 @@ export function DataTable<T>({
   const [sortKey, setSortKey] = useState<string | null>(null);
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(initialPageSize);
+
+  React.useEffect(() => {
+    setPage(1);
+  }, [rows.length]);
 
   function handleSort(col: ColumnDef<T>) {
     if (!col.sortValue) return;
@@ -69,7 +74,10 @@ export function DataTable<T>({
   const totalPages = Math.max(1, Math.ceil(sortedRows.length / pageSize));
   const safePage = Math.min(page, totalPages);
   const startIdx = (safePage - 1) * pageSize;
-  const pageRows = sortedRows.slice(startIdx, startIdx + pageSize);
+  const pageRows = useMemo(
+    () => sortedRows.slice(startIdx, startIdx + pageSize),
+    [sortedRows, startIdx, pageSize],
+  );
 
   return (
     <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
@@ -165,6 +173,8 @@ export function DataTable<T>({
         pageSize={pageSize}
         totalItems={sortedRows.length}
         onPageChange={setPage}
+        pageSizeOptions={[10, 15, 25, 50]}
+        onPageSizeChange={setPageSize}
       />
     </div>
   );

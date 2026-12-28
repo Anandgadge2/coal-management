@@ -16,6 +16,7 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import { AppShell } from '@/components/AppShell';
+import { KpiCard, KpiGrid } from '@/components/KpiCard';
 import { PaginationBar } from '@/components/PaginationBar';
 import type { ActorSession } from '@/server/auth';
 
@@ -328,62 +329,36 @@ export function SchedulesClient({ actor }: { actor: ActorSession }) {
         </div>
       )}
 
-      {/* 4-Card Summary KPI Strip */}
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-        <div className="kpi-card p-4 sm:p-5">
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-neutral-400">
-              Total Scheduled
-            </p>
-            <CalendarDays size={16} className="text-[#f59723]" />
-          </div>
-          <p className="mt-2 font-mono text-xl sm:text-2xl font-bold tabular-nums text-white">
-            {formatMtFromKg(totals.scheduledKg)}
-          </p>
-          <p className="mt-1 text-[11px] text-neutral-500">Baseline monthly plan</p>
-        </div>
-
-        <div className="kpi-card p-4 sm:p-5">
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-neutral-400">
-              E-Auction Awards
-            </p>
-            <Gavel size={16} className="text-[#f59723]" />
-          </div>
-          <p className="mt-2 font-mono text-xl sm:text-2xl font-bold tabular-nums text-[#f59723]">
-            {formatMtFromKg(totals.auctionKg)}
-          </p>
-          <p className="mt-1 text-[11px] text-neutral-500">Incremental auction lots</p>
-        </div>
-
-        <div className="kpi-card p-4 sm:p-5">
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-neutral-400">
-              Combined Supply
-            </p>
-            <Layers size={16} className="text-[#f59723]" />
-          </div>
-          <p className="mt-2 font-mono text-xl sm:text-2xl font-bold tabular-nums text-white">
-            {formatMtFromKg(totals.combinedKg)}
-          </p>
-          <p className="mt-1 text-[11px] text-neutral-500">Scheduled + e-auction</p>
-        </div>
-
-        <div className="kpi-card p-4 sm:p-5">
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-neutral-400">
-              Schedules Shown
-            </p>
-            <CheckCircle2 size={16} className="text-[#f59723]" />
-          </div>
-          <p className="mt-2 font-mono text-xl sm:text-2xl font-bold tabular-nums text-[#f59723]">
-            {totals.count}
-          </p>
-          <p className="mt-1 text-[11px] text-neutral-500">
-            {monthFilter ? formatMonthLabel(monthFilter) : 'All months'}
-          </p>
-        </div>
-      </div>
+      <KpiGrid columns={4}>
+        <KpiCard
+          tone="blue"
+          label="Total Scheduled"
+          value={formatMtFromKg(totals.scheduledKg)}
+          subtext="Baseline monthly plan"
+          icon={<CalendarDays className="h-4 w-4" />}
+        />
+        <KpiCard
+          tone="amber"
+          label="E-Auction Awards"
+          value={formatMtFromKg(totals.auctionKg)}
+          subtext="Incremental auction lots"
+          icon={<Gavel className="h-4 w-4" />}
+        />
+        <KpiCard
+          tone="teal"
+          label="Combined Supply"
+          value={formatMtFromKg(totals.combinedKg)}
+          subtext="Scheduled + e-auction"
+          icon={<Layers className="h-4 w-4" />}
+        />
+        <KpiCard
+          tone="emerald"
+          label="Schedules Shown"
+          value={totals.count}
+          subtext={monthFilter ? formatMonthLabel(monthFilter) : 'All months'}
+          icon={<CheckCircle2 className="h-4 w-4" />}
+        />
+      </KpiGrid>
 
       {/* Properly Labeled Publish Schedule Form */}
       {canWrite && (

@@ -1,11 +1,7 @@
 'use client';
 
-import React, { useState } from 'react';
-import Link from 'next/link';
+import React, { useMemo, useState } from 'react';
 import {
-  ShieldCheck,
-  Users,
-  KeyRound,
   CheckCircle2,
   Search,
   SlidersHorizontal,
@@ -13,8 +9,11 @@ import {
   Radio,
   CreditCard,
   Loader2,
+  Users,
+  ClipboardList,
 } from 'lucide-react';
 import { StatusBadge } from '@/components/StatusBadge';
+import { DataTable, type ColumnDef } from '@/components/DataTable';
 
 interface MembershipRow {
   id: string;
@@ -51,7 +50,24 @@ interface PolicyPreviewRow {
   expiresOn: string;
 }
 
-const OPEN_DECISIONS = [
+interface CombinedPreviewRow {
+  day: number;
+  serviceDay: string;
+  rollingFreeKg: number;
+  rollingExpiredKg: number;
+  fixedFreeKg: number;
+  fixedExpiredKg: number;
+}
+
+interface OpenDecisionRow {
+  owner: string;
+  topic: string;
+  assumption: string;
+}
+
+type SettingsTab = 'modules' | 'memberships' | 'policy' | 'decisions';
+
+const OPEN_DECISIONS: OpenDecisionRow[] = [
   {
     owner: 'Supplier',
     topic: 'Rolling 3-day vs fixed 3-day blocks (Day 4 & 5)',
@@ -89,6 +105,7 @@ export function SettingsClient({
   roles: RoleOption[];
   initialMemberships: MembershipRow[];
 }) {
+  const [activeTab, setActiveTab] = useState<SettingsTab>('modules');
   const [memberships, setMemberships] = useState(initialMemberships);
   const [term, setTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'revoked'>('all');
@@ -116,6 +133,12 @@ export function SettingsClient({
     fixed: PolicyPreviewRow[];
   } | null>(null);
   const [loadingPreview, setLoadingPreview] = useState(false);
+
+  function switchTab(tab: SettingsTab) {
+    setActiveTab(tab);
+    setNotice(null);
+    setError(null);
+  }
 
   async function saveOrgSettings(e: React.FormEvent) {
     e.preventDefault();
@@ -255,90 +278,272 @@ export function SettingsClient({
     }
   }
 
-  const activeCount = memberships.filter((m) => m.active).length;
-  const filteredMemberships = memberships.filter((m) => {
-    const statusOk =
-      statusFilter === 'all' || (statusFilter === 'active' ? m.active : !m.active);
-    const termOk = `${m.displayName} ${m.email} ${m.roleName} ${m.orgName}`
-      .toLowerCase()
-      .includes(term.trim().toLowerCase());
-    return statusOk && termOk;
-  });
+  // Defensive deduplication by membership ID
+  const uniqueMemberships = useMemo(() => {
+    const seen = new Set<string>();
+    return memberships.filter((m) => {
+      if (seen.has(m.id)) return false;
+      seen.add(m.id);
+      return true;
+    });
+  }, [memberships]);
+
+  const activeCount = useMemo(
+    () => uniqueMemberships.filter((m) => m.active).length,
+    [uniqueMemberships],
+  );
+
+  const filteredMemberships = useMemo(() => {
+    const q = term.trim().toLowerCase();
+    return uniqueMemberships.filter((m) => {
+      const statusOk =
+        statusFilter === 'all' || (statusFilter === 'active' ? m.active : !m.active);
+      const termOk =
+        !q ||
+        `${m.displayName} ${m.email} ${m.roleName} ${m.orgName}`.toLowerCase().includes(q);
+      return statusOk && termOk;
+    });
+  }, [uniqueMemberships, statusFilter, term]);
+
+  const combinedPreviewRows = useMemo<CombinedPreviewRow[]>(() => {
+    if (!previewData) return [];
+    return previewData.rolling.map((r, i) => {
+      const f = previewData.fixed[i];
+      return {
+        day: r.day,
+        serviceDay: r.serviceDay,
+        rollingFreeKg: r.freeKg,
+        rollingExpiredKg: r.expiredKg,
+        fixedFreeKg: f?.freeKg ?? 0,
+        fixedExpiredKg: f?.expiredKg ?? 0,
+      };
+    });
+  }, [previewData]);
+
+  const membershipColumns = useMemo<ColumnDef<MembershipRow>[]>(() => {
+    const cols: ColumnDef<MembershipRow>[] = [
+      {
+        key: 'member',
+        label: 'Member',
+        sortValue: (m) => m.displayName,
+        render: (m) => (
+          <div className="min-w-0">
+            <p className="font-semibold text-slate-900">{m.displayName}</p>
+            <p className="truncate text-[11px] text-slate-500">{m.email}</p>
+          </div>
+        ),
+      },
+      {
+        key: 'orgName',
+        label: 'Organisation',
+        sortValue: (m) => m.orgName,
+        render: (m) => <span className="text-slate-700">{m.orgName}</span>,
+      },
+      {
+        key: 'role',
+        label: 'Role',
+        sortValue: (m) => m.roleName,
+        render: (m) =>
+          isAdmin ? (
+            <select
+              aria-label={`Assign role to ${m.displayName}`}
+              disabled={savingId === m.id}
+              value={m.role}
+              onChange={(e) => void assignRole(m, e.target.value)}
+              className="h-8 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-800 outline-none focus:border-[var(--accent)]"
+            >
+              {roles.map((r) => (
+                <option key={r.key} value={r.key}>
+                  {r.name} {!r.isSystem ? '(Custom)' : ''}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <span className="font-medium text-slate-700">{m.roleName}</span>
+          ),
+      },
+      {
+        key: 'status',
+        label: 'Status',
+        align: 'center',
+        sortValue: (m) => (m.active ? 'Active' : 'Revoked'),
+        render: (m) => (
+          <StatusBadge
+            label={m.active ? 'Active' : 'Revoked'}
+            tone={m.active ? 'success' : 'blocked'}
+          />
+        ),
+      },
+    ];
+
+    if (isAdmin) {
+      cols.push({
+        key: 'actions',
+        label: 'Action',
+        align: 'right',
+        render: (m) => (
+          <button
+            type="button"
+            disabled={savingId === m.id}
+            onClick={() => void toggleMembership(m)}
+            className={`h-8 rounded-lg border px-3 text-xs font-semibold transition disabled:opacity-50 ${
+              m.active
+                ? 'border-slate-200 bg-white text-slate-700 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700'
+                : 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
+            }`}
+          >
+            {m.active ? 'Revoke' : 'Restore'}
+          </button>
+        ),
+      });
+    }
+
+    return cols;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isAdmin, roles, savingId]);
+
+  const previewColumns = useMemo<ColumnDef<CombinedPreviewRow>[]>(
+    () => [
+      {
+        key: 'day',
+        label: 'Day',
+        sortValue: (r) => r.day,
+        render: (r) => (
+          <span className="font-semibold text-slate-900">Day {r.day}</span>
+        ),
+      },
+      {
+        key: 'rollingFreeKg',
+        label: 'Rolling free (t)',
+        align: 'right',
+        sortValue: (r) => r.rollingFreeKg,
+        render: (r) => (
+          <span className="font-mono font-semibold text-emerald-700 tabular-nums">
+            {(r.rollingFreeKg / 1000).toFixed(1)}
+          </span>
+        ),
+      },
+      {
+        key: 'rollingExpiredKg',
+        label: 'Rolling expired (t)',
+        align: 'right',
+        sortValue: (r) => r.rollingExpiredKg,
+        render: (r) => (
+          <span className="font-mono text-amber-700 tabular-nums">
+            {(r.rollingExpiredKg / 1000).toFixed(1)}
+          </span>
+        ),
+      },
+      {
+        key: 'fixedFreeKg',
+        label: 'Fixed free (t)',
+        align: 'right',
+        sortValue: (r) => r.fixedFreeKg,
+        render: (r) => (
+          <span className="font-mono font-semibold text-blue-700 tabular-nums">
+            {(r.fixedFreeKg / 1000).toFixed(1)}
+          </span>
+        ),
+      },
+      {
+        key: 'fixedExpiredKg',
+        label: 'Fixed expired (t)',
+        align: 'right',
+        sortValue: (r) => r.fixedExpiredKg,
+        render: (r) => (
+          <span className="font-mono text-rose-700 tabular-nums">
+            {(r.fixedExpiredKg / 1000).toFixed(1)}
+          </span>
+        ),
+      },
+    ],
+    [],
+  );
+
+  const decisionColumns = useMemo<ColumnDef<OpenDecisionRow>[]>(
+    () => [
+      {
+        key: 'topic',
+        label: 'Decision topic',
+        sortValue: (d) => d.topic,
+        render: (d) => <span className="font-semibold text-slate-900">{d.topic}</span>,
+      },
+      {
+        key: 'assumption',
+        label: 'Current assumption',
+        render: (d) => <span className="text-slate-600">{d.assumption}</span>,
+      },
+      {
+        key: 'owner',
+        label: 'Owner',
+        align: 'right',
+        sortValue: (d) => d.owner,
+        render: (d) => <StatusBadge label={d.owner} tone="neutral" />,
+      },
+    ],
+    [],
+  );
+
+  const tabs: {
+    id: SettingsTab;
+    label: string;
+    icon: React.ComponentType<{ size?: number; className?: string }>;
+    badge?: string;
+  }[] = [
+    { id: 'modules', label: 'Modules & Limits', icon: SlidersHorizontal },
+    {
+      id: 'memberships',
+      label: 'Memberships',
+      icon: Users,
+      badge: `${activeCount}/${uniqueMemberships.length}`,
+    },
+    { id: 'policy', label: 'Policy Preview', icon: CalendarClock },
+    {
+      id: 'decisions',
+      label: 'Pilot Decisions',
+      icon: ClipboardList,
+      badge: String(OPEN_DECISIONS.length),
+    },
+  ];
 
   return (
-    <div className="space-y-4 sm:space-y-5">
-      {/* 4-Card Premium Tinted Summary KPI Strip */}
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-        <div className="kpi-card kpi-blue p-3.5 sm:p-5">
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-blue-900/80">
-              Active grants
-            </p>
-            <span className="inline-grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-blue-100 text-blue-700">
-              <Users className="h-4 w-4" />
-            </span>
-          </div>
-          <p className="mt-2 font-mono text-xl sm:text-2xl font-bold text-slate-950 tabular-nums">
-            {activeCount} / {memberships.length}
-          </p>
-          <p className="mt-1 text-[11px] sm:text-xs font-medium text-blue-900/70">
-            Scoped memberships
-          </p>
-        </div>
-
-        <Link
-          href={isAdmin ? '/roles' : '/profile'}
-          className="kpi-card kpi-teal block p-3.5 sm:p-5"
-        >
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-teal-900/80">
-              Configured roles
-            </p>
-            <span className="inline-grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-teal-100 text-teal-700">
-              <KeyRound className="h-4 w-4" />
-            </span>
-          </div>
-          <p className="mt-2 font-mono text-xl sm:text-2xl font-bold text-slate-950 tabular-nums">
-            {roles.length}
-          </p>
-          <p className="mt-1 text-[11px] sm:text-xs font-medium text-teal-900/70">
-            {roles.filter((r) => !r.isSystem).length} custom roles
-          </p>
-        </Link>
-
-        <div className="kpi-card kpi-amber p-3.5 sm:p-5">
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-amber-900">
-              Optional GPS
-            </p>
-            <span className="inline-grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-amber-100 text-amber-700">
-              <Radio className="h-4 w-4" />
-            </span>
-          </div>
-          <p className="mt-2 font-mono text-xl sm:text-2xl font-bold text-amber-950">
-            {orgSettings.gpsEnabled ? 'On' : 'Off'}
-          </p>
-          <p className="mt-1 text-[11px] sm:text-xs font-medium text-amber-800">
-            Default off per v3
-          </p>
-        </div>
-
-        <div className="kpi-card kpi-emerald p-3.5 sm:p-5">
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-900">
-              Optional Finance
-            </p>
-            <span className="inline-grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-emerald-100 text-emerald-700">
-              <CreditCard className="h-4 w-4" />
-            </span>
-          </div>
-          <p className="mt-2 font-mono text-xl sm:text-2xl font-bold text-emerald-950">
-            {orgSettings.financeEnabled ? 'On' : 'Off'}
-          </p>
-          <p className="mt-1 text-[11px] sm:text-xs font-medium text-emerald-800">
-            Rev {orgSettings.revision} · {orgSettings.quotaTimezone}
-          </p>
-        </div>
+    <div className="space-y-5">
+      {/* Clean Single-Row Tab Navigation */}
+      <div
+        role="tablist"
+        aria-label="Settings sections"
+        className="flex items-center gap-1 overflow-x-auto rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xs"
+      >
+        {tabs.map((tab) => {
+          const Icon = tab.icon;
+          const active = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => switchTab(tab.id)}
+              className={`inline-flex shrink-0 items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-semibold transition ${
+                active
+                  ? 'bg-[var(--accent)] text-white shadow-xs'
+                  : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+              }`}
+            >
+              <Icon size={15} />
+              <span>{tab.label}</span>
+              {tab.badge && (
+                <span
+                  className={`rounded-md px-1.5 py-0.5 font-mono text-[10px] font-bold tabular-nums ${
+                    active ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'
+                  }`}
+                >
+                  {tab.badge}
+                </span>
+              )}
+            </button>
+          );
+        })}
       </div>
 
       {notice && (
@@ -359,296 +564,260 @@ export function SettingsClient({
         </div>
       )}
 
-      {/* Optional Modules & Configurable Volume Limits (DB-backed) */}
-      <form
-        onSubmit={saveOrgSettings}
-        className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-4"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <SlidersHorizontal size={17} className="text-[var(--accent)]" />
-            <h2 className="text-sm font-bold text-slate-950">
-              Optional modules & configurable limits
-            </h2>
+      {/* Tab 1: Modules & Configurable Limits */}
+      {activeTab === 'modules' && (
+        <form
+          onSubmit={saveOrgSettings}
+          className="rounded-2xl border border-slate-200 bg-white shadow-xs overflow-hidden"
+        >
+          <div className="border-b border-slate-100 px-6 py-4">
+            <h2 className="text-sm font-bold text-slate-950">Optional modules</h2>
+            <p className="mt-0.5 text-xs text-slate-500">
+              Enable or disable optional capabilities for your organisation.
+            </p>
           </div>
-          <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-mono font-semibold text-slate-600">
-            Revision {orgSettings.revision}
-          </span>
-        </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <label className="flex items-start justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 cursor-pointer">
+          <div className="divide-y divide-slate-100 px-6">
+            <label className="flex items-center justify-between gap-4 py-4 cursor-pointer">
+              <div className="flex items-start gap-3">
+                <span className="mt-0.5 inline-grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-amber-50 text-amber-700">
+                  <Radio size={17} />
+                </span>
+                <div>
+                  <p className="text-sm font-semibold text-slate-900">GPS tracking module</p>
+                  <p className="mt-0.5 text-xs text-slate-500">
+                    Off by default. Delivery confirmation never depends on live GPS.
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2.5 shrink-0">
+                <StatusBadge
+                  label={orgSettings.gpsEnabled ? 'On' : 'Off'}
+                  tone={orgSettings.gpsEnabled ? 'success' : 'neutral'}
+                />
+                <input
+                  type="checkbox"
+                  checked={orgSettings.gpsEnabled}
+                  onChange={(e) =>
+                    setOrgSettings((p) => ({ ...p, gpsEnabled: e.target.checked }))
+                  }
+                  className="h-4 w-4 accent-[var(--accent)]"
+                />
+              </div>
+            </label>
+
+            <label className="flex items-center justify-between gap-4 py-4 cursor-pointer">
+              <div className="flex items-start gap-3">
+                <span className="mt-0.5 inline-grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-700">
+                  <CreditCard size={17} />
+                </span>
+                <div>
+                  <p className="text-sm font-semibold text-slate-900">
+                    Finance &amp; invoicing module
+                  </p>
+                  <p className="mt-0.5 text-xs text-slate-500">
+                    Off by default. Enables separate invoice and payment permissions in sandbox.
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2.5 shrink-0">
+                <StatusBadge
+                  label={orgSettings.financeEnabled ? 'On' : 'Off'}
+                  tone={orgSettings.financeEnabled ? 'success' : 'neutral'}
+                />
+                <input
+                  type="checkbox"
+                  checked={orgSettings.financeEnabled}
+                  onChange={(e) =>
+                    setOrgSettings((p) => ({ ...p, financeEnabled: e.target.checked }))
+                  }
+                  className="h-4 w-4 accent-[var(--accent)]"
+                />
+              </div>
+            </label>
+          </div>
+
+          <div className="border-t border-slate-100 px-6 py-5 space-y-4">
             <div>
-              <p className="text-xs font-bold text-slate-900">GPS tracking module</p>
-              <p className="mt-0.5 text-[11px] text-slate-600">
-                Off by default. Delivery confirmation never depends on live GPS.
+              <h2 className="text-sm font-bold text-slate-950">Volume limits</h2>
+              <p className="mt-0.5 text-xs text-slate-500">
+                Leave any field blank to keep it uncapped.
               </p>
             </div>
-            <input
-              type="checkbox"
-              checked={orgSettings.gpsEnabled}
-              onChange={(e) =>
-                setOrgSettings((p) => ({ ...p, gpsEnabled: e.target.checked }))
-              }
-              className="mt-1 h-4 w-4 accent-[var(--accent)]"
-            />
-          </label>
 
-          <label className="flex items-start justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 cursor-pointer">
-            <div>
-              <p className="text-xs font-bold text-slate-900">Finance & invoicing module</p>
-              <p className="mt-0.5 text-[11px] text-slate-600">
-                Off by default. Enables separate invoice/payment permissions in sandbox.
-              </p>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+              <label className="space-y-1.5">
+                <span className="block text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                  Max active vehicles
+                </span>
+                <input
+                  type="number"
+                  min={1}
+                  placeholder="Uncapped"
+                  value={maxVehiclesInput}
+                  onChange={(e) => setMaxVehiclesInput(e.target.value)}
+                  className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3 text-xs font-mono text-slate-900 outline-none focus:border-[var(--accent)] focus:bg-white"
+                />
+              </label>
+              <label className="space-y-1.5">
+                <span className="block text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                  Max active drivers
+                </span>
+                <input
+                  type="number"
+                  min={1}
+                  placeholder="Uncapped"
+                  value={maxDriversInput}
+                  onChange={(e) => setMaxDriversInput(e.target.value)}
+                  className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3 text-xs font-mono text-slate-900 outline-none focus:border-[var(--accent)] focus:bg-white"
+                />
+              </label>
+              <label className="space-y-1.5">
+                <span className="block text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                  Max daily trips
+                </span>
+                <input
+                  type="number"
+                  min={1}
+                  placeholder="Uncapped"
+                  value={maxTripsInput}
+                  onChange={(e) => setMaxTripsInput(e.target.value)}
+                  className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3 text-xs font-mono text-slate-900 outline-none focus:border-[var(--accent)] focus:bg-white"
+                />
+              </label>
             </div>
-            <input
-              type="checkbox"
-              checked={orgSettings.financeEnabled}
-              onChange={(e) =>
-                setOrgSettings((p) => ({ ...p, financeEnabled: e.target.checked }))
-              }
-              className="mt-1 h-4 w-4 accent-[var(--accent)]"
-            />
-          </label>
-        </div>
+          </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <label className="space-y-1">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-              Max active vehicles
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 bg-slate-50/60 px-6 py-3.5">
+            <span className="font-mono text-[11px] font-medium text-slate-500">
+              Revision {orgSettings.revision} · {orgSettings.quotaTimezone}
             </span>
-            <input
-              type="number"
-              min={1}
-              placeholder="Uncapped"
-              value={maxVehiclesInput}
-              onChange={(e) => setMaxVehiclesInput(e.target.value)}
-              className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs font-mono text-slate-900 outline-none focus:border-[var(--accent)]"
-            />
-          </label>
-          <label className="space-y-1">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-              Max active drivers
-            </span>
-            <input
-              type="number"
-              min={1}
-              placeholder="Uncapped"
-              value={maxDriversInput}
-              onChange={(e) => setMaxDriversInput(e.target.value)}
-              className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs font-mono text-slate-900 outline-none focus:border-[var(--accent)]"
-            />
-          </label>
-          <label className="space-y-1">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-              Max daily trips
-            </span>
-            <input
-              type="number"
-              min={1}
-              placeholder="Uncapped"
-              value={maxTripsInput}
-              onChange={(e) => setMaxTripsInput(e.target.value)}
-              className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs font-mono text-slate-900 outline-none focus:border-[var(--accent)]"
-            />
-          </label>
-        </div>
+            <button
+              type="submit"
+              disabled={savingSettings}
+              className="inline-flex h-9 items-center gap-2 rounded-xl bg-[var(--accent)] px-4 text-xs font-semibold text-white shadow-xs transition hover:bg-[var(--accent-hover)] disabled:opacity-50"
+            >
+              {savingSettings && <Loader2 size={14} className="animate-spin" />}
+              Save configuration
+            </button>
+          </div>
+        </form>
+      )}
 
-        <div className="flex justify-end">
-          <button
-            type="submit"
-            disabled={savingSettings}
-            className="inline-flex h-9 items-center gap-2 rounded-xl bg-[var(--accent)] px-4 text-xs font-semibold text-white shadow-xs transition hover:bg-[var(--accent-hover)] disabled:opacity-50"
-          >
-            {savingSettings && <Loader2 size={14} className="animate-spin" />}
-            Save configuration
-          </button>
-        </div>
-      </form>
+      {/* Tab 2: Scoped Memberships (DataTable with Sr. No.) */}
+      {activeTab === 'memberships' && (
+        <DataTable
+          rows={filteredMemberships}
+          columns={membershipColumns}
+          rowKey={(m) => m.id}
+          srNoLabel="Sr. No."
+          pageSize={10}
+          emptyMessage="No memberships match your current search or filter."
+          headerSlot={
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-sm font-bold text-slate-950">Scoped memberships</h2>
+                <p className="text-xs text-slate-500">
+                  Showing {filteredMemberships.length} of {uniqueMemberships.length} members
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <label className="flex h-9 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3">
+                  <Search size={14} className="text-slate-400" />
+                  <input
+                    type="search"
+                    placeholder="Search name, email or role"
+                    value={term}
+                    onChange={(e) => setTerm(e.target.value)}
+                    className="w-48 bg-transparent text-xs text-slate-900 outline-none"
+                  />
+                </label>
+                <select
+                  aria-label="Filter membership status"
+                  value={statusFilter}
+                  onChange={(e) =>
+                    setStatusFilter(e.target.value as 'all' | 'active' | 'revoked')
+                  }
+                  className="h-9 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-medium text-slate-700 outline-none focus:border-[var(--accent)]"
+                >
+                  <option value="all">All statuses</option>
+                  <option value="active">Active only</option>
+                  <option value="revoked">Revoked only</option>
+                </select>
+              </div>
+            </div>
+          }
+        />
+      )}
 
-      {/* Policy Preview: Rolling vs Fixed 3-Day Comparison */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <CalendarClock size={17} className="text-[var(--accent)]" />
+      {/* Tab 3: 3-Day Policy Preview (DataTable with Sr. No.) */}
+      {activeTab === 'policy' && (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
             <div>
               <h2 className="text-sm font-bold text-slate-950">
                 3-day policy preview ({defaultSiteName})
               </h2>
-              <p className="text-xs text-slate-500">
+              <p className="mt-0.5 text-xs text-slate-500">
                 Compare rolling vs. fixed block expiry assuming no pickup over 30 days.
               </p>
             </div>
-          </div>
-          <div className="flex items-center gap-2">
-            <input
-              type="number"
-              min={1}
-              aria-label="Preview quantity in tonnes"
-              value={previewTonnes}
-              onChange={(e) => setPreviewTonnes(e.target.value)}
-              className="h-9 w-28 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-mono text-slate-900 outline-none focus:border-[var(--accent)]"
-            />
-            <span className="text-xs font-medium text-slate-500">t</span>
-            <button
-              type="button"
-              disabled={loadingPreview}
-              onClick={runPolicyPreview}
-              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-900 hover:bg-slate-50 disabled:opacity-50"
-            >
-              {loadingPreview && <Loader2 size={13} className="animate-spin" />}
-              Preview schedule
-            </button>
-          </div>
-        </div>
-
-        {previewData && (
-          <div className="overflow-x-auto rounded-xl border border-slate-200">
-            <table className="w-full text-left border-collapse text-xs">
-              <thead className="bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-600">
-                <tr>
-                  <th className="px-4 py-2.5">Day</th>
-                  <th className="px-4 py-2.5 text-right">Rolling free (t)</th>
-                  <th className="px-4 py-2.5 text-right">Rolling expired (t)</th>
-                  <th className="px-4 py-2.5 text-right">Fixed free (t)</th>
-                  <th className="px-4 py-2.5 text-right">Fixed expired (t)</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 font-mono tabular-nums">
-                {previewData.rolling.map((r, i) => {
-                  const f = previewData.fixed[i]!;
-                  return (
-                    <tr key={r.day}>
-                      <td className="px-4 py-2.5 font-sans font-semibold text-slate-900">
-                        Day {r.day}
-                      </td>
-                      <td className="px-4 py-2.5 text-right text-emerald-700 font-semibold">
-                        {(r.freeKg / 1000).toFixed(1)}
-                      </td>
-                      <td className="px-4 py-2.5 text-right text-amber-700">
-                        {(r.expiredKg / 1000).toFixed(1)}
-                      </td>
-                      <td className="px-4 py-2.5 text-right text-blue-700 font-semibold">
-                        {(f.freeKg / 1000).toFixed(1)}
-                      </td>
-                      <td className="px-4 py-2.5 text-right text-rose-700">
-                        {(f.expiredKg / 1000).toFixed(1)}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
-
-      {/* Open Stakeholder Decisions */}
-      <section className="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-xs">
-        <div className="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-sm font-bold text-slate-950">
-            Open stakeholder decisions (Pilot M5)
-          </h2>
-          <StatusBadge label="Explicit in UI" tone="caution" />
-        </div>
-        <div className="divide-y divide-slate-100">
-          {OPEN_DECISIONS.map((d) => (
-            <div
-              key={d.topic}
-              className="px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
-            >
-              <div>
-                <p className="text-sm font-semibold text-slate-900">{d.topic}</p>
-                <p className="text-xs text-slate-500">{d.assumption}</p>
-              </div>
-              <StatusBadge label={`Owner: ${d.owner}`} tone="neutral" />
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* Deduplicated, Searchable Scoped Memberships */}
-      <section className="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-xs">
-        <div className="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <ShieldCheck size={17} className="text-[var(--accent)]" />
-            <h2 className="text-sm font-bold text-slate-950">
-              Scoped memberships{' '}
-              <span className="ml-1 rounded-md bg-slate-100 px-2 py-0.5 text-xs font-mono text-slate-600">
-                {filteredMemberships.length}
-              </span>
-            </h2>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <label className="flex h-9 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3">
-              <Search size={14} className="text-slate-400" />
+            <div className="flex items-center gap-2">
               <input
-                type="search"
-                placeholder="Search name, email or role"
-                value={term}
-                onChange={(e) => setTerm(e.target.value)}
-                className="w-44 bg-transparent text-xs text-slate-900 outline-none"
+                type="number"
+                min={1}
+                aria-label="Preview quantity in tonnes"
+                value={previewTonnes}
+                onChange={(e) => setPreviewTonnes(e.target.value)}
+                className="h-9 w-28 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-mono text-slate-900 outline-none focus:border-[var(--accent)] focus:bg-white"
               />
-            </label>
-            <select
-              aria-label="Filter membership status"
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value as 'all' | 'active' | 'revoked')}
-              className="h-9 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-medium text-slate-700"
-            >
-              <option value="all">All statuses</option>
-              <option value="active">Active only</option>
-              <option value="revoked">Revoked only</option>
-            </select>
+              <span className="text-xs font-medium text-slate-500">t</span>
+              <button
+                type="button"
+                disabled={loadingPreview}
+                onClick={runPolicyPreview}
+                className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[var(--accent)] px-4 text-xs font-semibold text-white shadow-xs transition hover:bg-[var(--accent-hover)] disabled:opacity-50"
+              >
+                {loadingPreview && <Loader2 size={13} className="animate-spin" />}
+                Preview schedule
+              </button>
+            </div>
           </div>
+
+          <DataTable
+            rows={combinedPreviewRows}
+            columns={previewColumns}
+            rowKey={(r) => String(r.day)}
+            srNoLabel="Sr. No."
+            pageSize={10}
+            emptyMessage="Enter a quantity in tonnes and click Preview schedule to compare policies."
+          />
         </div>
-        <div className="divide-y divide-slate-100">
-          {filteredMemberships.map((m) => (
-            <div
-              key={m.id}
-              className="px-5 py-4 flex flex-col md:flex-row md:items-center justify-between gap-3"
-            >
-              <div className="min-w-0">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-sm font-semibold text-slate-900">{m.displayName}</span>
-                  <StatusBadge
-                    label={m.active ? 'Active' : 'Revoked'}
-                    tone={m.active ? 'success' : 'blocked'}
-                  />
-                </div>
-                <p className="mt-0.5 truncate text-xs text-slate-500">
-                  {m.email} · {m.roleName} · {m.orgName}
+      )}
+
+      {/* Tab 4: Open Stakeholder Decisions (DataTable with Sr. No.) */}
+      {activeTab === 'decisions' && (
+        <DataTable
+          rows={OPEN_DECISIONS}
+          columns={decisionColumns}
+          rowKey={(d) => d.topic}
+          srNoLabel="Sr. No."
+          pageSize={10}
+          headerSlot={
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-sm font-bold text-slate-950">
+                  Open stakeholder decisions (Pilot M5)
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Current assumptions applied until formally signed off.
                 </p>
               </div>
-              {isAdmin ? (
-                <div className="flex flex-wrap items-center gap-2 shrink-0">
-                  <select
-                    aria-label={`Assign role to ${m.displayName}`}
-                    disabled={savingId === m.id}
-                    value={m.role}
-                    onChange={(e) => void assignRole(m, e.target.value)}
-                    className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-slate-800"
-                  >
-                    {roles.map((r) => (
-                      <option key={r.key} value={r.key}>
-                        {r.name} {!r.isSystem ? '(Custom)' : ''}
-                      </option>
-                    ))}
-                  </select>
-                  <button
-                    type="button"
-                    disabled={savingId === m.id}
-                    onClick={() => void toggleMembership(m)}
-                    className="h-9 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
-                  >
-                    {m.active ? 'Revoke access' : 'Restore access'}
-                  </button>
-                </div>
-              ) : null}
+              <StatusBadge label="Explicit in UI" tone="caution" />
             </div>
-          ))}
-        </div>
-      </section>
+          }
+        />
+      )}
     </div>
   );
 }

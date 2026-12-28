@@ -17,8 +17,11 @@ import {
   X,
   CalendarDays,
 } from 'lucide-react';
+import { useDebouncedValue } from '@/lib/useDebouncedValue';
 import { QuantityField } from '@/components/QuantityField';
 import { StatusBadge } from '@/components/StatusBadge';
+import { KpiCard, KpiGrid } from '@/components/KpiCard';
+import { PaginationBar } from '@/components/PaginationBar';
 import { formatTonnes, parseTonnesToKg } from '@/domain/format';
 
 interface ListingItem {
@@ -46,11 +49,16 @@ export function SupplyClient({
   initialListings: ListingItem[];
 }) {
   const router = useRouter();
-  const listings = initialListings;
+  const [listings, setListings] = useState(initialListings);
+  React.useEffect(() => {
+    setListings(initialListings);
+  }, [initialListings]);
   const [search, query] = useState('');
+  const debouncedSearch = useDebouncedValue(search, 250);
   const [status, filter] = useState('');
   const [sort, order] = useState('Latest');
   const [page, go] = useState(0);
+  const [pageSize, setPageSize] = useState(10);
   const [preview, review] = useState<ListingItem | null>(null);
   const dialog = React.useRef<HTMLDialogElement>(null);
   const ist = (offset = 0) =>
@@ -136,6 +144,13 @@ export function SupplyClient({
     setError(null);
     setNotice(null);
     setSaving(true);
+    const snapshot = listings;
+    // Optimistic UI update: immediately reflect published state before server confirmation
+    setListings((prev) =>
+      prev.map((l) =>
+        l.id === item.id ? { ...l, status: 'published', version: l.version + 1 } : l,
+      ),
+    );
     try {
       const res = await fetch(`/api/v1/listings/${item.id}/publish`, {
         method: 'POST',
@@ -147,6 +162,7 @@ export function SupplyClient({
       });
       const data = await res.json();
       if (!res.ok) {
+        setListings(snapshot); // Rollback on failure
         setError(data.message || 'Failed to publish.');
         return;
       }
@@ -157,21 +173,35 @@ export function SupplyClient({
       );
       router.refresh();
     } catch {
+      setListings(snapshot); // Rollback on network error
       setError('Network error publishing listing.');
     } finally {
       setSaving(false);
     }
   }
 
-  const totalPublishedKg = listings
-    .filter((l) => l.status === 'published')
-    .reduce((s, l) => s + l.totalKg, 0);
-  const totalApprovedKg = listings
-    .filter((l) => l.status === 'published')
-    .reduce((s, l) => s + l.approvedKg, 0);
+  const totalPublishedKg = React.useMemo(
+    () =>
+      listings
+        .filter((l) => l.status === 'published')
+        .reduce((s, l) => s + l.totalKg, 0),
+    [listings],
+  );
+  const totalApprovedKg = React.useMemo(
+    () =>
+      listings
+        .filter((l) => l.status === 'published')
+        .reduce((s, l) => s + l.approvedKg, 0),
+    [listings],
+  );
 
-  const pending = listings.filter(
-    (l) => l.status === 'published' && l.pendingCount > 0,
+  const pending = React.useMemo(
+    () => listings.filter((l) => l.status === 'published' && l.pendingCount > 0),
+    [listings],
+  );
+  const remaining = React.useCallback(
+    (l: ListingItem) => l.totalKg - l.approvedKg,
+    [],
   );
   function inspect(metric: string) {
     filter(metric);
@@ -190,24 +220,34 @@ export function SupplyClient({
       panel?.scrollIntoView({ block: 'start' });
     });
   }
-  const shown = listings.filter(
-    (l) =>
-      (!status ||
-        l.status === status ||
-        (l.status === 'published' &&
-          ((status === 'pending' && l.pendingCount > 0) ||
-            (status === 'approved' && l.approvedKg > 0) ||
-            (status === 'available' && l.totalKg > l.approvedKg)))) &&
-      [l.siteName, l.grade, l.startDay, l.endDay]
-        .join(' ')
-        .toLowerCase()
-        .includes(search.trim().toLowerCase()),
+  const shown = React.useMemo(() => {
+    const q = debouncedSearch.trim().toLowerCase();
+    const list = listings.filter(
+      (l) =>
+        (!status ||
+          l.status === status ||
+          (l.status === 'published' &&
+            ((status === 'pending' && l.pendingCount > 0) ||
+              (status === 'approved' && l.approvedKg > 0) ||
+              (status === 'available' && l.totalKg > l.approvedKg)))) &&
+        [l.siteName, l.grade, l.startDay, l.endDay]
+          .join(' ')
+          .toLowerCase()
+          .includes(q),
+    );
+    if (sort === 'Available') list.sort((a, b) => remaining(b) - remaining(a));
+    if (sort === 'Pending') list.sort((a, b) => b.pendingCount - a.pendingCount);
+    if (sort === 'Ending') list.sort((a, b) => a.endDay.localeCompare(b.endDay));
+    return list;
+  }, [listings, status, debouncedSearch, sort, remaining]);
+  const index = Math.min(
+    page,
+    Math.max(0, Math.ceil(shown.length / pageSize) - 1),
   );
-  const remaining = (l: ListingItem) => l.totalKg - l.approvedKg;
-  if (sort === 'Available') shown.sort((a, b) => remaining(b) - remaining(a));
-  if (sort === 'Pending') shown.sort((a, b) => b.pendingCount - a.pendingCount);
-  if (sort === 'Ending') shown.sort((a, b) => a.endDay.localeCompare(b.endDay));
-  const index = Math.min(page, Math.max(0, Math.ceil(shown.length / 10) - 1));
+  const pagedShown = React.useMemo(
+    () => shown.slice(index * pageSize, index * pageSize + pageSize),
+    [shown, index, pageSize],
+  );
   const pct = totalPublishedKg
     ? (100 * (totalPublishedKg - totalApprovedKg)) / totalPublishedKg
     : 0;
@@ -471,97 +511,45 @@ export function SupplyClient({
           </p>
         </div>
       </div>
-      {/* 4-Card Premium Tinted KPI Strip */}
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-        <button
-          type="button"
-          aria-pressed={status === 'published'}
+      <KpiGrid columns={4}>
+        <KpiCard
+          tone="blue"
+          label="Total published"
+          value={formatTonnes(totalPublishedKg)}
+          subtext={`${listings.length} listing${listings.length === 1 ? '' : 's'} total`}
+          icon={<Boxes className="h-4 w-4" />}
+          active={status === 'published'}
           onClick={() => inspect('published')}
-          className="kpi-card kpi-blue p-3.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 sm:p-5"
-        >
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-blue-900/80">
-              Total published
-            </p>
-            <span className="inline-grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-blue-100 text-blue-700">
-              <Boxes className="h-4 w-4" />
-            </span>
-          </div>
-          <p className="mt-2 font-mono text-xl font-bold text-slate-950 tabular-nums sm:text-2xl">
-            {formatTonnes(totalPublishedKg)}
-          </p>
-          <p className="mt-1 text-[11px] font-medium text-blue-900/70 sm:text-xs">
-            {listings.length} listing{listings.length === 1 ? '' : 's'} total
-          </p>
-        </button>
-
-        <button
-          type="button"
-          aria-pressed={status === 'approved'}
+        />
+        <KpiCard
+          tone="teal"
+          label="Approved supply"
+          value={formatTonnes(totalApprovedKg)}
+          subtext={`${totalPublishedKg > 0 ? ((totalApprovedKg / totalPublishedKg) * 100).toFixed(1) : '0.0'}% allocated`}
+          icon={<CircleCheck className="h-4 w-4" />}
+          active={status === 'approved'}
           onClick={() => inspect('approved')}
-          className="kpi-card kpi-teal p-3.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 sm:p-5"
-        >
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-teal-900/80">
-              Approved supply
-            </p>
-            <span className="inline-grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-teal-100 text-teal-700">
-              <CircleCheck className="h-4 w-4" />
-            </span>
-          </div>
-          <p className="mt-2 font-mono text-xl font-bold text-slate-950 tabular-nums sm:text-2xl">
-            {formatTonnes(totalApprovedKg)}
-          </p>
-          <p className="mt-1 text-[11px] font-medium text-teal-900/70 sm:text-xs">
-            {totalPublishedKg > 0 ? ((totalApprovedKg / totalPublishedKg) * 100).toFixed(1) : '0.0'}% allocated
-          </p>
-        </button>
-
-        <button
-          type="button"
-          aria-pressed={status === 'available'}
+        />
+        <KpiCard
+          tone="emerald"
+          label="Available balance"
+          value={formatTonnes(totalPublishedKg - totalApprovedKg)}
+          subtext={`${Number(pct.toFixed(1))}% open to request`}
+          icon={<ArrowUpRight className="h-4 w-4" />}
+          active={status === 'available'}
           onClick={() => inspect('available')}
-          className="kpi-card kpi-emerald p-3.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 sm:p-5"
-        >
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-900">
-              Available balance
-            </p>
-            <span className="inline-grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-emerald-100 text-emerald-700">
-              <ArrowUpRight className="h-4 w-4" />
-            </span>
-          </div>
-          <p className="mt-2 font-mono text-xl font-bold text-emerald-950 tabular-nums sm:text-2xl">
-            {formatTonnes(totalPublishedKg - totalApprovedKg)}
-          </p>
-          <p className="mt-1 text-[11px] font-medium text-emerald-800 sm:text-xs">
-            {Number(pct.toFixed(1))}% open to request
-          </p>
-        </button>
-
-        <button
-          type="button"
-          data-tour="supplier.kpi.queue"
-          aria-pressed={status === 'pending'}
+        />
+        <KpiCard
+          tone="amber"
+          label="Pending requests"
+          value={pending.reduce((n, l) => n + l.pendingCount, 0)}
+          subtext="Waiting FCFS review"
+          icon={<Clock3 className="h-4 w-4" />}
+          active={status === 'pending'}
+          dataTour="supplier.kpi.queue"
           onClick={() => inspect('pending')}
-          className="kpi-card kpi-amber p-3.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600 sm:p-5"
-        >
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-amber-900">
-              Pending requests
-            </p>
-            <span className="inline-grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-amber-100 text-amber-700">
-              <Clock3 className="h-4 w-4" />
-            </span>
-          </div>
-          <p className="mt-2 font-mono text-xl font-bold text-amber-950 tabular-nums sm:text-2xl">
-            {pending.reduce((n, l) => n + l.pendingCount, 0)}
-          </p>
-          <p className="mt-1 text-[11px] font-medium text-amber-800 sm:text-xs">
-            Waiting FCFS review
-          </p>
-        </button>
-      </div>
+        />
+      </KpiGrid>
       <section
         id="listings"
         data-tour="supplier.listings"
@@ -633,7 +621,7 @@ export function SupplyClient({
             )}
           </div>
         )}
-        {shown.slice(index * 10, index * 10 + 10).map((l) => (
+        {pagedShown.map((l) => (
           <article key={l.id}>
             <div className="listing">
               <div className="flex gap-3 items-center">
@@ -676,7 +664,7 @@ export function SupplyClient({
                   Review draft
                 </button>
               ) : l.status === 'published' ? (
-                <Link className="secondary" href={'/queue?listingId=' + l.id}>
+                <Link className="secondary" prefetch={true} href={'/queue?listingId=' + l.id}>
                   Review queue <ArrowUpRight size={15} />
                 </Link>
               ) : null}
@@ -702,25 +690,17 @@ export function SupplyClient({
             </details>
           </article>
         ))}
-        {shown.length > 10 && (
-          <div className="tools">
-            <button
-              className="secondary"
-              disabled={!index}
-              onClick={() => go(index - 1)}
-            >
-              Previous
-            </button>
-            {index + 1} / {Math.ceil(shown.length / 10)}
-            <button
-              className="secondary"
-              disabled={(index + 1) * 10 >= shown.length}
-              onClick={() => go(index + 1)}
-            >
-              Next
-            </button>
-          </div>
-        )}
+        <PaginationBar
+          page={index + 1}
+          pageSize={pageSize}
+          totalItems={shown.length}
+          onPageChange={(next) => go(next - 1)}
+          pageSizeOptions={[10, 25, 50]}
+          onPageSizeChange={(size) => {
+            setPageSize(size);
+            go(0);
+          }}
+        />
       </section>
       <dialog className="confirm" ref={dialog} aria-label="Confirm publication">
         {preview && (

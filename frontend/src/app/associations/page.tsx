@@ -2,6 +2,9 @@ import { redirect } from 'next/navigation';
 import { getSessionActor } from '@/server/auth';
 import { AppShell } from '@/components/AppShell';
 import { query } from '@/server/db';
+import { AssociationsClient } from './AssociationsClient';
+
+export const dynamic = 'force-dynamic';
 
 export default async function AssociationsPage() {
   const actor = await getSessionActor();
@@ -27,35 +30,22 @@ export default async function AssociationsPage() {
   );
 
   return (
-    <AppShell actor={actor} title="Association Directory" subtitle="Verified transport Associations, queue pools, and reporting coverage.">
-      <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
-        <table className="min-w-full divide-y divide-slate-200 text-sm">
-          <thead className="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
-            <tr>
-              <th className="px-4 py-3">Pool Code</th>
-              <th className="px-4 py-3">Pool Name</th>
-              <th className="px-4 py-3">Association</th>
-              <th className="px-4 py-3">Points</th>
-              <th className="px-4 py-3">Members</th>
-              <th className="px-4 py-3">Status</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100">
-            {res.rows.length === 0 ? (
-              <tr><td colSpan={6} className="px-4 py-10 text-center text-slate-500">No Associations or queue pools configured yet.</td></tr>
-            ) : res.rows.map((r) => (
-              <tr key={r.id}>
-                <td className="px-4 py-3 font-semibold">{r.code}</td>
-                <td className="px-4 py-3">{r.name}</td>
-                <td className="px-4 py-3">{r.association_name}</td>
-                <td className="px-4 py-3 tabular-nums">{r.reporting_point_count}</td>
-                <td className="px-4 py-3 tabular-nums">{r.member_count}</td>
-                <td className="px-4 py-3">{r.active ? 'Active' : 'Inactive'}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+    <AppShell
+      actor={actor}
+      title="Association Directory"
+      subtitle="Verified transport Associations, queue pools, and reporting coverage."
+    >
+      <AssociationsClient
+        rows={res.rows.map((r) => ({
+          id: r.id,
+          code: r.code,
+          name: r.name,
+          associationName: r.association_name,
+          reportingPointCount: r.reporting_point_count,
+          memberCount: r.member_count,
+          active: r.active,
+        }))}
+      />
     </AppShell>
   );
 }

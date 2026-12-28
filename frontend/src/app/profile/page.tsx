@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { requireSessionActor, hasPermission } from '@/server/auth';
 import { AppShell } from '@/components/AppShell';
+import { KpiCard, KpiGrid } from '@/components/KpiCard';
 
 export const dynamic = 'force-dynamic';
 
@@ -74,45 +75,36 @@ export default async function Profile() {
           </div>
         </section>
 
-        {/* 4-Card Premium Tinted Summary Strip */}
-        <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-          <div className="kpi-card kpi-blue p-4 sm:p-5">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-blue-900/80">
-              Active role
-            </p>
-            <p className="mt-2 truncate text-base font-bold text-slate-950">
-              {m.roleName}
-            </p>
-            <p className="mt-0.5 font-mono text-[11px] text-blue-900/70 truncate">{m.role}</p>
-          </div>
-          <div className="kpi-card kpi-teal p-4 sm:p-5">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-teal-900/80">
-              Permissions
-            </p>
-            <p className="mt-2 font-mono text-xl font-bold text-slate-950 tabular-nums">
-              {m.permissions.length}
-            </p>
-            <p className="mt-0.5 text-[11px] font-medium text-teal-900/70">Granted dynamically</p>
-          </div>
-          <div className="kpi-card kpi-amber p-4 sm:p-5">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-amber-900">
-              Org type
-            </p>
-            <p className="mt-2 text-base font-bold capitalize text-amber-950">
-              {m.orgKind}
-            </p>
-            <p className="mt-0.5 truncate text-[11px] font-medium text-amber-800">{m.orgName}</p>
-          </div>
-          <div className="kpi-card kpi-emerald p-4 sm:p-5">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-900">
-              Timezone
-            </p>
-            <p className="mt-2 font-mono text-base font-bold text-emerald-950">
-              IST +05:30
-            </p>
-            <p className="mt-0.5 text-[11px] font-medium text-emerald-800">Asia/Kolkata</p>
-          </div>
-        </div>
+        <KpiGrid columns={4}>
+          <KpiCard
+            tone="blue"
+            label="Active role"
+            value={m.roleName}
+            subtext={m.role}
+            icon={<ShieldCheck className="h-4 w-4" />}
+          />
+          <KpiCard
+            tone="teal"
+            label="Permissions"
+            value={m.permissions.length}
+            subtext="Granted dynamically"
+            icon={<KeyRound className="h-4 w-4" />}
+          />
+          <KpiCard
+            tone="amber"
+            label="Org type"
+            value={<span className="capitalize">{m.orgKind}</span>}
+            subtext={m.orgName}
+            icon={<Building2 className="h-4 w-4" />}
+          />
+          <KpiCard
+            tone="emerald"
+            label="Timezone"
+            value="IST +05:30"
+            subtext="Asia/Kolkata"
+            icon={<Clock3 className="h-4 w-4" />}
+          />
+        </KpiGrid>
 
         {/* 2-Column Details Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">

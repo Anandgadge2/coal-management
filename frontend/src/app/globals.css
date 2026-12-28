@@ -16,7 +16,8 @@
     background-color: var(--canvas);
     color: var(--ink);
     font-family:
-      var(--font-ibm-plex-sans),
+      var(--font-plus-jakarta-sans),
+      'Plus Jakarta Sans',
       -apple-system,
       BlinkMacSystemFont,
       'Segoe UI',
@@ -24,7 +25,20 @@
       sans-serif;
     font-size: 14px;
     line-height: 21px;
+    letter-spacing: -0.02em;
     -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family:
+      var(--font-plus-jakarta-sans),
+      'Plus Jakarta Sans',
+      sans-serif;
+    font-weight: 800;
+    letter-spacing: -0.02em;
   }
 
   code,
@@ -59,43 +73,66 @@
   animation: pageEnter 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-/* Industrial Dark KPI Card Variants (Obsidian + Amber Hairlines) */
+/* Prevent sidebar width flash on hard reload before hydration */
+html[data-rail='compact'] aside.app-sidebar:not(:hover) {
+  width: 72px;
+}
+
+/* Unified Portal KPI Card System (exact screenshot aesthetic) */
 .kpi-card {
   position: relative;
   overflow: hidden;
-  border-radius: 2px;
+  border-radius: 6px;
   border: 1px solid rgba(255, 255, 255, 0.11);
-  background-color: #111111;
+  background-color: #0d0f11;
   box-shadow: none;
   transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
     border-color 180ms ease,
-    background-color 180ms ease;
+    background-color 180ms ease,
+    box-shadow 180ms ease;
 }
 
 .kpi-card:hover {
   transform: translateY(-2px);
   border-color: rgba(245, 151, 35, 0.55);
-  background-color: #161616;
+  background-color: #131619;
 }
 
-.kpi-emerald,
-.kpi-blue,
-.kpi-amber,
-.kpi-rose,
-.kpi-slate,
-.kpi-teal {
-  border-color: rgba(255, 255, 255, 0.11);
-  background-color: #111111;
-}
+/* Tone: Blue */
+.kpi-label-blue { color: #e2e8f0; }
+.kpi-icon-blue { background-color: rgba(59, 130, 246, 0.16); color: #60a5fa; }
+.kpi-value-blue { color: #f8fafc; }
+.kpi-sub-blue { color: #93c5fd; }
 
-.kpi-emerald:hover,
-.kpi-blue:hover,
-.kpi-amber:hover,
-.kpi-rose:hover,
-.kpi-slate:hover,
-.kpi-teal:hover {
-  border-color: rgba(245, 151, 35, 0.65);
-}
+/* Tone: Teal */
+.kpi-label-teal { color: #5eead4; }
+.kpi-icon-teal { background-color: rgba(20, 184, 166, 0.16); color: #2dd4bf; }
+.kpi-value-teal { color: #f8fafc; }
+.kpi-sub-teal { color: #2dd4bf; }
+
+/* Tone: Emerald */
+.kpi-label-emerald { color: #34d399; }
+.kpi-icon-emerald { background-color: rgba(16, 185, 129, 0.16); color: #34d399; }
+.kpi-value-emerald { color: #6ee7b7; }
+.kpi-sub-emerald { color: #34d399; }
+
+/* Tone: Amber */
+.kpi-label-amber { color: #fbbf24; }
+.kpi-icon-amber { background-color: rgba(245, 151, 35, 0.16); color: #fbbf24; }
+.kpi-value-amber { color: #fbbf24; }
+.kpi-sub-amber { color: #f59e0b; }
+
+/* Tone: Rose */
+.kpi-label-rose { color: #fb7185; }
+.kpi-icon-rose { background-color: rgba(244, 63, 94, 0.16); color: #fb7185; }
+.kpi-value-rose { color: #fda4af; }
+.kpi-sub-rose { color: #fb7185; }
+
+/* Tone: Slate */
+.kpi-label-slate { color: #cbd5e1; }
+.kpi-icon-slate { background-color: rgba(148, 163, 184, 0.16); color: #cbd5e1; }
+.kpi-value-slate { color: #f8fafc; }
+.kpi-sub-slate { color: #94a3b8; }
 
 /* Subtle dark stone-vein background pattern matching industrial reference */
 .obsidian-texture {
@@ -175,10 +212,10 @@
   border-color: rgba(255, 255, 255, 0.12);
 }
 
-.obsidian-app .divide-slate-100 > :not(:first-child),
-.obsidian-app .divide-slate-200 > :not(:first-child),
-.obsidian-app .divide-gray-100 > :not(:first-child),
-.obsidian-app .divide-gray-200 > :not(:first-child) {
+.obsidian-app .divide-slate-100 > *,
+.obsidian-app .divide-slate-200 > *,
+.obsidian-app .divide-gray-100 > *,
+.obsidian-app .divide-gray-200 > * {
   border-color: rgba(255, 255, 255, 0.08);
 }
 
@@ -523,13 +560,7 @@ html[data-theme='light'] .obsidian-texture {
   color: #0f172a;
 }
 
-html[data-theme='light'] .kpi-card,
-html[data-theme='light'] .kpi-emerald,
-html[data-theme='light'] .kpi-blue,
-html[data-theme='light'] .kpi-amber,
-html[data-theme='light'] .kpi-rose,
-html[data-theme='light'] .kpi-slate,
-html[data-theme='light'] .kpi-teal {
+html[data-theme='light'] .kpi-card {
   background-color: #ffffff;
   border-color: #e2e8f0;
   color: #0f172a;
@@ -539,6 +570,35 @@ html[data-theme='light'] .kpi-card:hover {
   background-color: #ffffff;
   border-color: #d97706;
 }
+html[data-theme='light'] .kpi-label-blue { color: #1e3a8a; }
+html[data-theme='light'] .kpi-icon-blue { background-color: #dbeafe; color: #1d4ed8; }
+html[data-theme='light'] .kpi-value-blue { color: #0f172a; }
+html[data-theme='light'] .kpi-sub-blue { color: #1e40af; }
+
+html[data-theme='light'] .kpi-label-teal { color: #115e59; }
+html[data-theme='light'] .kpi-icon-teal { background-color: #ccfbf1; color: #0f766e; }
+html[data-theme='light'] .kpi-value-teal { color: #0f172a; }
+html[data-theme='light'] .kpi-sub-teal { color: #0f766e; }
+
+html[data-theme='light'] .kpi-label-emerald { color: #065f46; }
+html[data-theme='light'] .kpi-icon-emerald { background-color: #d1fae5; color: #047857; }
+html[data-theme='light'] .kpi-value-emerald { color: #064e3b; }
+html[data-theme='light'] .kpi-sub-emerald { color: #047857; }
+
+html[data-theme='light'] .kpi-label-amber { color: #92400e; }
+html[data-theme='light'] .kpi-icon-amber { background-color: #fef3c7; color: #b45309; }
+html[data-theme='light'] .kpi-value-amber { color: #78350f; }
+html[data-theme='light'] .kpi-sub-amber { color: #b45309; }
+
+html[data-theme='light'] .kpi-label-rose { color: #9f1239; }
+html[data-theme='light'] .kpi-icon-rose { background-color: #ffe4e6; color: #be123c; }
+html[data-theme='light'] .kpi-value-rose { color: #881337; }
+html[data-theme='light'] .kpi-sub-rose { color: #be123c; }
+
+html[data-theme='light'] .kpi-label-slate { color: #334155; }
+html[data-theme='light'] .kpi-icon-slate { background-color: #f1f5f9; color: #475569; }
+html[data-theme='light'] .kpi-value-slate { color: #0f172a; }
+html[data-theme='light'] .kpi-sub-slate { color: #475569; }
 
 /* Light surfaces inside authenticated AppShell */
 html[data-theme='light'] .obsidian-app .bg-white,
@@ -618,8 +678,8 @@ html[data-theme='light'] .obsidian-app .border-slate-100,
 html[data-theme='light'] .obsidian-app .border-slate-200,
 html[data-theme='light'] .obsidian-app .border-slate-300,
 html[data-theme='light'] .obsidian-app .register article,
-html[data-theme='light'] .obsidian-app .divide-slate-100 > :not(:first-child),
-html[data-theme='light'] .obsidian-app .divide-slate-200 > :not(:first-child) {
+html[data-theme='light'] .obsidian-app .divide-slate-100 > *,
+html[data-theme='light'] .obsidian-app .divide-slate-200 > * {
   border-color: #e2e8f0;
 }
 
@@ -848,9 +908,9 @@ html[data-theme='light'] main > div .bg-black\/60 {
   border-color: #fed7aa;
   color: #9a3412;
 }
-html[data-theme='light'] main > section:not(.relative) .divide-white\/8 > :not(:first-child),
-html[data-theme='light'] main > div .divide-white\/8 > :not(:first-child),
-html[data-theme='light'] main > div .divide-white\/10 > :not(:first-child) {
+html[data-theme='light'] main > section:not(.relative) .divide-white\/8 > *,
+html[data-theme='light'] main > div .divide-white\/8 > *,
+html[data-theme='light'] main > div .divide-white\/10 > * {
   border-color: #e2e8f0;
 }
 html[data-theme='light'] main > div input:not([type='checkbox']):not([type='radio']),

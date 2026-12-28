@@ -2,10 +2,19 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
+import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
+import { ListOrdered, Clock3, CircleCheck, XCircle } from 'lucide-react';
+import { useDebouncedValue } from '@/lib/useDebouncedValue';
 import { StatusBadge } from '@/components/StatusBadge';
-import { DecisionDialog } from '@/components/DecisionDialog';
+import { KpiCard, KpiGrid } from '@/components/KpiCard';
+import { PaginationBar } from '@/components/PaginationBar';
 import { formatTonnes } from '@/domain/format';
+
+const DecisionDialog = dynamic(
+  () => import('@/components/DecisionDialog').then((m) => m.DecisionDialog),
+  { ssr: false },
+);
 
 interface QueueRow {
   id: string;
@@ -48,17 +57,31 @@ export function QueueClient({
   const [error, setError] = useState<string | null>(null);
 
   const [term, search] = useState('');
+  const debouncedTerm = useDebouncedValue(term, 250);
   const [state, filter] = useState('');
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   React.useEffect(() => {
     setQueue(initialQueue);
     setApprovedKg(listing?.approvedKg ?? 0);
+    setPage(1);
   }, [initialQueue, listing]);
-  const visible = queue.filter(
-    (row) =>
-      (!state || row.state === state) &&
-      (row.buyerName + ' #' + row.seq)
-        .toLowerCase()
-        .includes(term.trim().toLowerCase()),
+  const visible = React.useMemo(
+    () =>
+      queue.filter(
+        (row) =>
+          (!state || row.state === state) &&
+          (row.buyerName + ' #' + row.seq)
+            .toLowerCase()
+            .includes(debouncedTerm.trim().toLowerCase()),
+      ),
+    [queue, state, debouncedTerm],
+  );
+  const totalPages = Math.max(1, Math.ceil(visible.length / pageSize));
+  const safePage = Math.min(page, totalPages);
+  const pagedVisible = React.useMemo(
+    () => visible.slice((safePage - 1) * pageSize, safePage * pageSize),
+    [visible, safePage, pageSize],
   );
   if (!listing) {
     return (
@@ -78,6 +101,28 @@ export function QueueClient({
     if (!dialogTarget) return;
     setSaving(true);
     setError(null);
+    const prevQueue = queue;
+    const prevApprovedKg = approvedKg;
+    const nextState = dialogTarget.action === 'approve' ? 'approved' : 'rejected';
+    const submittedReason = reason.trim();
+
+    // Optimistic UI update: reflect decision immediately with rollback on failure
+    if (dialogTarget.action === 'approve') {
+      setApprovedKg((prev) => prev + dialogTarget.row.requestedKg);
+    }
+    setQueue((prev) =>
+      prev.map((r) =>
+        r.id === dialogTarget.row.id
+          ? {
+              ...r,
+              state: nextState,
+              reason: submittedReason || r.reason,
+              version: r.version + 1,
+            }
+          : r,
+      ),
+    );
+
     try {
       const res = await fetch(
         `/api/v1/requests/${dialogTarget.row.id}/decision`,
@@ -89,18 +134,17 @@ export function QueueClient({
           },
           body: JSON.stringify({
             action: dialogTarget.action,
-            reason: reason.trim() || undefined,
+            reason: submittedReason || undefined,
             version: dialogTarget.row.version,
           }),
         },
       );
       const data = await res.json();
       if (!res.ok) {
+        setQueue(prevQueue); // Rollback
+        setApprovedKg(prevApprovedKg);
         setError(data.message || 'Decision failed.');
         return;
-      }
-      if (dialogTarget.action === 'approve') {
-        setApprovedKg((prev) => prev + dialogTarget.row.requestedKg);
       }
       setQueue((prev) =>
         prev.map((r) =>
@@ -109,8 +153,7 @@ export function QueueClient({
                 ...r,
                 state: data.state,
                 allocationId: data.allocationId,
-                reason: reason.trim() || r.reason,
-                version: r.version + 1,
+                reason: submittedReason || r.reason,
               }
             : r,
         ),
@@ -119,6 +162,8 @@ export function QueueClient({
       setReason('');
       router.refresh();
     } catch {
+      setQueue(prevQueue); // Rollback
+      setApprovedKg(prevApprovedKg);
       setError('Network error submitting decision.');
     } finally {
       setSaving(false);
@@ -127,69 +172,44 @@ export function QueueClient({
 
   return (
     <div className="space-y-4 sm:space-y-5">
-      {/* 4-Card Premium Tinted Queue KPI Strip */}
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-        <button
-          type="button"
+      <KpiGrid columns={4}>
+        <KpiCard
+          tone="blue"
+          label="Total receipts"
+          value={queue.length}
+          subtext="Strict FCFS order"
+          icon={<ListOrdered className="h-4 w-4" />}
+          active={state === ''}
           onClick={() => filter('')}
-          className="kpi-card kpi-blue p-3.5 text-left sm:p-5"
-        >
-          <p className="text-[11px] font-bold uppercase tracking-wider text-blue-900/80">
-            Total receipts
-          </p>
-          <p className="mt-2 font-mono text-xl font-bold text-slate-950 tabular-nums sm:text-2xl">
-            {queue.length}
-          </p>
-          <p className="mt-1 text-[11px] font-medium text-blue-900/70 sm:text-xs">
-            Strict FCFS order
-          </p>
-        </button>
-        <button
-          type="button"
+        />
+        <KpiCard
+          tone="amber"
+          label="Pending review"
+          value={pendingCount}
+          subtext={headPendingSeq !== null ? `Next eligible: #${headPendingSeq}` : 'All decided'}
+          icon={<Clock3 className="h-4 w-4" />}
+          active={state === 'pending'}
           onClick={() => filter(state === 'pending' ? '' : 'pending')}
-          className="kpi-card kpi-amber p-3.5 text-left sm:p-5"
-        >
-          <p className="text-[11px] font-bold uppercase tracking-wider text-amber-900">
-            Pending review
-          </p>
-          <p className="mt-2 font-mono text-xl font-bold text-amber-950 tabular-nums sm:text-2xl">
-            {pendingCount}
-          </p>
-          <p className="mt-1 text-[11px] font-medium text-amber-800 sm:text-xs">
-            {headPendingSeq !== null ? `Next eligible: #${headPendingSeq}` : 'All decided'}
-          </p>
-        </button>
-        <button
-          type="button"
+        />
+        <KpiCard
+          tone="emerald"
+          label="Approved"
+          value={approvedCount}
+          subtext={`${formatTonnes(approvedKg)} granted`}
+          icon={<CircleCheck className="h-4 w-4" />}
+          active={state === 'approved'}
           onClick={() => filter(state === 'approved' ? '' : 'approved')}
-          className="kpi-card kpi-emerald p-3.5 text-left sm:p-5"
-        >
-          <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-900">
-            Approved
-          </p>
-          <p className="mt-2 font-mono text-xl font-bold text-emerald-950 tabular-nums sm:text-2xl">
-            {approvedCount}
-          </p>
-          <p className="mt-1 text-[11px] font-medium text-emerald-800 sm:text-xs">
-            {formatTonnes(approvedKg)} granted
-          </p>
-        </button>
-        <button
-          type="button"
+        />
+        <KpiCard
+          tone="rose"
+          label="Rejected"
+          value={rejectedCount}
+          subtext={`${formatTonnes(remainingKg)} remaining`}
+          icon={<XCircle className="h-4 w-4" />}
+          active={state === 'rejected'}
           onClick={() => filter(state === 'rejected' ? '' : 'rejected')}
-          className="kpi-card kpi-rose p-3.5 text-left sm:p-5"
-        >
-          <p className="text-[11px] font-bold uppercase tracking-wider text-rose-900">
-            Rejected
-          </p>
-          <p className="mt-2 font-mono text-xl font-bold text-rose-950 tabular-nums sm:text-2xl">
-            {rejectedCount}
-          </p>
-          <p className="mt-1 text-[11px] font-medium text-rose-800 sm:text-xs">
-            {formatTonnes(remainingKg)} remaining
-          </p>
-        </button>
-      </div>
+        />
+      </KpiGrid>
 
       <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
         <div>
@@ -238,14 +258,20 @@ export function QueueClient({
               placeholder="Buyer or receipt number"
               type="search"
               value={term}
-              onChange={(e) => search(e.target.value)}
+              onChange={(e) => {
+                search(e.target.value);
+                setPage(1);
+              }}
               className="w-full bg-transparent text-xs text-slate-900 outline-none"
             />
           </label>
           <select
             aria-label="Receipt status"
             value={state}
-            onChange={(e) => filter(e.target.value)}
+            onChange={(e) => {
+              filter(e.target.value);
+              setPage(1);
+            }}
           >
             <option value="">All statuses</option>
             <option value="pending">Pending</option>
@@ -275,7 +301,7 @@ export function QueueClient({
         </div>
 
         <div className="divide-y divide-[var(--line-soft)]">
-          {visible.map((row) => {
+          {pagedVisible.map((row) => {
             const isHead =
               row.state === 'pending' && row.seq === headPendingSeq;
             const hasShortfall =
@@ -380,6 +406,14 @@ export function QueueClient({
             );
           })}
         </div>
+        <PaginationBar
+          page={safePage}
+          pageSize={pageSize}
+          totalItems={visible.length}
+          onPageChange={setPage}
+          pageSizeOptions={[10, 25, 50]}
+          onPageSizeChange={setPageSize}
+        />
       </div>
 
       <DecisionDialog

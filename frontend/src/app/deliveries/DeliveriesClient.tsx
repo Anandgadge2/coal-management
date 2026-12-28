@@ -1,8 +1,11 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
-import { CheckCircle2, AlertTriangle, RefreshCw } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { CheckCircle2, AlertTriangle, RefreshCw, Eye } from 'lucide-react';
 import { AppShell } from '@/components/AppShell';
+import { DataTable, type ColumnDef } from '@/components/DataTable';
+import { RecordDetailModal } from '@/components/RecordDetailModal';
+import { StatusBadge } from '@/components/StatusBadge';
 import type { ActorSession } from '@/server/auth';
 
 interface DeliveryRow {
@@ -16,11 +19,23 @@ interface DeliveryRow {
   arrived_at: string;
 }
 
+function stateTone(state: string): 'success' | 'caution' | 'blocked' | 'neutral' {
+  if (state === 'delivered' || state === 'accepted') return 'success';
+  if (state === 'disputed') return 'blocked';
+  if (state === 'awaiting_receipt') return 'caution';
+  return 'neutral';
+}
+
+function formatState(state: string): string {
+  return state.replaceAll('_', ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
 export function DeliveriesClient({ actor }: { actor: ActorSession }) {
   const [items, setItems] = useState<DeliveryRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [selected, setSelected] = useState<DeliveryRow | null>(null);
 
   async function load() {
     setLoading(true);
@@ -42,7 +57,10 @@ export function DeliveriesClient({ actor }: { actor: ActorSession }) {
   }, []);
 
   async function decide(id: string, action: 'accept' | 'dispute') {
-    const reason = action === 'dispute' ? window.prompt('Enter shortage/discrepancy reason:') : undefined;
+    const reason =
+      action === 'dispute'
+        ? window.prompt('Enter shortage/discrepancy reason:')
+        : undefined;
     if (action === 'dispute' && !reason?.trim()) return;
     setBusyId(id);
     setError(null);
@@ -62,7 +80,118 @@ export function DeliveriesClient({ actor }: { actor: ActorSession }) {
     }
   }
 
-  const canDecide = ['buyer', 'supervisor', 'administrator'].includes(actor.membership.role);
+  const canDecide = ['buyer', 'supervisor', 'administrator'].includes(
+    actor.membership.role,
+  );
+
+  const columns = useMemo<ColumnDef<DeliveryRow>[]>(
+    () => [
+      {
+        key: 'trip_code',
+        label: 'Trip ID',
+        sortValue: (r) => r.trip_code,
+        render: (r) => (
+          <button
+            type="button"
+            onClick={() => setSelected(r)}
+            className="font-mono font-bold text-[#f59723] hover:underline cursor-pointer"
+          >
+            {r.trip_code}
+          </button>
+        ),
+      },
+      {
+        key: 'plate_no',
+        label: 'Vehicle',
+        sortValue: (r) => r.plate_no,
+        render: (r) => (
+          <span className="font-medium text-slate-900">{r.plate_no}</span>
+        ),
+      },
+      {
+        key: 'expected_kg',
+        label: 'Expected',
+        align: 'right',
+        sortValue: (r) => Number(r.expected_kg),
+        render: (r) => (
+          <span className="font-mono tabular-nums text-slate-800">
+            {(Number(r.expected_kg) / 1000).toFixed(3)} t
+          </span>
+        ),
+      },
+      {
+        key: 'received_kg',
+        label: 'Received',
+        align: 'right',
+        sortValue: (r) => Number(r.received_kg),
+        render: (r) => (
+          <span className="font-mono font-semibold tabular-nums text-slate-900">
+            {(Number(r.received_kg) / 1000).toFixed(3)} t
+          </span>
+        ),
+      },
+      {
+        key: 'state',
+        label: 'State',
+        align: 'center',
+        sortValue: (r) => r.state,
+        render: (r) => (
+          <StatusBadge label={formatState(r.state)} tone={stateTone(r.state)} />
+        ),
+      },
+      {
+        key: 'discrepancy_reason',
+        label: 'Reason / Note',
+        render: (r) => (
+          <span className="text-xs text-slate-600">
+            {r.discrepancy_reason || '—'}
+          </span>
+        ),
+      },
+      {
+        key: 'actions',
+        label: 'Actions',
+        align: 'right',
+        render: (r) => (
+          <div className="inline-flex items-center justify-end gap-2">
+            {canDecide && r.state === 'awaiting_receipt' && (
+              <>
+                <button
+                  type="button"
+                  disabled={busyId === r.id}
+                  onClick={() => void decide(r.id, 'accept')}
+                  className="inline-flex h-8 items-center gap-1 rounded-md bg-emerald-600 px-2.5 text-xs font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-50 cursor-pointer"
+                >
+                  <CheckCircle2 size={13} /> Accept
+                </button>
+                <button
+                  type="button"
+                  disabled={busyId === r.id}
+                  onClick={() => void decide(r.id, 'dispute')}
+                  className="inline-flex h-8 items-center gap-1 rounded-md border border-amber-300 bg-amber-50 px-2.5 text-xs font-semibold text-amber-800 transition hover:bg-amber-100 disabled:opacity-50 cursor-pointer"
+                >
+                  <AlertTriangle size={13} /> Dispute
+                </button>
+              </>
+            )}
+            <button
+              type="button"
+              onClick={() => setSelected(r)}
+              className="inline-flex h-8 items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 transition hover:border-[#f59723] hover:text-[#f59723] cursor-pointer"
+            >
+              <Eye size={13} /> View
+            </button>
+          </div>
+        ),
+      },
+    ],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [canDecide, busyId],
+  );
+
+  const selectedVarianceTonnes = selected
+    ? (Number(selected.received_kg) - Number(selected.expected_kg)) / 1000
+    : 0;
 
   return (
     <AppShell
@@ -70,57 +199,95 @@ export function DeliveriesClient({ actor }: { actor: ActorSession }) {
       title="Incoming Deliveries & Disputes"
       subtitle="Independent destination confirmation. Short receipts open disputes without modifying posted mine lift."
       action={
-        <button onClick={load} className="inline-flex h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 text-sm font-semibold text-slate-700">
+        <button
+          type="button"
+          onClick={load}
+          className="inline-flex h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+        >
           <RefreshCw size={15} className={loading ? 'animate-spin' : ''} /> Refresh
         </button>
       }
     >
-      {error && <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">{error}</div>}
-      <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
-        <table className="min-w-full divide-y divide-slate-200 text-sm">
-          <thead className="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
-            <tr>
-              <th className="px-4 py-3">Trip</th>
-              <th className="px-4 py-3">Vehicle</th>
-              <th className="px-4 py-3">Expected</th>
-              <th className="px-4 py-3">Received</th>
-              <th className="px-4 py-3">State</th>
-              <th className="px-4 py-3">Reason / Note</th>
-              {canDecide && <th className="px-4 py-3 text-right">Confirm</th>}
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100">
-            {loading ? (
-              <tr><td colSpan={7} className="px-4 py-10 text-center text-slate-500">Loading deliveries…</td></tr>
-            ) : items.length === 0 ? (
-              <tr><td colSpan={7} className="px-4 py-10 text-center text-slate-500">No delivery arrivals awaiting confirmation.</td></tr>
-            ) : items.map((r) => (
-              <tr key={r.id}>
-                <td className="px-4 py-3 font-semibold">{r.trip_code}</td>
-                <td className="px-4 py-3">{r.plate_no}</td>
-                <td className="px-4 py-3 tabular-nums">{(Number(r.expected_kg) / 1000).toFixed(3)} t</td>
-                <td className="px-4 py-3 tabular-nums">{(Number(r.received_kg) / 1000).toFixed(3)} t</td>
-                <td className="px-4 py-3 capitalize">{r.state.replace('_', ' ')}</td>
-                <td className="px-4 py-3 text-xs text-slate-600">{r.discrepancy_reason || '—'}</td>
-                {canDecide && (
-                  <td className="px-4 py-3 text-right">
-                    {r.state === 'awaiting_receipt' ? (
-                      <div className="inline-flex gap-2">
-                        <button disabled={busyId === r.id} onClick={() => decide(r.id, 'accept')} className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white">
-                          <CheckCircle2 size={13} /> Accept
-                        </button>
-                        <button disabled={busyId === r.id} onClick={() => decide(r.id, 'dispute')} className="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800">
-                          <AlertTriangle size={13} /> Dispute
-                        </button>
-                      </div>
-                    ) : <span className="text-xs text-slate-400">Closed</span>}
-                  </td>
-                )}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      {error && (
+        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
+          {error}
+        </div>
+      )}
+
+      <DataTable
+        rows={items}
+        columns={columns}
+        rowKey={(r) => r.id}
+        srNoLabel="Sr. No."
+        pageSize={10}
+        emptyMessage={
+          loading
+            ? 'Loading deliveries…'
+            : 'No delivery arrivals awaiting confirmation.'
+        }
+      />
+
+      <RecordDetailModal
+        open={selected !== null}
+        title={selected ? `${selected.trip_code} · ${selected.plate_no}` : ''}
+        subtitle={
+          selected
+            ? `Arrived ${new Date(selected.arrived_at).toLocaleString('en-IN', {
+                timeZone: 'Asia/Kolkata',
+              })}`
+            : undefined
+        }
+        badge={
+          selected ? (
+            <StatusBadge
+              label={formatState(selected.state)}
+              tone={stateTone(selected.state)}
+            />
+          ) : undefined
+        }
+        onClose={() => setSelected(null)}
+        fields={
+          selected
+            ? [
+                {
+                  label: 'Delivery ID',
+                  value: selected.id,
+                  mono: true,
+                  fullWidth: true,
+                },
+                { label: 'Trip ID', value: selected.trip_code, mono: true },
+                { label: 'Vehicle Plate', value: selected.plate_no, mono: true },
+                {
+                  label: 'Expected Quantity',
+                  value: `${(Number(selected.expected_kg) / 1000).toFixed(3)} t`,
+                  mono: true,
+                },
+                {
+                  label: 'Received Quantity',
+                  value: `${(Number(selected.received_kg) / 1000).toFixed(3)} t`,
+                  mono: true,
+                },
+                {
+                  label: 'Variance',
+                  value: `${selectedVarianceTonnes >= 0 ? '+' : ''}${selectedVarianceTonnes.toFixed(3)} t`,
+                  mono: true,
+                },
+                {
+                  label: 'Arrived At',
+                  value: new Date(selected.arrived_at).toLocaleString('en-IN', {
+                    timeZone: 'Asia/Kolkata',
+                  }),
+                  mono: true,
+                },
+                {
+                  label: 'Reason / Note',
+                  value: selected.discrepancy_reason || '—',
+                  fullWidth: true,
+                },
+              ]
+            : []
+        }
+      />
     </AppShell>
   );
 }
