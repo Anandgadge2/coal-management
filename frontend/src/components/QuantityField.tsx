@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useId } from 'react';
-import { parseTonnesToKg, formatKg } from '@/domain/format';
+import { parseTonnesToKg, formatKg, formatNumericInput } from '@/domain/format';
 
 export function QuantityField({
   label,
@@ -34,7 +34,7 @@ export function QuantityField({
           inputMode="decimal"
           value={value}
           disabled={disabled}
-          onChange={(e) => onChange(e.target.value)}
+          onChange={(e) => onChange(formatNumericInput(e.target.value))}
           placeholder="0.000"
           aria-invalid={parsed && !parsed.ok ? 'true' : 'false'}
           className="w-full min-h-[44px] rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--surface)] px-3 pr-10 text-sm tabular-nums text-[var(--ink)] placeholder:text-[var(--muted)] disabled:bg-[var(--canvas)] disabled:opacity-60"

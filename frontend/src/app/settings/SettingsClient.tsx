@@ -20,6 +20,7 @@ interface MembershipRow {
   displayName: string;
   email: string;
   orgName: string;
+  siteName: string;
   role: string;
   roleName: string;
   active: boolean;
@@ -243,7 +244,7 @@ export function SettingsClient({
         setMemberships((prev) =>
           prev.map((row) => (row.id === m.id ? { ...row, active: !m.active } : row)),
         );
-        setNotice(`${m.displayName}'s access ${!m.active ? 'restored' : 'revoked'}.`);
+        setNotice(`${m.displayName}'s access (${m.siteName}) ${!m.active ? 'restored' : 'revoked'}.`);
       } else {
         setError('Could not update membership status.');
       }
@@ -269,7 +270,7 @@ export function SettingsClient({
             row.id === m.id ? { ...row, role: roleKey, roleName: data.roleName } : row,
           ),
         );
-        setNotice(`Updated ${m.displayName} to role "${data.roleName}".`);
+        setNotice(`Updated ${m.displayName} (${m.siteName}) to role "${data.roleName}".`);
       } else {
         setError('Could not update role assignment.');
       }
@@ -300,7 +301,7 @@ export function SettingsClient({
         statusFilter === 'all' || (statusFilter === 'active' ? m.active : !m.active);
       const termOk =
         !q ||
-        `${m.displayName} ${m.email} ${m.roleName} ${m.orgName}`.toLowerCase().includes(q);
+        `${m.displayName} ${m.email} ${m.roleName} ${m.orgName} ${m.siteName}`.toLowerCase().includes(q);
       return statusOk && termOk;
     });
   }, [uniqueMemberships, statusFilter, term]);
@@ -338,6 +339,16 @@ export function SettingsClient({
         label: 'Organisation',
         sortValue: (m) => m.orgName,
         render: (m) => <span className="text-slate-700">{m.orgName}</span>,
+      },
+      {
+        key: 'siteName',
+        label: 'Site / Scope',
+        sortValue: (m) => m.siteName,
+        render: (m) => (
+          <span className="inline-flex items-center rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs font-medium text-slate-700">
+            {m.siteName}
+          </span>
+        ),
       },
       {
         key: 'role',

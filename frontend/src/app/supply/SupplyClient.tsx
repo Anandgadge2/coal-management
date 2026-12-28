@@ -24,7 +24,7 @@ import { QuantityField } from '@/components/QuantityField';
 import { StatusBadge } from '@/components/StatusBadge';
 import { KpiCard, KpiGrid } from '@/components/KpiCard';
 import { PaginationBar } from '@/components/PaginationBar';
-import { formatTonnes, parseTonnesToKg } from '@/domain/format';
+import { formatNumericInput, formatTonnes, parseTonnesToKg } from '@/domain/format';
 
 interface ListingItem {
   id: string;
@@ -99,7 +99,7 @@ export function SupplyClient({
   function openEditListing(item: ListingItem) {
     setEditTarget(item);
     setEditGrade(item.grade);
-    setEditTonnes(String(item.totalKg / 1000));
+    setEditTonnes(formatNumericInput(String(item.totalKg / 1000)));
     setEditStartDay(item.startDay);
     setEditEndDay(item.endDay);
     setEditError(null);
@@ -898,11 +898,11 @@ export function SupplyClient({
                 </label>
                 <input
                   required
-                  type="number"
-                  min="0.001"
-                  step="0.001"
+                  type="text"
+                  inputMode="decimal"
                   value={editTonnes}
-                  onChange={(e) => setEditTonnes(e.target.value)}
+                  onChange={(e) => setEditTonnes(formatNumericInput(e.target.value))}
+                  placeholder="e.g. 5,000"
                   className="h-10 w-full border border-white/15 bg-[#0a0a0a] px-3 text-sm font-mono tabular-nums text-white focus:border-[#f59723] focus:outline-none"
                 />
               </div>

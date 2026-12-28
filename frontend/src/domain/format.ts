@@ -86,3 +86,35 @@ export function formatShortId(
   const short = clean.length > 6 ? clean.slice(-6) : clean;
   return prefix ? `${prefix}-${short}` : short;
 }
+
+/**
+ * Formats a numeric string for live input display with comma separators
+ * (e.g. "200" -> "200", "2000" -> "2,000", "200000" -> "200,000", "200000000" -> "200,000,000").
+ * Preserves up to `maxDecimals` fractional digits (default 3 for tonnes/kg).
+ */
+export function formatNumericInput(raw: string, maxDecimals = 3): string {
+  const cleaned = raw.replace(/[^0-9.]/g, '');
+  if (!cleaned) return '';
+  const dotIdx = cleaned.indexOf('.');
+  let intPart = dotIdx === -1 ? cleaned : cleaned.slice(0, dotIdx);
+  const fracPart =
+    dotIdx === -1
+      ? undefined
+      : cleaned.slice(dotIdx + 1).replace(/\./g, '').slice(0, maxDecimals);
+
+  // Trim leading zeros unless the integer part is just "0"
+  intPart = intPart.replace(/^0+(?=\d)/, '');
+  if (!intPart && fracPart !== undefined) intPart = '0';
+
+  const withCommas = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return fracPart !== undefined ? `${withCommas}.${fracPart}` : withCommas;
+}
+
+/**
+ * Parses a comma-formatted numeric string into a JS number (NaN if empty/invalid).
+ */
+export function parseFormattedNumber(value: string): number {
+  const stripped = value.replace(/,/g, '').trim();
+  if (!stripped) return Number.NaN;
+  return Number(stripped);
+}
