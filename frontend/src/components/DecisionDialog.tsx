@@ -59,7 +59,7 @@ export function DecisionDialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#191B2D]/40 p-4"
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-[#191B2D]/40 p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="decision-dialog-title"

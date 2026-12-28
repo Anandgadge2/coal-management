@@ -312,7 +312,7 @@ export function SpotlightTour({ locale, externalTrigger = 0 }: SpotlightTourProp
   }
 
   return (
-    <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" ref={dialogRef}>
+    <div className="fixed inset-0 z-[100]" role="dialog" aria-modal="true" ref={dialogRef}>
       {/* Soft dimming click-catcher */}
       <div
         className="fixed inset-0 transition-opacity duration-200"

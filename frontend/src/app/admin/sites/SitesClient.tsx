@@ -334,7 +334,7 @@ export function SitesClient({
           role="dialog"
           aria-modal="true"
           aria-label={editing ? 'Edit site or siding' : 'Add new site or siding'}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-xs"
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/75 p-4 backdrop-blur-xs"
           onClick={() => !busy && setShowModal(false)}
         >
           <div
@@ -433,7 +433,7 @@ export function SitesClient({
           role="dialog"
           aria-modal="true"
           aria-label="Delete site confirmation"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-xs"
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/75 p-4 backdrop-blur-xs"
           onClick={() => !deleteBusy && setDeleteTarget(null)}
         >
           <div

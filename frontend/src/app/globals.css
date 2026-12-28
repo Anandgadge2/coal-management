@@ -70,7 +70,8 @@
 }
 
 .animate-page-enter {
-  animation: pageEnter 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  /* Use backwards (not both) so transform is released after entrance and never traps position:fixed modals */
+  animation: pageEnter 240ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 /* Prevent sidebar width flash on hard reload before hydration */

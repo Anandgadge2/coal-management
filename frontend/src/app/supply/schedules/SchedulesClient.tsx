@@ -711,7 +711,7 @@ export function SchedulesClient({ actor }: { actor: ActorSession }) {
           role="dialog"
           aria-modal="true"
           aria-label="Add new site or siding"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-xs"
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/75 p-4 backdrop-blur-xs"
           onClick={() => !newSiteBusy && setShowSiteModal(false)}
         >
           <div
@@ -810,7 +810,7 @@ export function SchedulesClient({ actor }: { actor: ActorSession }) {
           role="dialog"
           aria-modal="true"
           aria-label="Add incremental e-auction award"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-xs"
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/75 p-4 backdrop-blur-xs"
           onClick={() => !awardBusy && setAwardTarget(null)}
         >
           <div
@@ -925,7 +925,7 @@ export function SchedulesClient({ actor }: { actor: ActorSession }) {
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-xs"
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/75 p-4 backdrop-blur-xs"
           onClick={() => !editBusy && setEditTarget(null)}
         >
           <div
@@ -1039,7 +1039,7 @@ export function SchedulesClient({ actor }: { actor: ActorSession }) {
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-xs"
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/75 p-4 backdrop-blur-xs"
           onClick={() => !deleteBusy && setDeleteTarget(null)}
         >
           <div
