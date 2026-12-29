@@ -30,17 +30,28 @@ const TRANSIENT_DB_CODES = new Set([
   '57P03',
 ]);
 
-function isTransientConnectionError(err: unknown): boolean {
-  if (!err || typeof err !== 'object') return false;
-  const code = (err as { code?: string }).code;
-  const message = (err as { message?: string }).message ?? '';
+function isTransientConnectionError(err: unknown, depth = 0): boolean {
+  if (!err || typeof err !== 'object' || depth > 3) return false;
+  const { code, message = '', cause } = err as {
+    code?: string;
+    message?: string;
+    cause?: unknown;
+  };
   if (code && TRANSIENT_DB_CODES.has(code)) return true;
-  return (
+  if (
     message.includes('ECONNRESET') ||
-    message.includes('Connection terminated unexpectedly') ||
+    message.includes('Connection terminated') ||
+    message.includes('connection timeout') ||
     message.includes('Client has encountered a connection error') ||
     message.includes('timeout expired')
-  );
+  ) {
+    return true;
+  }
+  return cause ? isTransientConnectionError(cause, depth + 1) : false;
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 const runtime = globalThis as typeof globalThis & { coalFlowConnections?: Connections };
@@ -77,7 +88,7 @@ export function getPool(): Pool {
       connectionString: requireDatabaseUrl(),
       max: 12,
       idleTimeoutMillis: 10_000,
-      connectionTimeoutMillis: 15_000,
+      connectionTimeoutMillis: 10_000,
       keepAlive: true,
       keepAliveInitialDelayMillis: 10_000,
       statement_timeout: 15_000,
@@ -178,37 +189,59 @@ export async function ensureDbReady(): Promise<void> {
 export async function query<T = Record<string, unknown>>(
   sql: string,
   params?: unknown[],
+  maxAttempts = 3,
 ): Promise<QueryResult<T>> {
-  await ensureDbReady();
-  try {
-    const res = await getPool().query(sql, params);
-    return { rows: res.rows as T[], rowCount: res.rowCount };
-  } catch (err) {
-    if (isTransientConnectionError(err)) {
+  let lastErr: unknown;
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      await ensureDbReady();
       const res = await getPool().query(sql, params);
       return { rows: res.rows as T[], rowCount: res.rowCount };
+    } catch (err) {
+      lastErr = err;
+      if (isTransientConnectionError(err) && attempt < maxAttempts) {
+        await sleep(250 * attempt);
+        continue;
+      }
+      throw err;
     }
-    throw err;
   }
+  throw lastErr;
 }
 
 export async function withTransaction<T>(
   fn: (tx: DbClient) => Promise<T>,
   maxAttempts = 3,
 ): Promise<T> {
-  await ensureDbReady();
-
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-    const client = await getPool().connect();
+    let client: PoolClient;
+    let began = false;
+    try {
+      await ensureDbReady();
+      client = await getPool().connect();
+    } catch (err: unknown) {
+      if (isTransientConnectionError(err) && attempt < maxAttempts) {
+        await sleep(250 * attempt);
+        continue;
+      }
+      throw err;
+    }
     try {
       await client.query('BEGIN');
+      began = true;
       const result = await fn(wrapPoolClient(client));
       await client.query('COMMIT');
       return result;
     } catch (err: unknown) {
-      await client.query('ROLLBACK').catch(() => undefined);
+      if (began) {
+        await client.query('ROLLBACK').catch(() => undefined);
+      }
       const pgCode = (err as { code?: string })?.code;
-      if ((pgCode === '40001' || pgCode === '40P01') && attempt < maxAttempts) {
+      if (
+        ((pgCode === '40001' || pgCode === '40P01') || (!began && isTransientConnectionError(err))) &&
+        attempt < maxAttempts
+      ) {
+        if (!began) await sleep(250 * attempt);
         continue;
       }
       throw err;

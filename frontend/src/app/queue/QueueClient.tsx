@@ -9,7 +9,7 @@ import { useDebouncedValue } from '@/lib/useDebouncedValue';
 import { StatusBadge } from '@/components/StatusBadge';
 import { KpiCard, KpiGrid } from '@/components/KpiCard';
 import { PaginationBar } from '@/components/PaginationBar';
-import { formatTonnes } from '@/domain/format';
+import { formatShortId, formatTonnes } from '@/domain/format';
 
 const DecisionDialog = dynamic(
   () => import('@/components/DecisionDialog').then((m) => m.DecisionDialog),
@@ -241,7 +241,7 @@ export function QueueClient({
               aria-label="Published listing"
               value={listing.id}
               onChange={(e) =>
-                router.push('/queue?listingId=' + e.target.value)
+                router.push('/queue?listingId=' + formatShortId(e.target.value, 'LS'))
               }
               className="h-9 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-medium text-slate-700"
             >

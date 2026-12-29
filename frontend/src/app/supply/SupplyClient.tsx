@@ -26,7 +26,12 @@ import { QuantityField } from '@/components/QuantityField';
 import { StatusBadge } from '@/components/StatusBadge';
 import { KpiCard, KpiGrid } from '@/components/KpiCard';
 import { PaginationBar } from '@/components/PaginationBar';
-import { formatNumericInput, formatTonnes, parseTonnesToKg } from '@/domain/format';
+import {
+  formatNumericInput,
+  formatShortId,
+  formatTonnes,
+  parseTonnesToKg,
+} from '@/domain/format';
 
 interface ListingItem {
   id: string;
@@ -1156,7 +1161,7 @@ export function SupplyClient({
                         <td className="px-2 py-3 text-center font-mono text-[12px] tabular-nums">
                           {l.pendingCount > 0 ? (
                             <Link
-                              href={'/queue?listingId=' + l.id}
+                              href={'/queue?listingId=' + formatShortId(l.id, 'LS')}
                               title={`View ${l.pendingCount} pending request${l.pendingCount === 1 ? '' : 's'}`}
                               className="inline-flex h-6 min-w-[26px] items-center justify-center rounded-full border border-[#f59723]/40 bg-[#f59723]/15 px-1.5 text-[11.5px] font-bold text-[#f59723] transition hover:bg-[#f59723] hover:text-black"
                             >
@@ -1185,7 +1190,7 @@ export function SupplyClient({
                             ) : l.status === 'published' ? (
                               <Link
                                 prefetch={true}
-                                href={'/queue?listingId=' + l.id}
+                                href={'/queue?listingId=' + formatShortId(l.id, 'LS')}
                                 title="Open request queue"
                                 aria-label={`Open queue for ${l.siteName}`}
                                 className="inline-flex h-7 w-7 items-center justify-center rounded-[4px] border border-[#f59723]/45 bg-[#f59723]/10 text-[#f59723] transition hover:bg-[#f59723] hover:text-black"
@@ -1295,7 +1300,7 @@ export function SupplyClient({
                       <div className="flex items-center gap-1.5">
                         {l.pendingCount > 0 ? (
                           <Link
-                            href={'/queue?listingId=' + l.id}
+                            href={'/queue?listingId=' + formatShortId(l.id, 'LS')}
                             className="mr-1 inline-flex h-7 items-center gap-1 rounded-full border border-[#f59723]/40 bg-[#f59723]/15 px-2.5 text-[11px] font-bold text-[#f59723]"
                           >
                             {l.pendingCount} pending
@@ -1318,7 +1323,7 @@ export function SupplyClient({
                         ) : l.status === 'published' ? (
                           <Link
                             prefetch={true}
-                            href={'/queue?listingId=' + l.id}
+                            href={'/queue?listingId=' + formatShortId(l.id, 'LS')}
                             title="Open request queue"
                             aria-label={`Open queue for ${l.siteName}`}
                             className="inline-flex h-8 w-8 items-center justify-center rounded-[4px] border border-[#f59723]/45 bg-[#f59723]/10 text-[#f59723]"

@@ -4,7 +4,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { requireSessionActor } from '@/server/auth';
 import { query } from '@/server/db';
 import { AppShell } from '@/components/AppShell';
-import { formatTonnes } from '@/domain/format';
+import { formatShortId, formatTonnes } from '@/domain/format';
 
 export default async function Schedule({
   searchParams,
@@ -110,7 +110,9 @@ export default async function Schedule({
           <ListingLink
             key={row.id}
             href={
-              buyer ? '/offers#listing-' + row.id : '/queue?listingId=' + row.id
+              buyer
+                ? '/offers#listing-' + row.id
+                : '/queue?listingId=' + formatShortId(row.id, 'LS')
             }
             className="scheduleItem"
           >

@@ -105,7 +105,7 @@ export function KpiCard({
     compact ? 'p-3.5 sm:p-4' : 'p-3.5 sm:p-5',
     'text-left w-full block',
     onClick || href
-      ? `cursor-pointer focus-visible:outline-none focus-visible:ring-2 ${s.focus}`
+      ? `kpi-card-interactive cursor-pointer focus-visible:outline-none focus-visible:ring-2 ${s.focus}`
       : '',
     active ? s.active : '',
     className,

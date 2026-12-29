@@ -3,6 +3,7 @@ import { requireSessionActor } from '@/server/auth';
 import { query } from '@/server/db';
 import { getOrSetCache } from '@/server/cache';
 import { AppShell } from '@/components/AppShell';
+import { formatShortId } from '@/domain/format';
 import { QueueClient } from './QueueClient';
 
 export const dynamic = 'force-dynamic';
@@ -41,8 +42,16 @@ export default async function QueuePage({
     ),
   );
 
+  const requestedId = sp.listingId?.trim().toUpperCase();
   const activeListing =
-    listingsRes.rows.find((l) => l.id === sp.listingId) ??
+    (requestedId
+      ? listingsRes.rows.find(
+          (l) =>
+            l.id.toUpperCase() === requestedId ||
+            formatShortId(l.id, 'LS') === requestedId ||
+            formatShortId(l.id) === requestedId,
+        )
+      : undefined) ??
     listingsRes.rows[0] ??
     null;
 
@@ -81,7 +90,7 @@ export default async function QueuePage({
         key={activeListing?.id}
         choices={listingsRes.rows.map((l) => ({
           id: l.id,
-          label: `${l.site_name} · ${l.start_day} – ${l.end_day} · ${l.id.slice(0, 6)}`,
+          label: `${l.site_name} · ${l.start_day} – ${l.end_day} · ${formatShortId(l.id, 'LS')}`,
         }))}
         listing={
           activeListing
