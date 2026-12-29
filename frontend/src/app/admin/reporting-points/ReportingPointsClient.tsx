@@ -18,6 +18,7 @@ import { KpiCard, KpiGrid } from '@/components/KpiCard';
 import { StatusBadge } from '@/components/StatusBadge';
 import { DataTable, type ColumnDef } from '@/components/DataTable';
 import { RecordDetailModal } from '@/components/RecordDetailModal';
+import { OperatingHoursPicker } from '@/components/OperatingHoursPicker';
 import { formatShortId } from '@/domain/format';
 
 export interface ReportingPointItem {
@@ -561,16 +562,18 @@ export function ReportingPointsClient({
                 />
               </div>
 
-              <div className="grid gap-4 sm:grid-cols-2 items-end">
+              <div className={`grid gap-4 items-end ${editing ? 'sm:grid-cols-2' : ''}`}>
                 <div>
-                  <label className="block text-[10px] font-bold uppercase tracking-wider text-neutral-400 mb-1.5">
+                  <label
+                    htmlFor="operating-hours-picker"
+                    className="block text-[10px] font-bold uppercase tracking-wider text-neutral-400 mb-1.5"
+                  >
                     Operating Hours
                   </label>
-                  <input
+                  <OperatingHoursPicker
+                    id="operating-hours-picker"
                     value={hours}
-                    onChange={(e) => setHours(e.target.value)}
-                    placeholder="06:00-22:00 IST"
-                    className="h-10 w-full border border-white/15 bg-[#0a0a0a] px-3 text-sm font-mono text-white focus:border-[#f59723] focus:outline-none"
+                    onChange={setHours}
                   />
                 </div>
                 {editing && (
