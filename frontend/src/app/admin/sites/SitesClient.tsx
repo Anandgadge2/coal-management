@@ -320,18 +320,20 @@ export function SitesClient({
                             >
                               <Pencil size={15} />
                             </button>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setDeleteError(null);
-                                setDeleteTarget(s);
-                              }}
-                              title="Delete site"
-                              aria-label={`Delete ${s.name}`}
-                              className="inline-flex h-8 w-8 items-center justify-center rounded-md text-rose-400 transition hover:bg-rose-500/15 hover:text-rose-300 cursor-pointer"
-                            >
-                              <Trash2 size={15} />
-                            </button>
+                            {(s.listing_count ?? 0) === 0 && (s.schedule_count ?? 0) === 0 && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setDeleteError(null);
+                                  setDeleteTarget(s);
+                                }}
+                                title="Delete site"
+                                aria-label={`Delete ${s.name}`}
+                                className="inline-flex h-8 w-8 items-center justify-center rounded-md text-rose-400 transition hover:bg-rose-500/15 hover:text-rose-300 cursor-pointer"
+                              >
+                                <Trash2 size={15} />
+                              </button>
+                            )}
                           </>
                         )}
                         <Link
