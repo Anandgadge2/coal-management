@@ -1,14 +1,24 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
-import { ListOrdered, Clock3, CircleCheck, XCircle } from 'lucide-react';
+import {
+  ListOrdered,
+  Clock3,
+  CircleCheck,
+  XCircle,
+  Search,
+  Check,
+  X,
+  ExternalLink,
+  RotateCcw,
+} from 'lucide-react';
 import { useDebouncedValue } from '@/lib/useDebouncedValue';
 import { StatusBadge } from '@/components/StatusBadge';
 import { KpiCard, KpiGrid } from '@/components/KpiCard';
-import { PaginationBar } from '@/components/PaginationBar';
+import { DataTable, type ColumnDef } from '@/components/DataTable';
 import { formatShortId, formatTonnes } from '@/domain/format';
 
 const DecisionDialog = dynamic(
@@ -59,30 +69,192 @@ export function QueueClient({
   const [term, search] = useState('');
   const debouncedTerm = useDebouncedValue(term, 250);
   const [state, filter] = useState('');
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
+  const [supplyFilter, setSupplyFilter] = useState<'' | 'eligible' | 'shortfall'>('');
   React.useEffect(() => {
     setQueue(initialQueue);
     setApprovedKg(listing?.approvedKg ?? 0);
-    setPage(1);
   }, [initialQueue, listing]);
-  const visible = React.useMemo(
-    () =>
-      queue.filter(
-        (row) =>
-          (!state || row.state === state) &&
-          (row.buyerName + ' #' + row.seq)
-            .toLowerCase()
-            .includes(debouncedTerm.trim().toLowerCase()),
-      ),
-    [queue, state, debouncedTerm],
+
+  const remainingKg = listing ? listing.totalKg - approvedKg : 0;
+  const headPendingSeq = queue.find((r) => r.state === 'pending')?.seq ?? null;
+
+  const visible = useMemo(() => {
+    const q = debouncedTerm.trim().toLowerCase();
+    return queue.filter((row) => {
+      if (state && row.state !== state) return false;
+      const isHead = row.state === 'pending' && row.seq === headPendingSeq;
+      const hasShortfall = row.state === 'pending' && row.requestedKg > remainingKg;
+      if (supplyFilter === 'eligible' && !isHead) return false;
+      if (supplyFilter === 'shortfall' && !hasShortfall) return false;
+      if (q && !`${row.buyerName} #${row.seq} ${row.seq} ${row.state} ${row.reason ?? ''}`.toLowerCase().includes(q)) {
+        return false;
+      }
+      return true;
+    });
+  }, [queue, state, supplyFilter, debouncedTerm, headPendingSeq, remainingKg]);
+
+  const hasActiveFilters = Boolean(term.trim() || state || supplyFilter);
+
+  const columns = useMemo<ColumnDef<QueueRow>[]>(
+    () => [
+      {
+        key: 'seq',
+        label: 'Seq',
+        sortValue: (r) => r.seq,
+        className: 'whitespace-nowrap',
+        render: (row) => (
+          <span className="font-mono font-semibold tabular-nums text-[var(--ink)]">
+            #{row.seq}
+          </span>
+        ),
+      },
+      {
+        key: 'buyerName',
+        label: 'Buyer',
+        sortValue: (r) => r.buyerName,
+        render: (row) => (
+          <span className="font-semibold text-[var(--ink)]">{row.buyerName}</span>
+        ),
+      },
+      {
+        key: 'requestedKg',
+        label: 'Requested',
+        align: 'right',
+        sortValue: (r) => r.requestedKg,
+        className: 'whitespace-nowrap',
+        render: (row) => {
+          const hasShortfall = row.state === 'pending' && row.requestedKg > remainingKg;
+          const shortfallKg = row.requestedKg - remainingKg;
+          return (
+            <div>
+              <p className="font-mono font-semibold tabular-nums text-[var(--ink)]">
+                {formatTonnes(row.requestedKg)}
+              </p>
+              {hasShortfall && (
+                <p className="text-[11px] font-medium text-[var(--caution-fg)]">
+                  Shortfall: {formatTonnes(shortfallKg)}
+                </p>
+              )}
+            </div>
+          );
+        },
+      },
+      {
+        key: 'state',
+        label: 'Status',
+        sortValue: (r) => r.state,
+        className: 'whitespace-nowrap',
+        render: (row) => {
+          const isHead = row.state === 'pending' && row.seq === headPendingSeq;
+          return (
+            <StatusBadge
+              label={row.state}
+              tone={
+                row.state === 'approved'
+                  ? 'success'
+                  : row.state === 'rejected'
+                    ? 'blocked'
+                    : isHead
+                      ? 'accent'
+                      : 'neutral'
+              }
+            />
+          );
+        },
+      },
+      {
+        key: 'receivedAt',
+        label: 'Received',
+        sortValue: (r) => new Date(r.receivedAt).getTime(),
+        className: 'whitespace-nowrap text-xs text-[var(--muted)] tabular-nums',
+        render: (row) =>
+          new Date(row.receivedAt).toLocaleString('en-IN', {
+            timeZone: 'Asia/Kolkata',
+            dateStyle: 'medium',
+            timeStyle: 'short',
+          }),
+      },
+      {
+        key: 'actions',
+        label: 'Actions',
+        align: 'right',
+        className: 'whitespace-nowrap',
+        render: (row) => {
+          const isHead = row.state === 'pending' && row.seq === headPendingSeq;
+          const hasShortfall = row.state === 'pending' && row.requestedKg > remainingKg;
+
+          if (row.state === 'pending') {
+            return (
+              <div className="inline-flex items-center justify-end gap-1.5">
+                <button
+                  type="button"
+                  disabled={!isHead || hasShortfall}
+                  onClick={() => {
+                    setError(null);
+                    setReason('');
+                    setDialogTarget({ row, action: 'approve' });
+                  }}
+                  title={
+                    !isHead
+                      ? `Decide #${headPendingSeq} first`
+                      : hasShortfall
+                        ? 'Insufficient supply for full approval'
+                        : `Approve receipt #${row.seq}`
+                  }
+                  aria-label={`Approve receipt #${row.seq}`}
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-emerald-200 bg-emerald-50 text-emerald-700 transition hover:bg-emerald-100 disabled:pointer-events-none disabled:opacity-40 cursor-pointer"
+                >
+                  <Check size={14} />
+                </button>
+                <button
+                  type="button"
+                  disabled={!isHead}
+                  onClick={() => {
+                    setError(null);
+                    setReason('');
+                    setDialogTarget({ row, action: 'reject' });
+                  }}
+                  title={
+                    !isHead
+                      ? `Decide #${headPendingSeq} first`
+                      : `Reject receipt #${row.seq}`
+                  }
+                  aria-label={`Reject receipt #${row.seq}`}
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-rose-200 bg-rose-50 text-rose-700 transition hover:bg-rose-100 disabled:pointer-events-none disabled:opacity-40 cursor-pointer"
+                >
+                  <X size={14} />
+                </button>
+              </div>
+            );
+          }
+
+          if (row.allocationId) {
+            return (
+              <Link
+                href={`/allocations/${row.allocationId}`}
+                title={`View allocation for #${row.seq}`}
+                aria-label={`View allocation for receipt #${row.seq}`}
+                className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-700 transition hover:border-[#f59723] hover:text-[#f59723]"
+              >
+                <ExternalLink size={14} />
+              </Link>
+            );
+          }
+
+          return (
+            <span
+              className="inline-block max-w-[160px] truncate text-xs text-[var(--muted)]"
+              title={row.reason ?? undefined}
+            >
+              {row.reason || '—'}
+            </span>
+          );
+        },
+      },
+    ],
+    [headPendingSeq, remainingKg],
   );
-  const totalPages = Math.max(1, Math.ceil(visible.length / pageSize));
-  const safePage = Math.min(page, totalPages);
-  const pagedVisible = React.useMemo(
-    () => visible.slice((safePage - 1) * pageSize, safePage * pageSize),
-    [visible, safePage, pageSize],
-  );
+
   if (!listing) {
     return (
       <div className="rounded-[var(--radius)] border border-[var(--line)] bg-[var(--surface)] p-8 text-center text-sm text-[var(--muted)]">
@@ -91,8 +263,6 @@ export function QueueClient({
     );
   }
 
-  const remainingKg = listing.totalKg - approvedKg;
-  const headPendingSeq = queue.find((r) => r.state === 'pending')?.seq ?? null;
   const pendingCount = queue.filter((r) => r.state === 'pending').length;
   const approvedCount = queue.filter((r) => r.state === 'approved').length;
   const rejectedCount = queue.filter((r) => r.state === 'rejected').length;
@@ -231,190 +401,103 @@ export function QueueClient({
         </div>
       </div>
 
-      <div className="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-xs">
-        <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 border-b border-slate-100 p-3.5 sm:p-4">
-          <h2 className="text-sm font-bold text-slate-900 shrink-0 mr-auto">
-            Receipts <span className="ml-1 rounded-md bg-slate-100 px-2 py-0.5 text-xs font-mono text-slate-600">{visible.length}</span>
-          </h2>
-          {choices.length > 1 && (
+      <DataTable
+        rows={visible}
+        columns={columns}
+        rowKey={(row) => row.id}
+        srNoLabel="Sr. No."
+        pageSize={10}
+        emptyMessage="No matching receipts found."
+        headerSlot={
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h2 className="mr-auto flex shrink-0 items-center gap-2 text-sm font-bold text-slate-900">
+              <span>Receipts</span>
+              <span className="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-xs text-slate-600">
+                {visible.length}
+              </span>
+            </h2>
+            {choices.length > 1 && (
+              <select
+                aria-label="Published listing"
+                value={listing.id}
+                onChange={(e) =>
+                  router.push('/queue?listingId=' + formatShortId(e.target.value, 'LS'))
+                }
+                className="h-9 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-medium text-slate-700 outline-none focus:border-[var(--accent)] focus:bg-white"
+              >
+                {choices.map((l) => (
+                  <option key={l.id} value={l.id}>
+                    {l.label}
+                  </option>
+                ))}
+              </select>
+            )}
+            <label className="flex h-9 min-w-[200px] flex-1 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 text-slate-400 focus-within:border-[var(--accent)] focus-within:bg-white sm:max-w-xs">
+              <Search size={14} className="shrink-0 text-slate-400" />
+              <input
+                aria-label="Filter receipts"
+                placeholder="Search buyer, #seq, or reason…"
+                type="search"
+                value={term}
+                onChange={(e) => search(e.target.value)}
+                className="w-full bg-transparent text-xs text-slate-900 placeholder:text-slate-400 outline-none"
+              />
+            </label>
             <select
-              aria-label="Published listing"
-              value={listing.id}
-              onChange={(e) =>
-                router.push('/queue?listingId=' + formatShortId(e.target.value, 'LS'))
-              }
-              className="h-9 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-medium text-slate-700"
+              aria-label="Receipt status"
+              value={state}
+              onChange={(e) => filter(e.target.value)}
+              className="h-9 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-medium text-slate-700 outline-none focus:border-[var(--accent)] focus:bg-white"
             >
-              {choices.map((l) => (
-                <option key={l.id} value={l.id}>
-                  {l.label}
-                </option>
-              ))}
+              <option value="">All statuses</option>
+              <option value="pending">Pending</option>
+              <option value="approved">Approved</option>
+              <option value="rejected">Rejected</option>
             </select>
-          )}
-          <label className="flex h-9 flex-1 min-w-[200px] sm:max-w-xs items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 focus-within:border-[var(--accent)] focus-within:bg-white">
-            <input
-              aria-label="Filter receipts"
-              placeholder="Buyer or receipt number"
-              type="search"
-              value={term}
-              onChange={(e) => {
-                search(e.target.value);
-                setPage(1);
-              }}
-              className="w-full bg-transparent text-xs text-slate-900 outline-none"
-            />
-          </label>
-          <select
-            aria-label="Receipt status"
-            value={state}
-            onChange={(e) => {
-              filter(e.target.value);
-              setPage(1);
-            }}
-          >
-            <option value="">All statuses</option>
-            <option value="pending">Pending</option>
-            <option value="approved">Approved</option>
-            <option value="rejected">Rejected</option>
-          </select>
-          {headPendingSeq !== null &&
-            !visible.some((r) => r.seq === headPendingSeq) && (
+            <select
+              aria-label="Queue eligibility filter"
+              value={supplyFilter}
+              onChange={(e) =>
+                setSupplyFilter(e.target.value as '' | 'eligible' | 'shortfall')
+              }
+              className="h-9 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-medium text-slate-700 outline-none focus:border-[var(--accent)] focus:bg-white"
+            >
+              <option value="">All receipts</option>
+              <option value="eligible">Next eligible</option>
+              <option value="shortfall">Supply shortfall</option>
+            </select>
+            {hasActiveFilters && (
               <button
-                className="secondary"
+                type="button"
                 onClick={() => {
                   search('');
-                  filter('pending');
+                  filter('');
+                  setSupplyFilter('');
                 }}
+                title="Reset filters"
+                className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 transition hover:border-[#f59723] hover:text-[#f59723] cursor-pointer"
               >
-                Show next eligible
+                <RotateCcw size={13} />
+                Reset
               </button>
             )}
-        </div>
-        {!visible.length && <p className="p-5">No matching receipts</p>}
-        <div className="hidden md:grid grid-cols-12 gap-4 px-6 py-3 border-b border-[var(--line-soft)] text-xs font-medium text-[var(--muted)] bg-[var(--canvas)]/60">
-          <div className="col-span-1">Seq</div>
-          <div className="col-span-3">Buyer</div>
-          <div className="col-span-2 text-right">Requested</div>
-          <div className="col-span-2">Status</div>
-          <div className="col-span-4 text-right">Action</div>
-        </div>
-
-        <div className="divide-y divide-[var(--line-soft)]">
-          {pagedVisible.map((row) => {
-            const isHead =
-              row.state === 'pending' && row.seq === headPendingSeq;
-            const hasShortfall =
-              row.state === 'pending' && row.requestedKg > remainingKg;
-            const shortfallKg = row.requestedKg - remainingKg;
-
-            return (
-              <div
-                key={row.id}
-                className={`p-5 md:px-6 md:py-4 grid grid-cols-1 md:grid-cols-12 gap-3 items-center ${
-                  isHead ? 'bg-[var(--tint)]/35' : ''
-                }`}
-              >
-                <div className="md:col-span-1 font-semibold tabular-nums text-[var(--ink)]">
-                  #{row.seq}
-                </div>
-                <div className="md:col-span-3">
-                  <p className="font-medium text-[var(--ink)]">
-                    {row.buyerName}
-                  </p>
-                  <p className="text-xs text-[var(--muted)]">
-                    {new Date(row.receivedAt).toLocaleString('en-IN', {
-                      timeZone: 'Asia/Kolkata',
-                      dateStyle: 'medium',
-                      timeStyle: 'short',
-                    })}
-                  </p>
-                </div>
-                <div className="md:col-span-2 md:text-right">
-                  <p className="font-semibold tabular-nums text-[var(--ink)]">
-                    {formatTonnes(row.requestedKg)}
-                  </p>
-                  {hasShortfall ? (
-                    <p className="text-xs font-medium text-[var(--caution-fg)]">
-                      Shortfall: {formatTonnes(shortfallKg)}
-                    </p>
-                  ) : null}
-                </div>
-                <div className="md:col-span-2">
-                  <StatusBadge
-                    label={row.state}
-                    tone={
-                      row.state === 'approved'
-                        ? 'success'
-                        : row.state === 'rejected'
-                          ? 'blocked'
-                          : isHead
-                            ? 'accent'
-                            : 'neutral'
-                    }
-                  />
-                </div>
-                <div className="md:col-span-4 flex flex-wrap items-center md:justify-end gap-2">
-                  {row.state === 'pending' ? (
-                    <>
-                      <button
-                        type="button"
-                        disabled={!isHead || hasShortfall}
-                        onClick={() => {
-                          setError(null);
-                          setReason('');
-                          setDialogTarget({ row, action: 'approve' });
-                        }}
-                        title={
-                          !isHead
-                            ? `Decide #${headPendingSeq} first`
-                            : hasShortfall
-                              ? 'Insufficient supply for full approval'
-                              : 'Approve request'
-                        }
-                        className="min-h-[40px] rounded-[var(--radius-control)] bg-[var(--accent)] px-3.5 text-xs font-medium text-white hover:bg-[var(--accent-hover)] disabled:opacity-40"
-                      >
-                        Approve
-                      </button>
-                      <button
-                        type="button"
-                        disabled={!isHead}
-                        onClick={() => {
-                          setError(null);
-                          setReason('');
-                          setDialogTarget({ row, action: 'reject' });
-                        }}
-                        className="min-h-[40px] rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--surface)] px-3.5 text-xs font-medium text-[var(--blocked-fg)] hover:bg-[var(--blocked-bg)] disabled:opacity-40"
-                      >
-                        Reject
-                      </button>
-                    </>
-                  ) : row.allocationId ? (
-                    <Link
-                      href={`/allocations/${row.allocationId}`}
-                      className="min-h-[40px] inline-flex items-center rounded-[var(--radius-control)] border border-[var(--line)] px-3.5 text-xs font-medium text-[var(--ink)] hover:bg-[var(--canvas)]"
-                    >
-                      View allocation
-                    </Link>
-                  ) : (
-                    <span className="text-xs text-[var(--muted)]">
-                      {row.reason}
-                    </span>
-                  )}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-        <PaginationBar
-          page={safePage}
-          pageSize={pageSize}
-          totalItems={visible.length}
-          onPageChange={setPage}
-          pageSizeOptions={[10, 25, 50]}
-          onPageSizeChange={setPageSize}
-        />
-      </div>
+            {headPendingSeq !== null &&
+              !visible.some((r) => r.seq === headPendingSeq) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    search('');
+                    filter('pending');
+                    setSupplyFilter('');
+                  }}
+                  className="inline-flex h-9 items-center rounded-xl border border-[#f59723]/40 bg-[#f59723]/10 px-3 text-xs font-semibold text-[#b45309] transition hover:bg-[#f59723]/20 cursor-pointer"
+                >
+                  Show next eligible (#{headPendingSeq})
+                </button>
+              )}
+          </div>
+        }
+      />
 
       <DecisionDialog
         open={dialogTarget !== null}
