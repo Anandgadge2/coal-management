@@ -16,10 +16,13 @@ import {
   AlertCircle,
   Pencil,
   Trash2,
+  Eye,
 } from 'lucide-react';
 import { AppShell } from '@/components/AppShell';
 import { KpiCard, KpiGrid } from '@/components/KpiCard';
 import { PaginationBar } from '@/components/PaginationBar';
+import { RecordDetailModal } from '@/components/RecordDetailModal';
+import { formatShortId } from '@/domain/format';
 import type { ActorSession } from '@/server/auth';
 import { formatNumericInput, parseFormattedNumber } from '@/domain/format';
 
@@ -169,6 +172,9 @@ export function SchedulesClient({ actor }: { actor: ActorSession }) {
   const [deleteTarget, setDeleteTarget] = useState<ScheduleRow | null>(null);
   const [deleteBusy, setDeleteBusy] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  // View details modal state
+  const [detailTarget, setDetailTarget] = useState<ScheduleRow | null>(null);
 
   const canWrite = ['supplier_officer', 'supervisor', 'administrator'].includes(
     actor.membership.role,
@@ -634,26 +640,28 @@ export function SchedulesClient({ actor }: { actor: ActorSession }) {
           <table className="min-w-full divide-y divide-white/8 text-sm">
             <thead className="bg-[#0a0a0a] text-left text-[10px] font-bold uppercase tracking-[0.14em] text-neutral-400">
               <tr>
-                <th className="px-5 py-3">Month</th>
-                <th className="px-5 py-3">Site / Siding</th>
-                <th className="px-5 py-3">Grade</th>
-                <th className="px-5 py-3 text-right">Scheduled</th>
-                <th className="px-5 py-3 text-right">E-Auction</th>
-                <th className="px-5 py-3 text-right">Total</th>
-                <th className="px-5 py-3">Status</th>
-                {canWrite && <th className="px-5 py-3 text-right">Actions</th>}
+                <th className="px-4 py-3 text-center w-14">Sr.</th>
+                <th className="px-4 py-3">ID</th>
+                <th className="px-4 py-3">Month</th>
+                <th className="px-4 py-3">Site / Siding</th>
+                <th className="px-4 py-3">Grade</th>
+                <th className="px-4 py-3 text-right">Scheduled</th>
+                <th className="px-4 py-3 text-right">E-Auction</th>
+                <th className="px-4 py-3 text-right">Total</th>
+                <th className="px-4 py-3">Status</th>
+                <th className="px-4 py-3 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-white/8">
               {loading ? (
                 <tr>
-                  <td colSpan={canWrite ? 8 : 7} className="px-5 py-12 text-center text-xs text-neutral-400">
+                  <td colSpan={10} className="px-5 py-12 text-center text-xs text-neutral-400">
                     Loading monthly schedules…
                   </td>
                 </tr>
               ) : filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={canWrite ? 8 : 7} className="px-5 py-14 text-center space-y-3">
+                  <td colSpan={10} className="px-5 py-14 text-center space-y-3">
                     <p className="text-xs text-neutral-400">
                       No monthly schedules match your filter.
                     </p>
@@ -670,27 +678,41 @@ export function SchedulesClient({ actor }: { actor: ActorSession }) {
                   </td>
                 </tr>
               ) : (
-                filtered.slice((page - 1) * pageSize, page * pageSize).map((r) => {
+                filtered.slice((page - 1) * pageSize, page * pageSize).map((r, idx) => {
+                  const srNo = (page - 1) * pageSize + idx + 1;
+                  const shortId = formatShortId(r.id, 'SCH');
                   const auctionKg = Number(r.auction_kg) || 0;
                   const combinedKg = (Number(r.scheduled_kg) || 0) + auctionKg;
                   return (
                     <tr key={r.id} className="hover:bg-white/[0.025] transition">
-                      <td className="px-5 py-3.5 whitespace-nowrap">
+                      <td className="px-4 py-3.5 text-center font-mono text-xs tabular-nums text-neutral-500 whitespace-nowrap">
+                        {srNo}
+                      </td>
+                      <td className="px-4 py-3.5 whitespace-nowrap">
+                        <button
+                          type="button"
+                          onClick={() => setDetailTarget(r)}
+                          className="font-mono text-xs font-bold text-[#f59723] underline decoration-[#f59723]/40 underline-offset-2 transition hover:text-[#ffb454] hover:decoration-[#ffb454] cursor-pointer"
+                        >
+                          {shortId}
+                        </button>
+                      </td>
+                      <td className="px-4 py-3.5 whitespace-nowrap">
                         <span className="font-semibold text-white">{formatMonthLabel(r.month)}</span>
                         <span className="ml-2 font-mono text-[11px] text-neutral-500">
                           {r.month}
                         </span>
                       </td>
-                      <td className="px-5 py-3.5 font-medium text-neutral-100">{r.site_name}</td>
-                      <td className="px-5 py-3.5 whitespace-nowrap">
+                      <td className="px-4 py-3.5 font-medium text-neutral-100">{r.site_name}</td>
+                      <td className="px-4 py-3.5 whitespace-nowrap">
                         <span className="border border-white/15 bg-black/40 px-2 py-0.5 text-xs font-mono text-neutral-200">
                           {r.grade_code}
                         </span>
                       </td>
-                      <td className="px-5 py-3.5 text-right font-mono tabular-nums text-neutral-300 whitespace-nowrap">
+                      <td className="px-4 py-3.5 text-right font-mono tabular-nums text-neutral-300 whitespace-nowrap">
                         {formatMtFromKg(r.scheduled_kg)}
                       </td>
-                      <td className="px-5 py-3.5 text-right font-mono tabular-nums whitespace-nowrap">
+                      <td className="px-4 py-3.5 text-right font-mono tabular-nums whitespace-nowrap">
                         {auctionKg > 0 ? (
                           <span className="text-[#f59723] font-semibold">
                             {formatMtFromKg(auctionKg)}
@@ -699,55 +721,66 @@ export function SchedulesClient({ actor }: { actor: ActorSession }) {
                           <span className="text-neutral-600">—</span>
                         )}
                       </td>
-                      <td className="px-5 py-3.5 text-right font-mono tabular-nums font-bold text-white whitespace-nowrap">
+                      <td className="px-4 py-3.5 text-right font-mono tabular-nums font-bold text-white whitespace-nowrap">
                         {formatMtFromKg(combinedKg)}
                       </td>
-                      <td className="px-5 py-3.5 whitespace-nowrap">
+                      <td className="px-4 py-3.5 whitespace-nowrap">
                         <span className="inline-flex items-center gap-1.5 border border-[#f59723]/35 bg-[#f59723]/12 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#f59723]">
                           <span className="h-1.5 w-1.5 rounded-full bg-[#f59723]" />
                           {r.status}
                         </span>
                       </td>
-                      {canWrite && (
-                        <td className="px-5 py-3.5 text-right whitespace-nowrap">
-                          <div className="inline-flex items-center gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setAwardTarget(r);
-                                setAwardRef('');
-                                setAwardTonnes('500');
-                                setAwardError(null);
-                              }}
-                              className="inline-flex h-8 items-center gap-1.5 border border-[#f59723]/40 bg-[#f59723]/10 px-2.5 text-[11px] font-semibold text-[#f59723] transition hover:bg-[#f59723] hover:text-black cursor-pointer"
-                            >
-                              <Gavel size={12} />
-                              Add Award
-                            </button>
-                            <button
-                              type="button"
-                              title="Edit schedule"
-                              aria-label={`Edit schedule ${r.grade_code} ${r.month}`}
-                              onClick={() => openEditSchedule(r)}
-                              className="inline-flex h-8 w-8 items-center justify-center border border-white/12 bg-black/30 text-neutral-300 transition hover:border-[#f59723] hover:text-[#f59723] cursor-pointer"
-                            >
-                              <Pencil size={13} />
-                            </button>
-                            <button
-                              type="button"
-                              title="Delete schedule"
-                              aria-label={`Delete schedule ${r.grade_code} ${r.month}`}
-                              onClick={() => {
-                                setDeleteError(null);
-                                setDeleteTarget(r);
-                              }}
-                              className="inline-flex h-8 w-8 items-center justify-center border border-white/12 bg-black/30 text-neutral-400 transition hover:border-rose-500/50 hover:bg-rose-950/30 hover:text-rose-300 cursor-pointer"
-                            >
-                              <Trash2 size={13} />
-                            </button>
-                          </div>
-                        </td>
-                      )}
+                      <td className="px-4 py-3.5 text-right whitespace-nowrap">
+                        <div className="inline-flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            title="View schedule details"
+                            aria-label={`View details for ${shortId}`}
+                            onClick={() => setDetailTarget(r)}
+                            className="inline-flex h-8 w-8 items-center justify-center border border-white/12 bg-black/30 text-neutral-300 transition hover:border-[#f59723] hover:text-[#f59723] cursor-pointer"
+                          >
+                            <Eye size={13} />
+                          </button>
+                          {canWrite && (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setAwardTarget(r);
+                                  setAwardRef('');
+                                  setAwardTonnes('500');
+                                  setAwardError(null);
+                                }}
+                                className="inline-flex h-8 items-center gap-1.5 border border-[#f59723]/40 bg-[#f59723]/10 px-2.5 text-[11px] font-semibold text-[#f59723] transition hover:bg-[#f59723] hover:text-black cursor-pointer"
+                              >
+                                <Gavel size={12} />
+                                Add Award
+                              </button>
+                              <button
+                                type="button"
+                                title="Edit schedule"
+                                aria-label={`Edit schedule ${shortId}`}
+                                onClick={() => openEditSchedule(r)}
+                                className="inline-flex h-8 w-8 items-center justify-center border border-white/12 bg-black/30 text-neutral-300 transition hover:border-[#f59723] hover:text-[#f59723] cursor-pointer"
+                              >
+                                <Pencil size={13} />
+                              </button>
+                              <button
+                                type="button"
+                                title="Delete schedule"
+                                aria-label={`Delete schedule ${shortId}`}
+                                onClick={() => {
+                                  setDeleteError(null);
+                                  setDeleteTarget(r);
+                                }}
+                                className="inline-flex h-8 w-8 items-center justify-center border border-white/12 bg-black/30 text-neutral-400 transition hover:border-rose-500/50 hover:bg-rose-950/30 hover:text-rose-300 cursor-pointer"
+                              >
+                                <Trash2 size={13} />
+                              </button>
+                            </>
+                          )}
+                        </div>
+                      </td>
                     </tr>
                   );
                 })
@@ -1279,6 +1312,88 @@ export function SchedulesClient({ actor }: { actor: ActorSession }) {
           </div>
         </div>
       )}
+      {/* View Schedule Details Modal */}
+      <RecordDetailModal
+        open={Boolean(detailTarget)}
+        title={detailTarget ? formatShortId(detailTarget.id, 'SCH') : ''}
+        subtitle={
+          detailTarget
+            ? `${detailTarget.site_name} · ${formatMonthLabel(detailTarget.month)}`
+            : undefined
+        }
+        badge={
+          detailTarget ? (
+            <span className="inline-flex items-center gap-1.5 border border-[#f59723]/35 bg-[#f59723]/12 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#f59723]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#f59723]" />
+              {detailTarget.status}
+            </span>
+          ) : null
+        }
+        fields={
+          detailTarget
+            ? [
+                {
+                  label: 'Schedule ID',
+                  value: formatShortId(detailTarget.id, 'SCH'),
+                  mono: true,
+                },
+                {
+                  label: 'Target Month',
+                  value: `${formatMonthLabel(detailTarget.month)} (${detailTarget.month})`,
+                },
+                {
+                  label: 'Site / Siding',
+                  value: detailTarget.site_name,
+                  fullWidth: true,
+                },
+                {
+                  label: 'Coal Grade',
+                  value: detailTarget.grade_code,
+                  mono: true,
+                },
+                {
+                  label: 'Status',
+                  value: detailTarget.status.toUpperCase(),
+                },
+                {
+                  label: 'Baseline Scheduled',
+                  value: formatMtFromKg(detailTarget.scheduled_kg),
+                  mono: true,
+                },
+                {
+                  label: 'E-Auction Awards',
+                  value:
+                    (Number(detailTarget.auction_kg) || 0) > 0
+                      ? formatMtFromKg(detailTarget.auction_kg)
+                      : '—',
+                  mono: true,
+                },
+                {
+                  label: 'Combined Supply',
+                  value: formatMtFromKg(
+                    (Number(detailTarget.scheduled_kg) || 0) +
+                      (Number(detailTarget.auction_kg) || 0),
+                  ),
+                  mono: true,
+                },
+                {
+                  label: 'Scheduled (Integer kg)',
+                  value: `${Number(detailTarget.scheduled_kg || 0).toLocaleString('en-IN')} kg`,
+                  mono: true,
+                },
+                {
+                  label: 'Full Reference UUID',
+                  value: detailTarget.id,
+                  mono: true,
+                  fullWidth: true,
+                },
+              ]
+            : []
+        }
+        href="/supply"
+        hrefLabel="Open Supply Windows"
+        onClose={() => setDetailTarget(null)}
+      />
     </AppShell>
   );
 }
