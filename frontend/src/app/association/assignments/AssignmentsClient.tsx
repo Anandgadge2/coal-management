@@ -51,6 +51,7 @@ export function AssignmentsClient({
   const [destinationFilter, setDestinationFilter] = useState<string>('all');
   const [passFilter, setPassFilter] = useState<string>('all');
   const [matching, setMatching] = useState(false);
+  const [expiring, setExpiring] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [selected, setSelected] = useState<AssignmentRow | null>(null);
@@ -127,6 +128,38 @@ export function AssignmentsClient({
       setOpenBookings(bData.items?.length ?? 0);
     }
     router.refresh();
+  }
+
+  async function handleExpireOverdue() {
+    if (expiring || matching) return;
+    setExpiring(true);
+    setNotice(null);
+    setError(null);
+    try {
+      const res = await fetch('/api/v1/internal/expire-assignments', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        message?: string;
+        cancelledCount?: number;
+      };
+      if (!res.ok) {
+        setError(data.message || `Failed to expire overdue assignments (${res.status}).`);
+        return;
+      }
+      const cnt = data.cancelledCount ?? 0;
+      setNotice(
+        cnt > 0
+          ? `Released ${cnt} overdue assignment(s), revoked old pass(es), and requeued truck(s) with preferences. Click "Run FIFO Match" to dispatch again.`
+          : 'No overdue active assignments found right now.',
+      );
+      await refreshAfterMatch();
+    } catch {
+      setError('Network error expiring overdue assignments.');
+    } finally {
+      setExpiring(false);
+    }
   }
 
   async function handleRunMatch() {
@@ -316,15 +349,26 @@ export function AssignmentsClient({
         </div>
 
         {canRunMatch && (
-          <button
-            type="button"
-            disabled={matching}
-            onClick={handleRunMatch}
-            className="inline-flex h-9 items-center gap-1.5 rounded-[var(--radius-control)] bg-[var(--accent)] px-4 text-xs font-bold text-white transition hover:bg-[var(--accent-hover)] disabled:opacity-60 cursor-pointer"
-          >
-            <Play size={13} className={matching ? 'animate-pulse' : ''} />
-            {matching ? 'Matching…' : 'Run FIFO Match'}
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={expiring || matching}
+              onClick={handleExpireOverdue}
+              className="inline-flex h-9 items-center gap-1.5 rounded-[var(--radius-control)] border border-amber-500/40 bg-[var(--caution-bg)] px-3 text-xs font-bold text-[var(--caution-fg)] transition hover:opacity-90 disabled:opacity-60 cursor-pointer"
+            >
+              <Clock3 size={13} className={expiring ? 'animate-spin' : ''} />
+              {expiring ? 'Requeueing…' : 'Expire Overdue'}
+            </button>
+            <button
+              type="button"
+              disabled={matching || expiring}
+              onClick={handleRunMatch}
+              className="inline-flex h-9 items-center gap-1.5 rounded-[var(--radius-control)] bg-[var(--accent)] px-4 text-xs font-bold text-white transition hover:bg-[var(--accent-hover)] disabled:opacity-60 cursor-pointer"
+            >
+              <Play size={13} className={matching ? 'animate-pulse' : ''} />
+              {matching ? 'Matching…' : 'Run FIFO Match'}
+            </button>
+          </div>
         )}
       </div>
 

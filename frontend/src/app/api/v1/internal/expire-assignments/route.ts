@@ -16,13 +16,14 @@ export async function POST() {
         id: string;
         entry_id: string;
         booking_id: string;
+        trip_id: string | null;
         planned_kg: string;
         pool_id: string;
         point_id: string;
         vehicle_id: string;
         driver_id: string;
       }>(
-        `SELECT a.id, a.entry_id, a.booking_id, a.planned_kg::text,
+        `SELECT a.id, a.entry_id, a.booking_id, a.trip_id, a.planned_kg::text,
                 qe.pool_id, qe.point_id, qe.vehicle_id, qe.driver_id
          FROM assignments a
          JOIN queue_entries qe ON qe.id = a.entry_id
@@ -58,6 +59,19 @@ export async function POST() {
           row.entry_id,
         ]);
 
+        // Cancel linked trip & revoke its QR pass so stale trips don't block quota checks
+        if (row.trip_id) {
+          await tx.query(
+            `UPDATE trips SET state = 'cancelled' WHERE id = $1 AND state IN ('assigned', 'pass_issued')`,
+            [row.trip_id],
+          );
+          await tx.query(
+            `UPDATE passes SET revoked_at = now(), revoke_reason = 'TIMEOUT_NO_SHOW'
+             WHERE trip_id = $1 AND revoked_at IS NULL AND consumed_at IS NULL`,
+            [row.trip_id],
+          );
+        }
+
         const repRes = await tx.query<{ id: string }>(
           `INSERT INTO queue_entries (pool_id, point_id, vehicle_id, driver_id, seq, status, previous_entry_id)
            VALUES ($1, $2, $3, $4, $5, 'waiting', $6)
@@ -67,6 +81,16 @@ export async function POST() {
 
         const repRow = repRes.rows[0];
         if (!repRow) continue;
+
+        // Preserve the truck's 3 ranked destination preferences on the requeued entry
+        await tx.query(
+          `INSERT INTO queue_preferences (entry_id, destination_id, rank)
+           SELECT $1, destination_id, rank
+           FROM queue_preferences
+           WHERE entry_id = $2
+           ON CONFLICT DO NOTHING`,
+          [repRow.id, row.entry_id],
+        );
 
         await tx.query(
           `INSERT INTO assignment_cancellations (assignment_id, reason, released_kg, replacement_entry_id)
