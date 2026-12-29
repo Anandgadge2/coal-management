@@ -806,6 +806,37 @@ html[data-theme='light'] .obsidian-app tbody tr:hover {
   background-color: #f1f5f9;
 }
 
+/* Fix table header & button hover contrast in light theme */
+html[data-theme='light'] .obsidian-app .hover\:text-white:hover,
+html[data-theme='light'] .obsidian-app thead th button:hover,
+html[data-theme='light'] .obsidian-app thead th a:hover {
+  color: #0f172a;
+}
+
+/* Fix translucent dark icon/action buttons & borders (e.g., Eye view button) in light theme */
+html[data-theme='light'] .obsidian-app .border-white\/12 {
+  border-color: #cbd5e1;
+}
+
+html[data-theme='light'] .obsidian-app .bg-black\/20,
+html[data-theme='light'] .obsidian-app .bg-black\/30,
+html[data-theme='light'] .obsidian-app .bg-black\/40 {
+  background-color: #f8fafc;
+  border-color: #cbd5e1;
+  color: #334155;
+}
+
+html[data-theme='light'] .obsidian-app button.bg-black\/20:hover,
+html[data-theme='light'] .obsidian-app button.bg-black\/30:hover,
+html[data-theme='light'] .obsidian-app button.bg-black\/40:hover,
+html[data-theme='light'] .obsidian-app a.bg-black\/20:hover,
+html[data-theme='light'] .obsidian-app a.bg-black\/30:hover,
+html[data-theme='light'] .obsidian-app a.bg-black\/40:hover {
+  background-color: #fff7ed;
+  border-color: #d97706;
+  color: #b45309;
+}
+
 /* Light theme skeleton & scrollbar */
 html[data-theme='light'] .skeleton-shimmer {
   background: linear-gradient(90deg, #e2e8f0 0%, #f1f5f9 45%, #f8fafc 50%, #f1f5f9 55%, #e2e8f0 100%);

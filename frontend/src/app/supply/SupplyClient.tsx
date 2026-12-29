@@ -13,11 +13,13 @@ import {
   CircleCheck,
   Clock3,
   MapPin,
-  ChevronDown,
   X,
-  CalendarDays,
   Pencil,
   Trash2,
+  ArrowUp,
+  ArrowDown,
+  ArrowUpDown,
+  RotateCcw,
 } from 'lucide-react';
 import { useDebouncedValue } from '@/lib/useDebouncedValue';
 import { QuantityField } from '@/components/QuantityField';
@@ -58,7 +60,11 @@ export function SupplyClient({
   const [search, query] = useState('');
   const debouncedSearch = useDebouncedValue(search, 250);
   const [status, filter] = useState('');
-  const [sort, order] = useState('Latest');
+  const [siteFilter, setSiteFilter] = useState('');
+  const [gradeFilter, setGradeFilter] = useState('');
+  const [policyFilter, setPolicyFilter] = useState('');
+  const [sortKey, setSortKey] = useState<string | null>(null);
+  const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
   const [page, go] = useState(0);
   const [pageSize, setPageSize] = useState(10);
   const [preview, review] = useState<ListingItem | null>(null);
@@ -212,9 +218,13 @@ export function SupplyClient({
       setShowForm(false);
       router.refresh();
       filter('');
+      setSiteFilter('');
+      setGradeFilter('');
+      setPolicyFilter('');
       query('');
       go(0);
-      order('Latest');
+      setSortKey(null);
+      setSortDir('desc');
     } catch {
       setError('Network error saving draft.');
     } finally {
@@ -285,43 +295,163 @@ export function SupplyClient({
     (l: ListingItem) => l.totalKg - l.approvedKg,
     [],
   );
+  const uniqueSites = React.useMemo(() => {
+    const map = new Map<string, string>();
+    for (const s of sites) map.set(s.id, s.name);
+    for (const l of listings) {
+      if (!map.has(l.siteId)) map.set(l.siteId, l.siteName);
+    }
+    return Array.from(map.entries())
+      .map(([id, name]) => ({ id, name }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }, [sites, listings]);
+
+  const uniqueGrades = React.useMemo(() => {
+    const set = new Set<string>();
+    for (const l of listings) set.add(l.grade);
+    return Array.from(set).sort((a, b) => a.localeCompare(b));
+  }, [listings]);
+
+  const hasActiveFilters = Boolean(
+    search.trim() || status || siteFilter || gradeFilter || policyFilter || sortKey,
+  );
+
+  function resetAllFilters() {
+    query('');
+    filter('');
+    setSiteFilter('');
+    setGradeFilter('');
+    setPolicyFilter('');
+    setSortKey(null);
+    setSortDir('desc');
+    go(0);
+  }
+
+  function handleSortColumn(key: string, defaultDir: 'asc' | 'desc' = 'asc') {
+    go(0);
+    if (sortKey !== key) {
+      setSortKey(key);
+      setSortDir(defaultDir);
+    } else if (sortDir === defaultDir) {
+      setSortDir(defaultDir === 'asc' ? 'desc' : 'asc');
+    } else {
+      setSortKey(null);
+      setSortDir('desc');
+    }
+  }
+
+  function renderSortIcon(key: string) {
+    if (sortKey !== key) {
+      return <ArrowUpDown size={12} className="shrink-0 opacity-45" />;
+    }
+    return sortDir === 'asc' ? (
+      <ArrowUp size={13} className="shrink-0 text-[#f59723]" />
+    ) : (
+      <ArrowDown size={13} className="shrink-0 text-[#f59723]" />
+    );
+  }
+
   function inspect(metric: string) {
     filter(metric);
+    setSiteFilter('');
+    setGradeFilter('');
+    setPolicyFilter('');
     query('');
     go(0);
-    order(
-      metric === 'pending'
-        ? 'Pending'
-        : metric === 'available'
-          ? 'Available'
-          : 'Latest',
-    );
+    if (metric === 'pending') {
+      setSortKey('pending');
+      setSortDir('desc');
+    } else if (metric === 'available') {
+      setSortKey('available');
+      setSortDir('desc');
+    } else {
+      setSortKey(null);
+      setSortDir('desc');
+    }
     requestAnimationFrame(() => {
       const panel = document.getElementById('listings');
       panel?.focus({ preventScroll: true });
       panel?.scrollIntoView({ block: 'start' });
     });
   }
+
   const shown = React.useMemo(() => {
     const q = debouncedSearch.trim().toLowerCase();
-    const list = listings.filter(
-      (l) =>
-        (!status ||
-          l.status === status ||
-          (l.status === 'published' &&
-            ((status === 'pending' && l.pendingCount > 0) ||
-              (status === 'approved' && l.approvedKg > 0) ||
-              (status === 'available' && l.totalKg > l.approvedKg)))) &&
-        [l.siteName, l.grade, l.startDay, l.endDay]
+    const list = listings.filter((l) => {
+      const matchesStatus =
+        !status ||
+        l.status === status ||
+        (l.status === 'published' &&
+          ((status === 'pending' && l.pendingCount > 0) ||
+            (status === 'approved' && l.approvedKg > 0) ||
+            (status === 'available' && l.totalKg > l.approvedKg)));
+      const matchesSite = !siteFilter || l.siteId === siteFilter;
+      const matchesGrade = !gradeFilter || l.grade === gradeFilter;
+      const matchesPolicy =
+        !policyFilter ||
+        (policyFilter === 'rolling' && l.policyVersion.startsWith('rolling')) ||
+        (policyFilter === 'fixed' && l.policyVersion.startsWith('fixed'));
+      const policyText = l.policyVersion.startsWith('rolling')
+        ? 'rolling 3-day window'
+        : 'fixed 3-day blocks';
+      const matchesSearch =
+        !q ||
+        [l.siteName, l.grade, l.status, l.startDay, l.endDay, policyText]
           .join(' ')
           .toLowerCase()
-          .includes(q),
-    );
-    if (sort === 'Available') list.sort((a, b) => remaining(b) - remaining(a));
-    if (sort === 'Pending') list.sort((a, b) => b.pendingCount - a.pendingCount);
-    if (sort === 'Ending') list.sort((a, b) => a.endDay.localeCompare(b.endDay));
-    return list;
-  }, [listings, status, debouncedSearch, sort, remaining]);
+          .includes(q);
+      return (
+        matchesStatus &&
+        matchesSite &&
+        matchesGrade &&
+        matchesPolicy &&
+        matchesSearch
+      );
+    });
+
+    if (!sortKey) return list;
+
+    const factor = sortDir === 'asc' ? 1 : -1;
+    const sorted = [...list].sort((a, b) => {
+      switch (sortKey) {
+        case 'site':
+          return factor * a.siteName.localeCompare(b.siteName, undefined, { numeric: true });
+        case 'grade':
+          return factor * a.grade.localeCompare(b.grade, undefined, { numeric: true });
+        case 'status':
+          return factor * a.status.localeCompare(b.status);
+        case 'lifting':
+          return factor * a.startDay.localeCompare(b.startDay);
+        case 'window':
+          return factor * (Date.parse(a.openAt) - Date.parse(b.openAt));
+        case 'policy':
+          return factor * a.policyVersion.localeCompare(b.policyVersion);
+        case 'total':
+          return factor * (a.totalKg - b.totalKg);
+        case 'approved':
+          return factor * (a.approvedKg - b.approvedKg);
+        case 'available':
+          return factor * (remaining(a) - remaining(b));
+        case 'pending':
+          return factor * (a.pendingCount - b.pendingCount);
+        case 'ending':
+          return factor * a.endDay.localeCompare(b.endDay);
+        default:
+          return 0;
+      }
+    });
+    return sorted;
+  }, [
+    listings,
+    status,
+    siteFilter,
+    gradeFilter,
+    policyFilter,
+    debouncedSearch,
+    sortKey,
+    sortDir,
+    remaining,
+  ]);
   const index = Math.min(
     page,
     Math.max(0, Math.ceil(shown.length / pageSize) - 1),
@@ -333,6 +463,15 @@ export function SupplyClient({
   const pct = totalPublishedKg
     ? (100 * (totalPublishedKg - totalApprovedKg)) / totalPublishedKg
     : 0;
+  const shortTime = (v: string) =>
+    new Date(v).toLocaleString('en-IN', {
+      day: '2-digit',
+      month: 'short',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+      timeZone: 'Asia/Kolkata',
+    });
   const date = (v: string) =>
     new Date(v).toLocaleDateString('en-GB', {
       day: 'numeric',
@@ -637,166 +776,592 @@ export function SupplyClient({
         data-tour="supplier.listings"
         aria-label="Filtered site listings"
         tabIndex={-1}
-        className="register"
+        className="register overflow-hidden"
       >
-        <div className="tools">
-          <h2>
-            Site listings <small>{shown.length}</small>
-          </h2>
-          <label className="field">
-            <Search size={17} />
-            <input
-              aria-label="Search listings"
-              type="search"
-              placeholder="Search site or grade"
-              value={search}
+        {/* Header & Filters Toolbar */}
+        <div className="flex flex-col gap-3 border-b border-white/10 px-4 py-4 sm:px-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="flex items-center gap-2 text-[17px] font-semibold text-white">
+              Site listings
+              <small className="inline-flex h-6 min-w-[26px] items-center justify-center rounded-[2px] border border-[#f59723]/35 bg-[#f59723]/15 px-1.5 text-[12px] font-bold tabular-nums text-[#f59723]">
+                {shown.length}
+              </small>
+            </h2>
+            {hasActiveFilters ? (
+              <button
+                type="button"
+                onClick={resetAllFilters}
+                className="inline-flex h-8 items-center gap-1.5 rounded-[4px] border border-white/15 bg-[#141414] px-2.5 text-[11px] font-semibold text-neutral-300 transition hover:border-[#f59723] hover:text-[#f59723] cursor-pointer"
+              >
+                <RotateCcw size={12} />
+                Reset filters
+              </button>
+            ) : null}
+          </div>
+
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-[minmax(180px,1.5fr)_repeat(4,minmax(115px,1fr))]">
+            <label className="field flex h-9 min-w-0 items-center gap-2 rounded-[4px] border border-white/15 bg-[#0a0a0a] px-2.5 text-neutral-400">
+              <Search size={14} className="shrink-0" />
+              <input
+                aria-label="Search listings"
+                type="search"
+                placeholder="Search site, grade, status, date..."
+                value={search}
+                onChange={(e) => {
+                  query(e.target.value);
+                  go(0);
+                }}
+                className="w-full min-w-0 bg-transparent text-[12.5px] text-white outline-none placeholder:text-neutral-500"
+              />
+              {search ? (
+                <button
+                  type="button"
+                  aria-label="Clear search"
+                  onClick={() => {
+                    query('');
+                    go(0);
+                  }}
+                  className="shrink-0 text-neutral-400 hover:text-white cursor-pointer"
+                >
+                  <X size={13} />
+                </button>
+              ) : null}
+            </label>
+
+            <select
+              aria-label="Filter site"
+              value={siteFilter}
               onChange={(e) => {
-                query(e.target.value);
+                setSiteFilter(e.target.value);
                 go(0);
               }}
-            />
-          </label>
-          <select
-            aria-label="Filter status"
-            value={status}
-            onChange={(e) => {
-              filter(e.target.value);
-              go(0);
-            }}
-          >
-            <option value="">All statuses</option>
-            <option value="published">Published</option>
-            <option value="draft">Draft</option>
-            <option value="closed">Closed</option>
-            <option value="approved">With approvals</option>
-            <option value="pending">Pending review</option>
-            <option value="available">Available supply</option>
-          </select>
-          <select
-            aria-label="Sort listings"
-            value={sort}
-            onChange={(e) => {
-              order(e.target.value);
-              go(0);
-            }}
-          >
-            <option value="Latest">Newest first</option>
-            <option value="Available">Most available</option>
-            <option value="Pending">Most pending</option>
-            <option value="Ending">Ending soon</option>
-          </select>
+              className="h-9 min-w-0 rounded-[4px] border border-white/15 bg-[#0a0a0a] px-2.5 text-[12.5px] text-neutral-100 outline-none focus:border-[#f59723]"
+            >
+              <option value="">All sites</option>
+              {uniqueSites.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                </option>
+              ))}
+            </select>
+
+            <select
+              aria-label="Filter coal grade"
+              value={gradeFilter}
+              onChange={(e) => {
+                setGradeFilter(e.target.value);
+                go(0);
+              }}
+              className="h-9 min-w-0 rounded-[4px] border border-white/15 bg-[#0a0a0a] px-2.5 text-[12.5px] text-neutral-100 outline-none focus:border-[#f59723]"
+            >
+              <option value="">All grades</option>
+              {uniqueGrades.map((g) => (
+                <option key={g} value={g}>
+                  {g}
+                </option>
+              ))}
+            </select>
+
+            <select
+              aria-label="Filter status"
+              value={status}
+              onChange={(e) => {
+                filter(e.target.value);
+                go(0);
+              }}
+              className="h-9 min-w-0 rounded-[4px] border border-white/15 bg-[#0a0a0a] px-2.5 text-[12.5px] text-neutral-100 outline-none focus:border-[#f59723]"
+            >
+              <option value="">All statuses</option>
+              <option value="published">Published</option>
+              <option value="draft">Draft</option>
+              <option value="closed">Closed</option>
+              <option value="approved">With approvals</option>
+              <option value="pending">Pending review</option>
+              <option value="available">Available supply</option>
+            </select>
+
+            <select
+              aria-label="Filter policy"
+              value={policyFilter}
+              onChange={(e) => {
+                setPolicyFilter(e.target.value);
+                go(0);
+              }}
+              className="h-9 min-w-0 rounded-[4px] border border-white/15 bg-[#0a0a0a] px-2.5 text-[12.5px] text-neutral-100 outline-none focus:border-[#f59723]"
+            >
+              <option value="">All policies</option>
+              <option value="rolling">Rolling 3-day</option>
+              <option value="fixed">Fixed 3-day</option>
+            </select>
+
+            {/* Mobile-only sort dropdown (desktop uses sortable table headers) */}
+            <select
+              aria-label="Sort listings"
+              value={sortKey ? `${sortKey}:${sortDir}` : ''}
+              onChange={(e) => {
+                const v = e.target.value;
+                go(0);
+                if (!v) {
+                  setSortKey(null);
+                  setSortDir('desc');
+                } else {
+                  const [k, d] = v.split(':');
+                  if (k) {
+                    setSortKey(k);
+                    setSortDir(d === 'asc' ? 'asc' : 'desc');
+                  }
+                }
+              }}
+              className="h-9 min-w-0 rounded-[4px] border border-white/15 bg-[#0a0a0a] px-2.5 text-[12.5px] text-neutral-100 outline-none focus:border-[#f59723] lg:hidden"
+            >
+              <option value="">Sort: Newest first</option>
+              <option value="site:asc">Site (A–Z)</option>
+              <option value="grade:asc">Grade (A–Z)</option>
+              <option value="status:asc">Status</option>
+              <option value="lifting:asc">Lifting start (Earliest)</option>
+              <option value="window:desc">Request window (Latest)</option>
+              <option value="total:desc">Total Qty (High–Low)</option>
+              <option value="approved:desc">Approved (High–Low)</option>
+              <option value="available:desc">Available (High–Low)</option>
+              <option value="pending:desc">Pending (High–Low)</option>
+            </select>
+          </div>
         </div>
-        {!shown.length && (
-          <div className="p-8 text-center">
+
+        {/* Empty State */}
+        {!shown.length ? (
+          <div className="p-10 text-center text-sm text-neutral-400">
             {listings.length ? (
               <button
-                className="underline"
-                onClick={() => {
-                  query('');
-                  filter('');
-                }}
+                type="button"
+                className="font-medium text-[#f59723] underline underline-offset-4 hover:text-[#ffa940] cursor-pointer"
+                onClick={resetAllFilters}
               >
-                No matches. Reset filters
+                No listings match your filters. Reset filters
               </button>
             ) : (
               'Create your first supply draft to get started.'
             )}
           </div>
-        )}
-        {pagedShown.map((l) => (
-          <article key={l.id}>
-            <div className="listing">
-              <div className="flex gap-3 items-center">
-                <span className="tile">
-                  <MapPin size={20} />
-                </span>
-                <div>
-                  <strong>{l.siteName}</strong>
-                  <small>{l.grade}</small>
-                </div>
-              </div>
-              <StatusBadge
-                tone={l.status === 'published' ? 'success' : 'caution'}
-                label={l.status.charAt(0).toUpperCase() + l.status.slice(1)}
-              />
-              <div>
-                <small>Lifting period</small>
-                {date(l.startDay)} – {date(l.endDay)}
-              </div>
-              <div>
-                <small>
-                  {l.status === 'published' ? 'Available' : 'Listing total'}
-                </small>
-                <strong>
-                  {formatTonnes(
-                    l.status === 'published' ? remaining(l) : l.totalKg,
-                  )}
-                </strong>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                {l.status === 'draft' ? (
-                  <button
-                    disabled={saving}
-                    className="secondary"
-                    onClick={() => {
-                      review(l);
-                      dialog.current?.showModal();
-                    }}
-                  >
-                    <Send size={14} />
-                    Review draft
-                  </button>
-                ) : l.status === 'published' ? (
-                  <Link className="secondary" prefetch={true} href={'/queue?listingId=' + l.id}>
-                    Review queue <ArrowUpRight size={15} />
-                  </Link>
-                ) : null}
-                <button
-                  type="button"
-                  onClick={() => openEditListing(l)}
-                  className="inline-flex h-9 items-center gap-1 rounded-md border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 hover:border-[#f59723] hover:text-[#f59723] cursor-pointer"
-                >
-                  <Pencil size={13} /> Edit
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setDeleteError(null);
-                    setDeleteTarget(l);
-                  }}
-                  className="inline-flex h-9 items-center gap-1 rounded-md border border-rose-200 bg-rose-50 px-3 text-xs font-semibold text-rose-700 hover:bg-rose-100 cursor-pointer"
-                >
-                  <Trash2 size={13} /> Delete
-                </button>
-              </div>
+        ) : (
+          <>
+            {/* Desktop Non-Scrolling Table (lg+) */}
+            <div className="hidden lg:block">
+              <table className="w-full table-auto border-collapse text-left text-[12.5px]">
+                <thead>
+                  <tr className="border-b border-white/10 bg-[#0a0a0a] text-[10.5px] font-bold uppercase tracking-wider text-neutral-400">
+                    <th className="w-[46px] px-2 py-3 text-center">Sr.</th>
+                    <th
+                      aria-sort={
+                        sortKey === 'site' || sortKey === 'grade'
+                          ? sortDir === 'asc'
+                            ? 'ascending'
+                            : 'descending'
+                          : 'none'
+                      }
+                      className="px-2.5 py-3 text-left"
+                    >
+                      <div className="inline-flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => handleSortColumn('site', 'asc')}
+                          className={`inline-flex items-center gap-0.5 font-bold uppercase tracking-wider transition hover:text-[#f59723] cursor-pointer ${
+                            sortKey === 'site' ? 'text-[#f59723]' : ''
+                          }`}
+                        >
+                          Site {renderSortIcon('site')}
+                        </button>
+                        <span className="opacity-40">/</span>
+                        <button
+                          type="button"
+                          onClick={() => handleSortColumn('grade', 'asc')}
+                          className={`inline-flex items-center gap-0.5 font-bold uppercase tracking-wider transition hover:text-[#f59723] cursor-pointer ${
+                            sortKey === 'grade' ? 'text-[#f59723]' : ''
+                          }`}
+                        >
+                          Grade {renderSortIcon('grade')}
+                        </button>
+                      </div>
+                    </th>
+                    <th
+                      aria-sort={
+                        sortKey === 'status'
+                          ? sortDir === 'asc'
+                            ? 'ascending'
+                            : 'descending'
+                          : 'none'
+                      }
+                      className="px-2 py-3 text-left"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => handleSortColumn('status', 'asc')}
+                        className={`inline-flex items-center gap-0.5 font-bold uppercase tracking-wider transition hover:text-[#f59723] cursor-pointer ${
+                          sortKey === 'status' ? 'text-[#f59723]' : ''
+                        }`}
+                      >
+                        Status {renderSortIcon('status')}
+                      </button>
+                    </th>
+                    <th
+                      aria-sort={
+                        sortKey === 'lifting' || sortKey === 'policy'
+                          ? sortDir === 'asc'
+                            ? 'ascending'
+                            : 'descending'
+                          : 'none'
+                      }
+                      className="px-2 py-3 text-left"
+                    >
+                      <div className="inline-flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => handleSortColumn('lifting', 'asc')}
+                          className={`inline-flex items-center gap-0.5 font-bold uppercase tracking-wider transition hover:text-[#f59723] cursor-pointer ${
+                            sortKey === 'lifting' ? 'text-[#f59723]' : ''
+                          }`}
+                        >
+                          Lifting {renderSortIcon('lifting')}
+                        </button>
+                        <span className="opacity-40">/</span>
+                        <button
+                          type="button"
+                          onClick={() => handleSortColumn('policy', 'asc')}
+                          className={`inline-flex items-center gap-0.5 font-bold uppercase tracking-wider transition hover:text-[#f59723] cursor-pointer ${
+                            sortKey === 'policy' ? 'text-[#f59723]' : ''
+                          }`}
+                        >
+                          Policy {renderSortIcon('policy')}
+                        </button>
+                      </div>
+                    </th>
+                    <th
+                      aria-sort={
+                        sortKey === 'window'
+                          ? sortDir === 'asc'
+                            ? 'ascending'
+                            : 'descending'
+                          : 'none'
+                      }
+                      className="px-2 py-3 text-left"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => handleSortColumn('window', 'desc')}
+                        className={`inline-flex items-center gap-0.5 font-bold uppercase tracking-wider transition hover:text-[#f59723] cursor-pointer ${
+                          sortKey === 'window' ? 'text-[#f59723]' : ''
+                        }`}
+                      >
+                        Window (IST) {renderSortIcon('window')}
+                      </button>
+                    </th>
+                    {(
+                      [
+                        { key: 'total', label: 'Total', align: 'right', defaultDir: 'desc' },
+                        { key: 'approved', label: 'Approved', align: 'right', defaultDir: 'desc' },
+                        { key: 'available', label: 'Available', align: 'right', defaultDir: 'desc' },
+                        { key: 'pending', label: 'Pend.', align: 'center', defaultDir: 'desc' },
+                      ] as const
+                    ).map((col) => {
+                      const isActive = sortKey === col.key;
+                      return (
+                        <th
+                          key={col.key}
+                          aria-sort={
+                            isActive
+                              ? sortDir === 'asc'
+                                ? 'ascending'
+                                : 'descending'
+                              : 'none'
+                          }
+                          className={`px-2 py-3 ${col.align === 'right' ? 'text-right' : 'text-center'}`}
+                        >
+                          <button
+                            type="button"
+                            onClick={() => handleSortColumn(col.key, col.defaultDir)}
+                            className={`inline-flex items-center gap-0.5 font-bold uppercase tracking-wider transition hover:text-[#f59723] cursor-pointer ${
+                              col.align === 'right' ? 'justify-end' : 'justify-center'
+                            } ${isActive ? 'text-[#f59723]' : ''}`}
+                          >
+                            <span>{col.label}</span>
+                            {renderSortIcon(col.key)}
+                          </button>
+                        </th>
+                      );
+                    })}
+                    <th className="w-[108px] px-2.5 py-3 text-right">
+                      Actions
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-white/[0.08]">
+                  {pagedShown.map((l, i) => {
+                    const srNo = index * pageSize + i + 1;
+                    const availKg = remaining(l);
+                    const policyLabel = l.policyVersion.startsWith('rolling')
+                      ? 'Rolling 3-day'
+                      : 'Fixed 3-day';
+                    return (
+                      <tr
+                        key={l.id}
+                        className="transition-colors hover:bg-white/[0.03]"
+                      >
+                        <td className="px-2 py-3 text-center font-mono text-[12px] font-semibold tabular-nums text-neutral-400">
+                          {srNo}
+                        </td>
+                        <td className="px-2.5 py-3">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <span className="hidden xl:inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-[4px] border border-[#f59723]/30 bg-[#f59723]/10 text-[#f59723]">
+                              <MapPin size={14} />
+                            </span>
+                            <div className="min-w-0 leading-tight">
+                              <div className="truncate font-semibold text-white">
+                                {l.siteName}
+                              </div>
+                              <div className="mt-0.5 truncate text-[11px] text-neutral-400">
+                                {l.grade}
+                              </div>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="px-2 py-3 whitespace-nowrap">
+                          <StatusBadge
+                            tone={l.status === 'published' ? 'success' : 'caution'}
+                            label={l.status.charAt(0).toUpperCase() + l.status.slice(1)}
+                          />
+                        </td>
+                        <td className="px-2 py-3 leading-tight">
+                          <div className="whitespace-nowrap text-[12px] text-neutral-200 tabular-nums">
+                            {date(l.startDay)} – {date(l.endDay)}
+                          </div>
+                          <div className="mt-0.5 text-[11px] text-neutral-400">
+                            {policyLabel}
+                          </div>
+                        </td>
+                        <td className="px-2 py-3 leading-tight text-[11.5px] text-neutral-300 tabular-nums whitespace-nowrap">
+                          <div>{shortTime(l.openAt)}</div>
+                          <div className="mt-0.5 text-[11px] text-neutral-400">
+                            → {shortTime(l.closeAt)}
+                          </div>
+                        </td>
+                        <td className="px-2 py-3 text-right font-mono text-[12px] font-semibold tabular-nums text-white whitespace-nowrap">
+                          {formatTonnes(l.totalKg)}
+                        </td>
+                        <td className="px-2 py-3 text-right font-mono text-[12px] tabular-nums text-neutral-300 whitespace-nowrap">
+                          {formatTonnes(l.approvedKg)}
+                        </td>
+                        <td className="px-2 py-3 text-right font-mono text-[12px] font-semibold tabular-nums text-emerald-700 whitespace-nowrap">
+                          {formatTonnes(availKg)}
+                        </td>
+                        <td className="px-2 py-3 text-center font-mono text-[12px] tabular-nums">
+                          {l.pendingCount > 0 ? (
+                            <Link
+                              href={'/queue?listingId=' + l.id}
+                              title={`View ${l.pendingCount} pending request${l.pendingCount === 1 ? '' : 's'}`}
+                              className="inline-flex h-6 min-w-[26px] items-center justify-center rounded-full border border-[#f59723]/40 bg-[#f59723]/15 px-1.5 text-[11.5px] font-bold text-[#f59723] transition hover:bg-[#f59723] hover:text-black"
+                            >
+                              {l.pendingCount}
+                            </Link>
+                          ) : (
+                            <span className="text-neutral-400">0</span>
+                          )}
+                        </td>
+                        <td className="px-2.5 py-3">
+                          <div className="flex items-center justify-end gap-1.5">
+                            {l.status === 'draft' ? (
+                              <button
+                                type="button"
+                                disabled={saving}
+                                title="Review & publish draft"
+                                aria-label={`Review draft for ${l.siteName}`}
+                                onClick={() => {
+                                  review(l);
+                                  dialog.current?.showModal();
+                                }}
+                                className="inline-flex h-7 w-7 items-center justify-center rounded-[4px] border border-[#f59723]/45 bg-[#f59723]/10 text-[#f59723] transition hover:bg-[#f59723] hover:text-black disabled:opacity-50 cursor-pointer"
+                              >
+                                <Send size={13} />
+                              </button>
+                            ) : l.status === 'published' ? (
+                              <Link
+                                prefetch={true}
+                                href={'/queue?listingId=' + l.id}
+                                title="Open request queue"
+                                aria-label={`Open queue for ${l.siteName}`}
+                                className="inline-flex h-7 w-7 items-center justify-center rounded-[4px] border border-[#f59723]/45 bg-[#f59723]/10 text-[#f59723] transition hover:bg-[#f59723] hover:text-black"
+                              >
+                                <ArrowUpRight size={14} />
+                              </Link>
+                            ) : null}
+                            <button
+                              type="button"
+                              title="Edit listing"
+                              aria-label={`Edit ${l.siteName} ${l.grade}`}
+                              onClick={() => openEditListing(l)}
+                              className="inline-flex h-7 w-7 items-center justify-center rounded-[4px] border border-slate-300 bg-white text-slate-700 transition hover:border-[#f59723] hover:text-[#f59723] cursor-pointer"
+                            >
+                              <Pencil size={13} />
+                            </button>
+                            <button
+                              type="button"
+                              title="Delete listing"
+                              aria-label={`Delete ${l.siteName} ${l.grade}`}
+                              onClick={() => {
+                                setDeleteError(null);
+                                setDeleteTarget(l);
+                              }}
+                              className="inline-flex h-7 w-7 items-center justify-center rounded-[4px] border border-rose-200 bg-rose-50 text-rose-700 transition hover:bg-rose-100 cursor-pointer"
+                            >
+                              <Trash2 size={13} />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
             </div>
-            <details>
-              <summary>
-                <ChevronDown size={15} />
-                Listing details · {l.pendingCount} pending
-              </summary>
-              <div>
-                <p>
-                  <CalendarDays size={16} className="inline" /> Requests from{' '}
-                  {time(l.openAt)} to {time(l.closeAt)} IST
-                </p>
-                <p>
-                  {l.policyVersion.startsWith('rolling')
-                    ? 'Rolling 3-day window'
-                    : 'Fixed 3-day blocks'}{' '}
-                  · {formatTonnes(l.approvedKg)} approved of{' '}
-                  {formatTonnes(l.totalKg)}
-                </p>
-              </div>
-            </details>
-          </article>
-        ))}
+
+            {/* Mobile & Tablet Responsive Cards (< lg) */}
+            <div className="divide-y divide-white/[0.08] lg:hidden">
+              {pagedShown.map((l, i) => {
+                const srNo = index * pageSize + i + 1;
+                const availKg = remaining(l);
+                const policyLabel = l.policyVersion.startsWith('rolling')
+                  ? 'Rolling 3-day'
+                  : 'Fixed 3-day';
+                return (
+                  <div key={l.id} className="space-y-3 p-4">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-start gap-2.5 min-w-0">
+                        <span className="inline-flex h-7 min-w-[28px] shrink-0 items-center justify-center rounded-[4px] border border-white/15 bg-[#0a0a0a] px-1.5 font-mono text-[11px] font-bold tabular-nums text-neutral-400">
+                          {srNo}
+                        </span>
+                        <div className="min-w-0">
+                          <div className="font-semibold text-white leading-snug">
+                            {l.siteName}
+                          </div>
+                          <div className="text-[12px] text-neutral-400">
+                            {l.grade}
+                          </div>
+                        </div>
+                      </div>
+                      <StatusBadge
+                        tone={l.status === 'published' ? 'success' : 'caution'}
+                        label={l.status.charAt(0).toUpperCase() + l.status.slice(1)}
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-2 rounded-[4px] border border-white/10 bg-[#0a0a0a] p-2.5 text-center">
+                      <div>
+                        <div className="text-[10px] font-semibold uppercase tracking-wider text-neutral-400">
+                          Total
+                        </div>
+                        <div className="mt-0.5 font-mono text-[12px] font-semibold tabular-nums text-white">
+                          {formatTonnes(l.totalKg)}
+                        </div>
+                      </div>
+                      <div>
+                        <div className="text-[10px] font-semibold uppercase tracking-wider text-neutral-400">
+                          Approved
+                        </div>
+                        <div className="mt-0.5 font-mono text-[12px] tabular-nums text-neutral-300">
+                          {formatTonnes(l.approvedKg)}
+                        </div>
+                      </div>
+                      <div>
+                        <div className="text-[10px] font-semibold uppercase tracking-wider text-neutral-400">
+                          Available
+                        </div>
+                        <div className="mt-0.5 font-mono text-[12px] font-semibold tabular-nums text-emerald-700">
+                          {formatTonnes(availKg)}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11.5px] text-neutral-400">
+                      <div className="space-y-0.5">
+                        <div>
+                          <span className="text-neutral-200 tabular-nums">
+                            {date(l.startDay)} – {date(l.endDay)}
+                          </span>{' '}
+                          · {policyLabel}
+                        </div>
+                        <div className="tabular-nums">
+                          Window: {shortTime(l.openAt)} → {shortTime(l.closeAt)} IST
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        {l.pendingCount > 0 ? (
+                          <Link
+                            href={'/queue?listingId=' + l.id}
+                            className="mr-1 inline-flex h-7 items-center gap-1 rounded-full border border-[#f59723]/40 bg-[#f59723]/15 px-2.5 text-[11px] font-bold text-[#f59723]"
+                          >
+                            {l.pendingCount} pending
+                          </Link>
+                        ) : null}
+                        {l.status === 'draft' ? (
+                          <button
+                            type="button"
+                            disabled={saving}
+                            title="Review & publish draft"
+                            aria-label={`Review draft for ${l.siteName}`}
+                            onClick={() => {
+                              review(l);
+                              dialog.current?.showModal();
+                            }}
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-[4px] border border-[#f59723]/45 bg-[#f59723]/10 text-[#f59723] cursor-pointer"
+                          >
+                            <Send size={14} />
+                          </button>
+                        ) : l.status === 'published' ? (
+                          <Link
+                            prefetch={true}
+                            href={'/queue?listingId=' + l.id}
+                            title="Open request queue"
+                            aria-label={`Open queue for ${l.siteName}`}
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-[4px] border border-[#f59723]/45 bg-[#f59723]/10 text-[#f59723]"
+                          >
+                            <ArrowUpRight size={15} />
+                          </Link>
+                        ) : null}
+                        <button
+                          type="button"
+                          title="Edit listing"
+                          aria-label={`Edit ${l.siteName} ${l.grade}`}
+                          onClick={() => openEditListing(l)}
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-[4px] border border-slate-300 bg-white text-slate-700 cursor-pointer"
+                        >
+                          <Pencil size={14} />
+                        </button>
+                        <button
+                          type="button"
+                          title="Delete listing"
+                          aria-label={`Delete ${l.siteName} ${l.grade}`}
+                          onClick={() => {
+                            setDeleteError(null);
+                            setDeleteTarget(l);
+                          }}
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-[4px] border border-rose-200 bg-rose-50 text-rose-700 cursor-pointer"
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </>
+        )}
+
         <PaginationBar
           page={index + 1}
           pageSize={pageSize}
           totalItems={shown.length}
           onPageChange={(next) => go(next - 1)}
-          pageSizeOptions={[10, 25, 50]}
+          pageSizeOptions={[5, 10, 25, 50]}
           onPageSizeChange={(size) => {
             setPageSize(size);
             go(0);

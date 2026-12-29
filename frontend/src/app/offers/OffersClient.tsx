@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
@@ -108,12 +109,10 @@ export function OffersClient({
   initialRequests: BuyerRequest[];
 }) {
   const router = useRouter();
-  const requestFormRef = useRef<HTMLFormElement | null>(null);
+  const [mounted, setMounted] = useState(false);
 
   const [requests, setRequests] = useState(initialRequests);
-  const [selectedListingId, setSelectedListingId] = useState(
-    listings[0]?.id ?? '',
-  );
+  const [requestOffer, setRequestOffer] = useState<OfferItem | null>(null);
   const [tonnes, setTonnes] = useState('500');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -121,6 +120,24 @@ export function OffersClient({
     seq: number;
     siteName: string;
   } | null>(null);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  useEffect(() => {
+    if (!requestOffer) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !submitting) setRequestOffer(null);
+    };
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [requestOffer, submitting]);
 
   // Offer table search, filters, sorting, pagination
   const [offerSearch, setOfferSearch] = useState('');
@@ -142,9 +159,6 @@ export function OffersClient({
   // Detail modals
   const [detailOffer, setDetailOffer] = useState<OfferItem | null>(null);
   const [detailReceipt, setDetailReceipt] = useState<BuyerRequest | null>(null);
-
-  const selectedOffer =
-    listings.find((l) => l.id === selectedListingId) ?? listings[0];
 
   const gradeOptions = useMemo(
     () => Array.from(new Set(listings.map((l) => l.grade))).sort(),
@@ -249,20 +263,16 @@ export function OffersClient({
     }
   }
 
-  function selectOfferForRequest(offer: OfferItem) {
-    setSelectedListingId(offer.id);
+  function openRequestModal(offer: OfferItem) {
+    setRequestOffer(offer);
+    setTonnes('500');
     setError(null);
-    requestFormRef.current?.scrollIntoView({
-      behavior: 'smooth',
-      block: 'nearest',
-    });
   }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!selectedOffer) return;
+    if (!requestOffer) return;
     setError(null);
-    setReceipt(null);
 
     const parsed = parseTonnesToKg(tonnes);
     if (!parsed.ok) {
@@ -272,7 +282,7 @@ export function OffersClient({
 
     setSubmitting(true);
     try {
-      const res = await fetch(`/api/v1/listings/${selectedOffer.id}/requests`, {
+      const res = await fetch(`/api/v1/listings/${requestOffer.id}/requests`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -286,12 +296,12 @@ export function OffersClient({
         return;
       }
 
-      setReceipt({ seq: data.seq, siteName: selectedOffer.siteName });
+      setReceipt({ seq: data.seq, siteName: requestOffer.siteName });
       setRequests((prev) => [
         {
           id: data.id,
-          listingId: selectedOffer.id,
-          siteName: selectedOffer.siteName,
+          listingId: requestOffer.id,
+          siteName: requestOffer.siteName,
           seq: data.seq,
           requestedKg: data.requestedKg,
           state: 'pending',
@@ -301,6 +311,7 @@ export function OffersClient({
         },
         ...prev,
       ]);
+      setRequestOffer(null);
       router.refresh();
     } catch {
       setError('Network error submitting request.');
@@ -353,6 +364,30 @@ export function OffersClient({
           icon={<CheckCircle2 className="h-4 w-4" />}
         />
       </KpiGrid>
+
+      {receipt ? (
+        <div
+          role="status"
+          className="flex items-start justify-between gap-3 border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-900"
+        >
+          <div className="flex items-center gap-2">
+            <CheckCircle2 size={15} className="shrink-0 text-emerald-700" />
+            <span>
+              Receipt <strong>#{receipt.seq}</strong> issued for{' '}
+              <strong>{receipt.siteName}</strong>. Status:{' '}
+              <strong>Pending supplier approval</strong> (not guaranteed stock).
+            </span>
+          </div>
+          <button
+            type="button"
+            aria-label="Dismiss receipt notice"
+            onClick={() => setReceipt(null)}
+            className="shrink-0 text-emerald-800 hover:text-emerald-950 cursor-pointer"
+          >
+            <X size={14} />
+          </button>
+        </div>
+      ) : null}
 
       {/* Published Site Offers Table */}
       <div className="border border-white/10 bg-[#111111] overflow-hidden">
@@ -529,17 +564,12 @@ export function OffersClient({
                   .map((offer, idx) => {
                     const srNo = (offerPage - 1) * offerPageSize + idx + 1;
                     const shortId = formatShortId(offer.id, 'OFR');
-                    const isSelected = selectedOffer?.id === offer.id;
                     return (
                       <tr
                         id={'listing-' + offer.id}
                         key={offer.id}
-                        onClick={() => setSelectedListingId(offer.id)}
-                        className={`cursor-pointer transition ${
-                          isSelected
-                            ? 'bg-[#f59723]/[0.08] hover:bg-[#f59723]/[0.12]'
-                            : 'hover:bg-white/[0.025]'
-                        }`}
+                        onClick={() => openRequestModal(offer)}
+                        className="cursor-pointer transition hover:bg-white/[0.025]"
                       >
                         <td className="px-4 py-3.5 text-center font-mono text-xs tabular-nums text-neutral-500 whitespace-nowrap">
                           {srNo}
@@ -599,16 +629,12 @@ export function OffersClient({
                               type="button"
                               onClick={(e) => {
                                 e.stopPropagation();
-                                selectOfferForRequest(offer);
+                                openRequestModal(offer);
                               }}
-                              className={`inline-flex h-8 items-center gap-1.5 border px-2.5 text-[11px] font-bold uppercase tracking-wider transition cursor-pointer ${
-                                isSelected
-                                  ? 'border-[#f59723] bg-[#f59723] text-black'
-                                  : 'border-[#f59723]/40 bg-[#f59723]/10 text-[#f59723] hover:bg-[#f59723] hover:text-black'
-                              }`}
+                              className="inline-flex h-8 items-center gap-1.5 border border-[#f59723]/40 bg-[#f59723]/10 px-2.5 text-[11px] font-bold uppercase tracking-wider text-[#f59723] transition hover:bg-[#f59723] hover:text-black cursor-pointer"
                             >
                               <Send size={11} />
-                              {isSelected ? 'Selected' : 'Request'}
+                              Request
                             </button>
                           </div>
                         </td>
@@ -626,81 +652,6 @@ export function OffersClient({
           onPageChange={setOfferPage}
         />
       </div>
-
-      {/* Request Allocation Panel */}
-      <form
-        ref={requestFormRef}
-        onSubmit={handleSubmit}
-        className="border border-[#f59723]/30 bg-[#111111] p-5 space-y-4"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
-          <div>
-            <h2 className="text-sm font-bold uppercase tracking-wide text-white">
-              Request Allocation
-            </h2>
-            {selectedOffer ? (
-              <p className="mt-0.5 text-xs text-neutral-400">
-                Target:{' '}
-                <strong className="text-white">{selectedOffer.siteName}</strong>{' '}
-                · <span className="font-mono text-[#f59723]">{formatShortId(selectedOffer.id, 'OFR')}</span>{' '}
-                · {selectedOffer.grade} · Available:{' '}
-                <strong className="font-mono text-white">
-                  {formatTonnes(selectedOffer.availableKg)}
-                </strong>
-              </p>
-            ) : (
-              <p className="mt-0.5 text-xs text-neutral-400">
-                Select an open offer from the table above.
-              </p>
-            )}
-          </div>
-          {selectedOffer && (
-            <StatusBadge label="Open" tone="success" />
-          )}
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
-          <div className="md:col-span-8">
-            <QuantityField
-              label="Requested quantity"
-              value={tonnes}
-              onChange={setTonnes}
-              disabled={!selectedOffer || submitting}
-              required
-            />
-          </div>
-          <div className="md:col-span-4">
-            <button
-              type="submit"
-              disabled={!selectedOffer || submitting}
-              className="w-full h-[46px] inline-flex items-center justify-center gap-2 bg-[#f59723] px-5 text-xs font-bold uppercase tracking-wider text-black transition hover:bg-[#e0820f] disabled:opacity-50 cursor-pointer"
-            >
-              <Send size={14} />
-              {submitting ? 'Submitting…' : 'Submit Request'}
-            </button>
-          </div>
-        </div>
-
-        {error ? (
-          <p
-            role="alert"
-            className="border border-rose-500/40 bg-rose-950/30 px-3 py-2 text-xs font-medium text-rose-300"
-          >
-            {error}
-          </p>
-        ) : null}
-
-        {receipt ? (
-          <div
-            role="status"
-            className="border border-emerald-400/40 bg-emerald-500/15 px-3 py-2.5 text-xs text-emerald-300"
-          >
-            Receipt <strong>#{receipt.seq}</strong> issued for{' '}
-            <strong>{receipt.siteName}</strong>. Status:{' '}
-            <strong>Pending supplier approval</strong> (not guaranteed stock).
-          </div>
-        ) : null}
-      </form>
 
       {/* My Organisation's Receipts Table */}
       <div className="border border-white/10 bg-[#111111] overflow-hidden">
@@ -927,6 +878,130 @@ export function OffersClient({
           onPageChange={setReceiptPage}
         />
       </div>
+
+      {/* Request Allocation Modal */}
+      {requestOffer && mounted
+        ? createPortal(
+            <div
+              className="obsidian-app fixed inset-0 z-[100] flex items-center justify-center p-4"
+              role="dialog"
+              aria-modal="true"
+              aria-label={`Request allocation for ${formatShortId(requestOffer.id, 'OFR')}`}
+            >
+              <div
+                className="fixed inset-0 bg-black/55 backdrop-blur-[2px]"
+                onClick={() => {
+                  if (!submitting) setRequestOffer(null);
+                }}
+                aria-hidden="true"
+              />
+              <form
+                onSubmit={handleSubmit}
+                className="relative z-10 w-full max-w-lg overflow-hidden rounded-xl border border-white/15 bg-[#111111] shadow-2xl"
+              >
+                <div className="flex items-start justify-between gap-3 border-b border-white/10 px-5 py-4">
+                  <div className="min-w-0 space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h2 className="text-base font-bold text-white">
+                        Request Allocation
+                      </h2>
+                      <StatusBadge label="Open" tone="success" />
+                    </div>
+                    <p className="text-xs text-neutral-400 truncate">
+                      {requestOffer.siteName} ·{' '}
+                      <span className="font-mono text-[#f59723]">
+                        {formatShortId(requestOffer.id, 'OFR')}
+                      </span>
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    aria-label="Close request modal"
+                    disabled={submitting}
+                    onClick={() => setRequestOffer(null)}
+                    className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-white/15 bg-[#141414] text-neutral-300 transition hover:border-[#f59723] hover:text-[#f59723] cursor-pointer disabled:opacity-50"
+                  >
+                    <X size={15} />
+                  </button>
+                </div>
+
+                <div className="space-y-4 px-5 py-5">
+                  <div className="grid grid-cols-2 gap-3 rounded-lg border border-white/10 bg-[#0a0a0a] p-3.5 text-xs">
+                    <div>
+                      <div className="text-[10px] font-bold uppercase tracking-wider text-neutral-400">
+                        Coal Grade
+                      </div>
+                      <div className="mt-0.5 font-mono font-semibold text-white">
+                        {requestOffer.grade}
+                      </div>
+                    </div>
+                    <div>
+                      <div className="text-[10px] font-bold uppercase tracking-wider text-neutral-400">
+                        Available Supply
+                      </div>
+                      <div className="mt-0.5 font-mono font-bold text-white">
+                        {formatTonnes(requestOffer.availableKg)}
+                      </div>
+                    </div>
+                    <div>
+                      <div className="text-[10px] font-bold uppercase tracking-wider text-neutral-400">
+                        Lifting Window
+                      </div>
+                      <div className="mt-0.5 font-mono text-neutral-200">
+                        {requestOffer.startDay} → {requestOffer.endDay}
+                      </div>
+                    </div>
+                    <div>
+                      <div className="text-[10px] font-bold uppercase tracking-wider text-neutral-400">
+                        Closes On
+                      </div>
+                      <div className="mt-0.5 text-neutral-200">
+                        {formatDateIST(requestOffer.closeAt)}
+                      </div>
+                    </div>
+                  </div>
+
+                  <QuantityField
+                    label="Requested quantity"
+                    value={tonnes}
+                    onChange={setTonnes}
+                    disabled={submitting}
+                    required
+                  />
+
+                  {error ? (
+                    <p
+                      role="alert"
+                      className="border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-800"
+                    >
+                      {error}
+                    </p>
+                  ) : null}
+                </div>
+
+                <div className="flex items-center justify-end gap-2.5 border-t border-white/10 bg-[#0a0a0a] px-5 py-3.5">
+                  <button
+                    type="button"
+                    disabled={submitting}
+                    onClick={() => setRequestOffer(null)}
+                    className="inline-flex h-9 items-center justify-center rounded-md border border-white/15 bg-white px-4 text-xs font-semibold text-neutral-300 transition hover:border-[#f59723] hover:text-[#f59723] cursor-pointer disabled:opacity-50"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={submitting}
+                    className="inline-flex h-9 items-center justify-center gap-1.5 rounded-md bg-[#f59723] px-4 text-xs font-bold uppercase tracking-wider text-black transition hover:bg-[#e0820f] cursor-pointer disabled:opacity-50"
+                  >
+                    <Send size={13} />
+                    {submitting ? 'Submitting…' : 'Submit Request'}
+                  </button>
+                </div>
+              </form>
+            </div>,
+            document.body,
+          )
+        : null}
 
       {/* Offer Details Modal */}
       <RecordDetailModal
