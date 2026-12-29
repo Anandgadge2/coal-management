@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { CheckCircle2, XCircle, RefreshCw, AlertCircle, Eye } from 'lucide-react';
+import { CheckCircle2, XCircle, RefreshCw, AlertCircle, Eye, Pencil, X } from 'lucide-react';
 import { AppShell } from '@/components/AppShell';
 import { PaginationBar } from '@/components/PaginationBar';
 import { RecordDetailModal } from '@/components/RecordDetailModal';
@@ -30,8 +30,62 @@ export function BookingDeskClient({ actor, title = 'Association Booking Desk' }:
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [selected, setSelected] = useState<BookingRow | null>(null);
+  const [editTarget, setEditTarget] = useState<BookingRow | null>(null);
+  const [editTonnes, setEditTonnes] = useState('');
+  const [editFromDay, setEditFromDay] = useState('');
+  const [editToDay, setEditToDay] = useState('');
+  const [editContact, setEditContact] = useState('');
+  const [editNote, setEditNote] = useState('');
+  const [editBusy, setEditBusy] = useState(false);
+  const [editError, setEditError] = useState<string | null>(null);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
+
+  function openEdit(row: BookingRow) {
+    setEditTarget(row);
+    setEditTonnes((Number(row.requested_kg) / 1000).toString());
+    setEditFromDay(String(row.from_day).slice(0, 10));
+    setEditToDay(String(row.to_day).slice(0, 10));
+    setEditContact(row.contact_ref || '');
+    setEditNote(row.review_reason || '');
+    setEditError(null);
+  }
+
+  async function submitEdit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!editTarget || editBusy) return;
+    const requestedKg = Math.round(Number(editTonnes) * 1000);
+    if (!Number.isSafeInteger(requestedKg) || requestedKg <= 0) {
+      setEditError('Enter a valid positive tonnage.');
+      return;
+    }
+    setEditBusy(true);
+    setEditError(null);
+    try {
+      const res = await fetch(`/api/v1/transport-bookings/${editTarget.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          requestedKg,
+          fromDay: editFromDay,
+          toDay: editToDay,
+          contactRef: editContact,
+          reviewReason: editNote,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setEditError(data.message || 'Could not update booking.');
+        return;
+      }
+      setEditTarget(null);
+      await load();
+    } catch {
+      setEditError('Network error updating booking.');
+    } finally {
+      setEditBusy(false);
+    }
+  }
 
   async function load() {
     setLoading(true);
@@ -183,6 +237,15 @@ export function BookingDeskClient({ actor, title = 'Association Booking Desk' }:
                         >
                           <Eye size={13} /> View
                         </button>
+                        {canReview && row.status !== 'completed' && row.status !== 'cancelled' ? (
+                          <button
+                            type="button"
+                            onClick={() => openEdit(row)}
+                            className="inline-flex h-8 items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 transition hover:border-[#f59723] hover:text-[#f59723] cursor-pointer"
+                          >
+                            <Pencil size={13} /> Edit
+                          </button>
+                        ) : null}
                         {canReview && row.status === 'pending_review' ? (
                           <>
                             <button
@@ -263,6 +326,133 @@ export function BookingDeskClient({ actor, title = 'Association Booking Desk' }:
             : []
         }
       />
+
+      {editTarget && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/65 p-4 backdrop-blur-xs"
+          onClick={() => !editBusy && setEditTarget(null)}
+        >
+          <form
+            onSubmit={submitEdit}
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-lg rounded-[12px] border border-[var(--line)] bg-[var(--surface)] shadow-2xl overflow-hidden"
+          >
+            <div className="flex items-start justify-between gap-4 border-b border-[var(--line)] px-6 py-4">
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--accent)]">
+                  Edit booking
+                </p>
+                <h3 className="mt-0.5 font-mono text-base font-bold text-[var(--ink)]">
+                  {editTarget.reference}
+                </h3>
+                <p className="mt-0.5 text-xs text-[var(--muted)]">
+                  Already assigned: {(Number(editTarget.assigned_kg) / 1000).toFixed(3)} t
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={editBusy}
+                onClick={() => setEditTarget(null)}
+                aria-label="Close dialog"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-[var(--line)] text-[var(--muted)] hover:text-[var(--ink)] cursor-pointer"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <div className="space-y-4 px-6 py-5">
+              {editError && (
+                <div className="rounded-[8px] border border-rose-500/35 bg-[var(--blocked-bg)] px-3 py-2 text-xs font-semibold text-[var(--blocked-fg)]">
+                  {editError}
+                </div>
+              )}
+
+              <div className="space-y-1.5">
+                <label className="block text-xs font-semibold text-[var(--ink)]">
+                  Requested tonnage (t)
+                </label>
+                <input
+                  type="number"
+                  step="0.001"
+                  min={(Number(editTarget.assigned_kg) / 1000).toString()}
+                  value={editTonnes}
+                  onChange={(e) => setEditTonnes(e.target.value)}
+                  required
+                  className="h-10 w-full rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--canvas)] px-3 text-sm text-[var(--ink)]"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-semibold text-[var(--ink)]">From day</label>
+                  <input
+                    type="date"
+                    value={editFromDay}
+                    onChange={(e) => setEditFromDay(e.target.value)}
+                    required
+                    className="h-10 w-full rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--canvas)] px-3 text-sm text-[var(--ink)]"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-semibold text-[var(--ink)]">To day</label>
+                  <input
+                    type="date"
+                    value={editToDay}
+                    onChange={(e) => setEditToDay(e.target.value)}
+                    required
+                    className="h-10 w-full rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--canvas)] px-3 text-sm text-[var(--ink)]"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="block text-xs font-semibold text-[var(--ink)]">
+                  Contact reference
+                </label>
+                <input
+                  type="text"
+                  value={editContact}
+                  onChange={(e) => setEditContact(e.target.value)}
+                  required
+                  className="h-10 w-full rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--canvas)] px-3 text-sm text-[var(--ink)]"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="block text-xs font-semibold text-[var(--ink)]">
+                  Review note (optional)
+                </label>
+                <textarea
+                  rows={2}
+                  value={editNote}
+                  onChange={(e) => setEditNote(e.target.value)}
+                  className="w-full rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--canvas)] px-3 py-2 text-sm text-[var(--ink)]"
+                />
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2.5 border-t border-[var(--line)] bg-[var(--surface-elevated)] px-6 py-4">
+              <button
+                type="button"
+                disabled={editBusy}
+                onClick={() => setEditTarget(null)}
+                className="h-10 rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--surface)] px-4 text-xs font-semibold text-[var(--ink)] cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={editBusy}
+                className="h-10 rounded-[var(--radius-control)] bg-[var(--accent)] px-5 text-xs font-bold text-white hover:bg-[var(--accent-hover)] disabled:opacity-60 cursor-pointer"
+              >
+                {editBusy ? 'Saving…' : 'Save changes'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </AppShell>
   );
 }
