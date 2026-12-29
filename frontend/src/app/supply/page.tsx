@@ -36,12 +36,14 @@ export default async function SupplyPage() {
         policy_version: string;
         version: number;
         pending_count: number;
+        request_count: number;
       }>(
         `SELECT
            l.id, l.site_id, s.name AS site_name, l.grade,
            l.open_at, l.close_at, l.start_day::text, l.end_day::text,
            l.total_kg::text, l.approved_kg::text, l.status, l.policy_version, l.version,
-           COUNT(r.id) FILTER (WHERE r.state = 'pending')::int AS pending_count
+           COUNT(r.id) FILTER (WHERE r.state = 'pending')::int AS pending_count,
+           COUNT(r.id)::int AS request_count
          FROM listings l
          JOIN sites s ON s.id = l.site_id
          LEFT JOIN requests r ON r.listing_id = l.id
@@ -69,6 +71,7 @@ export default async function SupplyPage() {
         policyVersion: r.policy_version,
         version: r.version,
         pendingCount: r.pending_count,
+        requestCount: r.request_count,
       })),
     };
   });

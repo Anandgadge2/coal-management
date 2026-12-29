@@ -48,6 +48,7 @@ interface ListingItem {
   policyVersion: string;
   version: number;
   pendingCount: number;
+  requestCount?: number;
 }
 
 export function SupplyClient({
@@ -1207,18 +1208,20 @@ export function SupplyClient({
                             >
                               <Pencil size={13} />
                             </button>
-                            <button
-                              type="button"
-                              title="Delete listing"
-                              aria-label={`Delete ${l.siteName} ${l.grade}`}
-                              onClick={() => {
-                                setDeleteError(null);
-                                setDeleteTarget(l);
-                              }}
-                              className="inline-flex h-7 w-7 items-center justify-center rounded-[4px] border border-rose-200 bg-rose-50 text-rose-700 transition hover:bg-rose-100 cursor-pointer"
-                            >
-                              <Trash2 size={13} />
-                            </button>
+                            {(l.requestCount ?? l.pendingCount) === 0 && l.approvedKg === 0 && (
+                              <button
+                                type="button"
+                                title="Delete listing"
+                                aria-label={`Delete ${l.siteName} ${l.grade}`}
+                                onClick={() => {
+                                  setDeleteError(null);
+                                  setDeleteTarget(l);
+                                }}
+                                className="inline-flex h-7 w-7 items-center justify-center rounded-[4px] border border-rose-200 bg-rose-50 text-rose-700 transition hover:bg-rose-100 cursor-pointer"
+                              >
+                                <Trash2 size={13} />
+                              </button>
+                            )}
                           </div>
                         </td>
                       </tr>
@@ -1340,18 +1343,20 @@ export function SupplyClient({
                         >
                           <Pencil size={14} />
                         </button>
-                        <button
-                          type="button"
-                          title="Delete listing"
-                          aria-label={`Delete ${l.siteName} ${l.grade}`}
-                          onClick={() => {
-                            setDeleteError(null);
-                            setDeleteTarget(l);
-                          }}
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-[4px] border border-rose-200 bg-rose-50 text-rose-700 cursor-pointer"
-                        >
-                          <Trash2 size={14} />
-                        </button>
+                        {(l.requestCount ?? l.pendingCount) === 0 && l.approvedKg === 0 && (
+                          <button
+                            type="button"
+                            title="Delete listing"
+                            aria-label={`Delete ${l.siteName} ${l.grade}`}
+                            onClick={() => {
+                              setDeleteError(null);
+                              setDeleteTarget(l);
+                            }}
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-[4px] border border-rose-200 bg-rose-50 text-rose-700 cursor-pointer"
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        )}
                       </div>
                     </div>
                   </div>
