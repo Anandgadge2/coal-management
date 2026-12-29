@@ -21,6 +21,7 @@ interface DataTableProps<T> {
   emptyMessage?: string;
   headerSlot?: React.ReactNode;
   srNoLabel?: string;
+  showSrNo?: boolean;
 }
 
 export function DataTable<T>({
@@ -31,6 +32,7 @@ export function DataTable<T>({
   emptyMessage = 'No records match your current filters.',
   headerSlot,
   srNoLabel = 'Sr. No.',
+  showSrNo = true,
 }: DataTableProps<T>) {
   const [sortKey, setSortKey] = useState<string | null>(null);
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
@@ -91,7 +93,9 @@ export function DataTable<T>({
           <table className="w-full border-collapse text-left text-xs">
             <thead className="bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-600">
               <tr className="border-b border-slate-200">
-                <th className="w-16 whitespace-nowrap px-4 py-3 text-center">{srNoLabel}</th>
+                {showSrNo && (
+                  <th className="w-16 whitespace-nowrap px-4 py-3 text-center">{srNoLabel}</th>
+                )}
                 {columns.map((col) => {
                   const sortable = Boolean(col.sortValue);
                   const isActive = sortKey === col.key;
@@ -150,9 +154,11 @@ export function DataTable<T>({
                     key={rowKey(row, absoluteIndex)}
                     className="transition-colors hover:bg-slate-50/70"
                   >
-                    <td className="px-4 py-3.5 text-center font-mono font-semibold text-slate-500 tabular-nums">
-                      {absoluteIndex + 1}
-                    </td>
+                    {showSrNo && (
+                      <td className="px-4 py-3.5 text-center font-mono font-semibold text-slate-500 tabular-nums">
+                        {absoluteIndex + 1}
+                      </td>
+                    )}
                     {columns.map((col) => (
                       <td
                         key={col.key}

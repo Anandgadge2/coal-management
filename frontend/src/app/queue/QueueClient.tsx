@@ -12,6 +12,7 @@ import {
   Search,
   Check,
   X,
+  Eye,
   ExternalLink,
   RotateCcw,
 } from 'lucide-react';
@@ -19,6 +20,7 @@ import { useDebouncedValue } from '@/lib/useDebouncedValue';
 import { StatusBadge } from '@/components/StatusBadge';
 import { KpiCard, KpiGrid } from '@/components/KpiCard';
 import { DataTable, type ColumnDef } from '@/components/DataTable';
+import { RecordDetailModal } from '@/components/RecordDetailModal';
 import { formatShortId, formatTonnes } from '@/domain/format';
 
 const DecisionDialog = dynamic(
@@ -65,6 +67,7 @@ export function QueueClient({
   const [reason, setReason] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [selected, setSelected] = useState<QueueRow | null>(null);
 
   const [term, search] = useState('');
   const debouncedTerm = useDebouncedValue(term, 250);
@@ -183,71 +186,69 @@ export function QueueClient({
           const isHead = row.state === 'pending' && row.seq === headPendingSeq;
           const hasShortfall = row.state === 'pending' && row.requestedKg > remainingKg;
 
-          if (row.state === 'pending') {
-            return (
-              <div className="inline-flex items-center justify-end gap-1.5">
-                <button
-                  type="button"
-                  disabled={!isHead || hasShortfall}
-                  onClick={() => {
-                    setError(null);
-                    setReason('');
-                    setDialogTarget({ row, action: 'approve' });
-                  }}
-                  title={
-                    !isHead
-                      ? `Decide #${headPendingSeq} first`
-                      : hasShortfall
-                        ? 'Insufficient supply for full approval'
-                        : `Approve receipt #${row.seq}`
-                  }
-                  aria-label={`Approve receipt #${row.seq}`}
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-emerald-200 bg-emerald-50 text-emerald-700 transition hover:bg-emerald-100 disabled:pointer-events-none disabled:opacity-40 cursor-pointer"
-                >
-                  <Check size={14} />
-                </button>
-                <button
-                  type="button"
-                  disabled={!isHead}
-                  onClick={() => {
-                    setError(null);
-                    setReason('');
-                    setDialogTarget({ row, action: 'reject' });
-                  }}
-                  title={
-                    !isHead
-                      ? `Decide #${headPendingSeq} first`
-                      : `Reject receipt #${row.seq}`
-                  }
-                  aria-label={`Reject receipt #${row.seq}`}
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-rose-200 bg-rose-50 text-rose-700 transition hover:bg-rose-100 disabled:pointer-events-none disabled:opacity-40 cursor-pointer"
-                >
-                  <X size={14} />
-                </button>
-              </div>
-            );
-          }
-
-          if (row.allocationId) {
-            return (
-              <Link
-                href={`/allocations/${row.allocationId}`}
-                title={`View allocation for #${row.seq}`}
-                aria-label={`View allocation for receipt #${row.seq}`}
-                className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-700 transition hover:border-[#f59723] hover:text-[#f59723]"
-              >
-                <ExternalLink size={14} />
-              </Link>
-            );
-          }
-
           return (
-            <span
-              className="inline-block max-w-[160px] truncate text-xs text-[var(--muted)]"
-              title={row.reason ?? undefined}
-            >
-              {row.reason || '—'}
-            </span>
+            <div className="inline-flex items-center justify-end gap-1.5">
+              <button
+                type="button"
+                onClick={() => setSelected(row)}
+                title={`View details for #${row.seq}`}
+                aria-label={`View details for receipt #${row.seq}`}
+                className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-700 transition hover:border-[#f59723] hover:text-[#f59723] cursor-pointer"
+              >
+                <Eye size={14} />
+              </button>
+              {row.state === 'pending' ? (
+                <>
+                  <button
+                    type="button"
+                    disabled={!isHead || hasShortfall}
+                    onClick={() => {
+                      setError(null);
+                      setReason('');
+                      setDialogTarget({ row, action: 'approve' });
+                    }}
+                    title={
+                      !isHead
+                        ? `Decide #${headPendingSeq} first`
+                        : hasShortfall
+                          ? 'Insufficient supply for full approval'
+                          : `Approve receipt #${row.seq}`
+                    }
+                    aria-label={`Approve receipt #${row.seq}`}
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-emerald-200 bg-emerald-50 text-emerald-700 transition hover:bg-emerald-100 disabled:pointer-events-none disabled:opacity-40 cursor-pointer"
+                  >
+                    <Check size={14} />
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!isHead}
+                    onClick={() => {
+                      setError(null);
+                      setReason('');
+                      setDialogTarget({ row, action: 'reject' });
+                    }}
+                    title={
+                      !isHead
+                        ? `Decide #${headPendingSeq} first`
+                        : `Reject receipt #${row.seq}`
+                    }
+                    aria-label={`Reject receipt #${row.seq}`}
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-rose-200 bg-rose-50 text-rose-700 transition hover:bg-rose-100 disabled:pointer-events-none disabled:opacity-40 cursor-pointer"
+                  >
+                    <X size={14} />
+                  </button>
+                </>
+              ) : row.allocationId ? (
+                <Link
+                  href={`/allocations/${row.allocationId}`}
+                  title={`View allocation for #${row.seq}`}
+                  aria-label={`View allocation for receipt #${row.seq}`}
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-700 transition hover:border-[#f59723] hover:text-[#f59723]"
+                >
+                  <ExternalLink size={14} />
+                </Link>
+              ) : null}
+            </div>
           );
         },
       },
@@ -405,7 +406,7 @@ export function QueueClient({
         rows={visible}
         columns={columns}
         rowKey={(row) => row.id}
-        srNoLabel="Sr. No."
+        showSrNo={false}
         pageSize={10}
         emptyMessage="No matching receipts found."
         headerSlot={
@@ -496,6 +497,59 @@ export function QueueClient({
                 </button>
               )}
           </div>
+        }
+      />
+
+      <RecordDetailModal
+        open={selected !== null}
+        title={selected ? `Receipt #${selected.seq}` : ''}
+        subtitle={selected?.buyerName}
+        badge={
+          selected ? (
+            <StatusBadge
+              label={selected.state}
+              tone={
+                selected.state === 'approved'
+                  ? 'success'
+                  : selected.state === 'rejected'
+                    ? 'blocked'
+                    : selected.seq === headPendingSeq
+                      ? 'accent'
+                      : 'neutral'
+              }
+            />
+          ) : null
+        }
+        href={selected?.allocationId ? `/allocations/${selected.allocationId}` : undefined}
+        hrefLabel="View Allocation"
+        onClose={() => setSelected(null)}
+        fields={
+          selected
+            ? [
+                { label: 'Receipt ID', value: selected.id, mono: true, fullWidth: true },
+                { label: 'Sequence', value: `#${selected.seq}`, mono: true },
+                { label: 'Requested', value: formatTonnes(selected.requestedKg), mono: true },
+                { label: 'Buyer', value: selected.buyerName, fullWidth: true },
+                { label: 'Site', value: listing.siteName },
+                {
+                  label: 'Received',
+                  value: new Date(selected.receivedAt).toLocaleString('en-IN', {
+                    timeZone: 'Asia/Kolkata',
+                    dateStyle: 'medium',
+                    timeStyle: 'short',
+                  }),
+                },
+                { label: 'Version', value: `v${selected.version}`, mono: true },
+                {
+                  label: 'Allocation ID',
+                  value: selected.allocationId ?? 'Not allocated',
+                  mono: Boolean(selected.allocationId),
+                },
+                ...(selected.reason
+                  ? [{ label: 'Decision Reason', value: selected.reason, fullWidth: true }]
+                  : []),
+              ]
+            : []
         }
       />
 
