@@ -547,13 +547,13 @@ export function SupplyClient({
         <button
           className="primary"
           onClick={() => {
-            setShowForm(!showForm);
             setError(null);
             setNotice(null);
+            setShowForm(true);
           }}
         >
-          {showForm ? <X size={18} /> : <Plus size={18} />}
-          {showForm ? 'Close form' : 'New supply draft'}
+          <Plus size={18} />
+          New supply draft
         </button>
       </div>
       {notice ? (
@@ -574,14 +574,56 @@ export function SupplyClient({
       ) : null}
 
       {showForm ? (
-        <form
-          onSubmit={handleCreateDraft}
-          className="rounded-[var(--radius)] border border-[var(--line)] bg-[var(--surface)] p-6 space-y-4"
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="create-supply-draft-title"
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/65 p-4 backdrop-blur-xs"
+          onClick={() => {
+            if (!saving) setShowForm(false);
+          }}
         >
-          <h2 className="text-base font-semibold text-[var(--ink)]">
-            Create monthly supply draft
-          </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <form
+            onSubmit={handleCreateDraft}
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-[12px] border border-[var(--line)] bg-[var(--surface)] shadow-2xl"
+          >
+            <div className="flex items-start justify-between gap-4 border-b border-[var(--line)] px-6 py-4">
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--accent)]">
+                  Supply listing
+                </p>
+                <h2
+                  id="create-supply-draft-title"
+                  className="mt-0.5 text-lg font-bold text-[var(--ink)]"
+                >
+                  Create monthly supply draft
+                </h2>
+                <p className="mt-0.5 text-xs text-[var(--muted)]">
+                  Save as draft first, then publish so buyers can submit requests on Offers.
+                </p>
+              </div>
+              <button
+                type="button"
+                aria-label="Close dialog"
+                disabled={saving}
+                onClick={() => setShowForm(false)}
+                className="inline-flex h-8 w-8 items-center justify-center rounded-[6px] border border-[var(--line)] text-[var(--muted)] transition hover:bg-[var(--surface-elevated)] hover:text-[var(--ink)] disabled:opacity-50 cursor-pointer"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <div className="space-y-4 px-6 py-5">
+              {error ? (
+                <div
+                  role="alert"
+                  className="rounded-[8px] border border-[#F8CECC] bg-[var(--blocked-bg)] px-4 py-2.5 text-xs font-semibold text-[var(--blocked-fg)]"
+                >
+                  {error}
+                </div>
+              ) : null}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1.5">
               <label
                 htmlFor="supply-site"
@@ -696,23 +738,27 @@ export function SupplyClient({
             </div>
           </div>
 
-          <div className="flex justify-end gap-3 pt-2">
-            <button
-              type="button"
-              onClick={() => setShowForm(false)}
-              className="min-h-[44px] rounded-[var(--radius-control)] border border-[var(--line)] px-4 text-sm font-medium text-[var(--ink)]"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={saving}
-              className="min-h-[44px] rounded-[var(--radius-control)] bg-[var(--accent)] px-5 text-sm font-medium text-white hover:bg-[var(--accent-hover)] disabled:opacity-50"
-            >
-              {saving ? 'Saving...' : 'Save draft'}
-            </button>
-          </div>
-        </form>
+            </div>
+
+            <div className="flex items-center justify-end gap-3 border-t border-[var(--line)] bg-[var(--surface-elevated)] px-6 py-4">
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => setShowForm(false)}
+                className="min-h-[42px] rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--surface)] px-4 text-sm font-medium text-[var(--ink)] hover:bg-[var(--surface-elevated)] disabled:opacity-50 cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={saving}
+                className="min-h-[42px] rounded-[var(--radius-control)] bg-[var(--accent)] px-5 text-sm font-semibold text-white hover:bg-[var(--accent-hover)] disabled:opacity-50 cursor-pointer"
+              >
+                {saving ? 'Saving...' : 'Save draft'}
+              </button>
+            </div>
+          </form>
+        </div>
       ) : null}
 
       <div className="panorama">
