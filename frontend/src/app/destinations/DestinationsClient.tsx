@@ -1,8 +1,9 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Pencil, Trash2, X, CheckCircle2, AlertCircle } from 'lucide-react';
 import { AppShell } from '@/components/AppShell';
+import { DataTable, type ColumnDef } from '@/components/DataTable';
 import type { ActorSession } from '@/server/auth';
 
 interface DestRow {
@@ -130,6 +131,77 @@ export function DestinationsClient({ actor }: { actor: ActorSession }) {
     }
   }
 
+  const columns = useMemo<ColumnDef<DestRow>[]>(() => {
+    const base: ColumnDef<DestRow>[] = [
+      {
+        key: 'name',
+        label: 'Name',
+        sortValue: (d) => d.name,
+        render: (d) => <span className="font-semibold">{d.name}</span>,
+      },
+      {
+        key: 'buyer_name',
+        label: 'Buyer',
+        sortValue: (d) => d.buyer_name,
+        render: (d) => d.buyer_name,
+      },
+      {
+        key: 'address',
+        label: 'Address',
+        sortValue: (d) => d.address,
+        render: (d) => <span className="text-xs">{d.address}</span>,
+      },
+      {
+        key: 'district_code',
+        label: 'District',
+        sortValue: (d) => d.district_code ?? '',
+        render: (d) => <span className="text-xs">{d.district_code || '—'}</span>,
+      },
+      {
+        key: 'active',
+        label: 'Status',
+        sortValue: (d) => (d.active ? 'Active' : 'Inactive'),
+        render: (d) => (d.active ? 'Active' : 'Inactive'),
+      },
+    ];
+
+    if (canCreate) {
+      base.push({
+        key: 'actions',
+        label: 'Actions',
+        align: 'right',
+        className: 'whitespace-nowrap',
+        render: (d) => (
+          <div className="inline-flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => openEdit(d)}
+              title="Edit destination"
+              aria-label={`Edit ${d.name}`}
+              className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-700 transition hover:border-[#f59723] hover:text-[#f59723] cursor-pointer"
+            >
+              <Pencil size={14} />
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setDeleteError(null);
+                setDeleteTarget(d);
+              }}
+              title="Delete destination"
+              aria-label={`Delete ${d.name}`}
+              className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-rose-200 bg-rose-50 text-rose-700 transition hover:bg-rose-100 cursor-pointer"
+            >
+              <Trash2 size={14} />
+            </button>
+          </div>
+        ),
+      });
+    }
+
+    return base;
+  }, [canCreate]);
+
   return (
     <AppShell actor={actor} title="Delivery Destinations" subtitle="Buyer-controlled power plants and unloading yards.">
       {notice && (
@@ -154,56 +226,14 @@ export function DestinationsClient({ actor }: { actor: ActorSession }) {
           </button>
         </form>
       )}
-      <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
-        <table className="min-w-full divide-y divide-slate-200 text-sm">
-          <thead className="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
-            <tr>
-              <th className="px-4 py-3">Name</th>
-              <th className="px-4 py-3">Buyer</th>
-              <th className="px-4 py-3">Address</th>
-              <th className="px-4 py-3">District</th>
-              <th className="px-4 py-3">Status</th>
-              {canCreate && <th className="px-4 py-3 text-right">Actions</th>}
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100">
-            {items.length === 0 ? (
-              <tr><td colSpan={canCreate ? 6 : 5} className="px-4 py-10 text-center text-slate-500">No destinations added yet.</td></tr>
-            ) : items.map((d) => (
-              <tr key={d.id}>
-                <td className="px-4 py-3 font-semibold">{d.name}</td>
-                <td className="px-4 py-3">{d.buyer_name}</td>
-                <td className="px-4 py-3 text-xs">{d.address}</td>
-                <td className="px-4 py-3 text-xs">{d.district_code || '—'}</td>
-                <td className="px-4 py-3">{d.active ? 'Active' : 'Inactive'}</td>
-                {canCreate && (
-                  <td className="px-4 py-3 text-right whitespace-nowrap">
-                    <div className="inline-flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => openEdit(d)}
-                        className="inline-flex h-8 items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 hover:border-[#f59723] hover:text-[#f59723] cursor-pointer"
-                      >
-                        <Pencil size={12} /> Edit
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setDeleteError(null);
-                          setDeleteTarget(d);
-                        }}
-                        className="inline-flex h-8 items-center gap-1 rounded-md border border-rose-200 bg-rose-50 px-2.5 text-xs font-semibold text-rose-700 hover:bg-rose-100 cursor-pointer"
-                      >
-                        <Trash2 size={12} /> Delete
-                      </button>
-                    </div>
-                  </td>
-                )}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <DataTable
+        rows={items}
+        columns={columns}
+        rowKey={(d) => d.id}
+        srNoLabel="Sr. No."
+        pageSize={10}
+        emptyMessage="No destinations added yet."
+      />
 
       {/* Edit Modal */}
       {editing && (
