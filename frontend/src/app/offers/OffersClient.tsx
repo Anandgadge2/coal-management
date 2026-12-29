@@ -87,6 +87,19 @@ function formatDateIST(value: string): string {
   });
 }
 
+function formatPolicyLabel(raw: string): string {
+  if (!raw) return '—';
+  const match = raw.match(/^(fixed|rolling)_(\d+)d(?:_v\d+)?$/i);
+  if (match && match[1] && match[2]) {
+    const mode = match[1].charAt(0).toUpperCase() + match[1].slice(1).toLowerCase();
+    return `${mode} (${match[2]}-day window)`;
+  }
+  return raw
+    .replace(/_v\d+$/i, '')
+    .replace(/_/g, ' ')
+    .replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
 export function OffersClient({
   listings,
   initialRequests,
@@ -397,7 +410,7 @@ export function OffersClient({
               <option value="">All policies</option>
               {policyOptions.map((p) => (
                 <option key={p} value={p}>
-                  {p}
+                  {formatPolicyLabel(p)}
                 </option>
               ))}
             </select>
@@ -547,8 +560,8 @@ export function OffersClient({
                           <div className="font-semibold text-white">
                             {offer.siteName}
                           </div>
-                          <div className="font-mono text-[11px] text-neutral-500">
-                            {offer.policyVersion}
+                          <div className="text-[11px] text-neutral-500">
+                            {formatPolicyLabel(offer.policyVersion)}
                           </div>
                         </td>
                         <td className="px-4 py-3.5 whitespace-nowrap">
@@ -959,14 +972,8 @@ export function OffersClient({
                   value: formatDateIST(detailOffer.closeAt),
                 },
                 {
-                  label: 'Policy Version',
-                  value: detailOffer.policyVersion,
-                  mono: true,
-                },
-                {
-                  label: 'Full Reference UUID',
-                  value: detailOffer.id,
-                  mono: true,
+                  label: 'Allocation Policy',
+                  value: formatPolicyLabel(detailOffer.policyVersion),
                   fullWidth: true,
                 },
               ]
@@ -1036,12 +1043,6 @@ export function OffersClient({
                     detailReceipt.state === 'pending'
                       ? 'Pending tonnes are not guaranteed stock until approved.'
                       : detailReceipt.reason || 'Decided by supplier',
-                  fullWidth: true,
-                },
-                {
-                  label: 'Full Reference UUID',
-                  value: detailReceipt.id,
-                  mono: true,
                   fullWidth: true,
                 },
               ]

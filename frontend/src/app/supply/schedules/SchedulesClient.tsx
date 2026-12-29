@@ -1380,11 +1380,6 @@ export function SchedulesClient({ actor }: { actor: ActorSession }) {
                   label: 'Scheduled (Integer kg)',
                   value: `${Number(detailTarget.scheduled_kg || 0).toLocaleString('en-IN')} kg`,
                   mono: true,
-                },
-                {
-                  label: 'Full Reference UUID',
-                  value: detailTarget.id,
-                  mono: true,
                   fullWidth: true,
                 },
               ]
