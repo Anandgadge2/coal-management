@@ -4,11 +4,11 @@ import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
   AlertCircle,
-  ArrowRight,
   Boxes,
   CalendarDays,
   CheckCircle2,
   Clock3,
+  Eye,
   MapPin,
   Pencil,
   Plus,
@@ -19,6 +19,7 @@ import {
 import { useDebouncedValue } from '@/lib/useDebouncedValue';
 import { KpiCard, KpiGrid } from '@/components/KpiCard';
 import { PaginationBar } from '@/components/PaginationBar';
+import { RecordDetailModal } from '@/components/RecordDetailModal';
 
 export interface SiteRow {
   id: string;
@@ -53,6 +54,7 @@ export function SitesClient({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const [selected, setSelected] = useState<SiteRow | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<SiteRow | null>(null);
   const [deleteBusy, setDeleteBusy] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
@@ -254,6 +256,7 @@ export function SitesClient({
           <table className="min-w-full divide-y divide-white/10 text-sm">
             <thead className="bg-[#0a0a0a] text-left text-[10px] font-bold uppercase tracking-[0.16em] text-neutral-400">
               <tr>
+                <th className="w-16 px-4 py-3.5 text-center">Sr. No.</th>
                 <th className="px-5 py-3.5">Code</th>
                 <th className="px-5 py-3.5">Site / Siding Name</th>
                 <th className="px-5 py-3.5">Supplier Org</th>
@@ -266,14 +269,26 @@ export function SitesClient({
             <tbody className="divide-y divide-white/8">
               {filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="px-5 py-12 text-center text-xs text-neutral-400">
+                  <td colSpan={8} className="px-5 py-12 text-center text-xs text-neutral-400">
                     No sites match your search. Click <strong>Add Site</strong> to create one.
                   </td>
                 </tr>
               ) : (
-                filtered.slice((page - 1) * pageSize, page * pageSize).map((s) => (
+                filtered.slice((page - 1) * pageSize, page * pageSize).map((s, idx) => (
                   <tr key={s.id} className="hover:bg-white/[0.03] transition">
-                    <td className="px-5 py-4 font-mono font-bold text-[#f59723]">{s.code}</td>
+                    <td className="px-4 py-4 text-center font-mono text-xs text-neutral-400 tabular-nums">
+                      {(page - 1) * pageSize + idx + 1}
+                    </td>
+                    <td className="px-5 py-4">
+                      <button
+                        type="button"
+                        onClick={() => setSelected(s)}
+                        title={`View details for ${s.code}`}
+                        className="font-mono font-bold text-[#f59723] underline-offset-4 hover:underline cursor-pointer"
+                      >
+                        {s.code}
+                      </button>
+                    </td>
                     <td className="px-5 py-4 font-semibold text-white">{s.name}</td>
                     <td className="px-5 py-4 text-xs text-neutral-400">{s.supplier_name}</td>
                     <td className="px-5 py-4 text-center font-mono text-white">
@@ -284,15 +299,26 @@ export function SitesClient({
                     </td>
                     <td className="px-5 py-4 font-mono text-xs text-neutral-400">{s.timezone}</td>
                     <td className="px-5 py-4 text-right whitespace-nowrap">
-                      <div className="inline-flex items-center gap-2">
+                      <div className="inline-flex items-center justify-end gap-1">
+                        <button
+                          type="button"
+                          onClick={() => setSelected(s)}
+                          title="View details"
+                          aria-label={`View details for ${s.name}`}
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-md text-neutral-300 transition hover:bg-white/10 hover:text-[#f59723] cursor-pointer"
+                        >
+                          <Eye size={15} />
+                        </button>
                         {canCreate && (
                           <>
                             <button
                               type="button"
                               onClick={() => openEdit(s)}
-                              className="inline-flex h-8 items-center gap-1 border border-white/15 bg-black/40 px-2.5 text-[11px] font-semibold text-neutral-200 transition hover:border-[#f59723] hover:text-[#f59723] cursor-pointer"
+                              title="Edit site"
+                              aria-label={`Edit ${s.name}`}
+                              className="inline-flex h-8 w-8 items-center justify-center rounded-md text-neutral-300 transition hover:bg-white/10 hover:text-[#f59723] cursor-pointer"
                             >
-                              <Pencil size={12} /> Edit
+                              <Pencil size={15} />
                             </button>
                             <button
                               type="button"
@@ -300,17 +326,21 @@ export function SitesClient({
                                 setDeleteError(null);
                                 setDeleteTarget(s);
                               }}
-                              className="inline-flex h-8 items-center gap-1 border border-rose-500/35 bg-rose-950/20 px-2.5 text-[11px] font-semibold text-rose-300 transition hover:bg-rose-500/20 hover:text-rose-200 cursor-pointer"
+                              title="Delete site"
+                              aria-label={`Delete ${s.name}`}
+                              className="inline-flex h-8 w-8 items-center justify-center rounded-md text-rose-400 transition hover:bg-rose-500/15 hover:text-rose-300 cursor-pointer"
                             >
-                              <Trash2 size={12} /> Delete
+                              <Trash2 size={15} />
                             </button>
                           </>
                         )}
                         <Link
                           href="/supply/schedules"
-                          className="inline-flex h-8 items-center gap-1 border border-[#f59723]/40 bg-[#f59723]/10 px-2.5 text-[11px] font-bold uppercase tracking-wider text-[#f59723] hover:bg-[#f59723] hover:text-black"
+                          title="View schedules"
+                          aria-label={`View schedules for ${s.name}`}
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-md text-[#f59723] transition hover:bg-[#f59723]/15 hover:text-[#e0820f]"
                         >
-                          Schedules <ArrowRight size={12} />
+                          <CalendarDays size={15} />
                         </Link>
                       </div>
                     </td>
@@ -327,6 +357,29 @@ export function SitesClient({
           onPageChange={setPage}
         />
       </div>
+
+      {/* Site Details Modal */}
+      <RecordDetailModal
+        open={selected !== null}
+        title={selected?.code ?? ''}
+        subtitle={selected?.name}
+        onClose={() => setSelected(null)}
+        href="/supply/schedules"
+        hrefLabel="View Schedules"
+        fields={
+          selected
+            ? [
+                { label: 'Site ID', value: selected.id, mono: true, fullWidth: true },
+                { label: 'Site Code', value: selected.code, mono: true },
+                { label: 'Timezone', value: selected.timezone, mono: true },
+                { label: 'Site / Siding Name', value: selected.name, fullWidth: true },
+                { label: 'Supplier Organisation', value: selected.supplier_name, fullWidth: true },
+                { label: 'Supply Listings', value: selected.listing_count, mono: true },
+                { label: 'Monthly Schedules', value: selected.schedule_count, mono: true },
+              ]
+            : []
+        }
+      />
 
       {/* Add / Edit Site Modal */}
       {showModal && (
