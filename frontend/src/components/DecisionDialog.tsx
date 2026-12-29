@@ -39,21 +39,29 @@ export function DecisionDialog({
   onClose: () => void;
 }) {
   const closeBtnRef = useRef<HTMLButtonElement>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const onCloseRef = useRef(onClose);
+  const savingRef = useRef(saving);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+    savingRef.current = saving;
+  });
 
   useEffect(() => {
     if (!open) return;
     const prevFocus = document.activeElement as HTMLElement | null;
-    closeBtnRef.current?.focus();
+    (textareaRef.current ?? closeBtnRef.current)?.focus();
 
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !saving) onClose();
+      if (e.key === 'Escape' && !savingRef.current) onCloseRef.current();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => {
       window.removeEventListener('keydown', onKeyDown);
       prevFocus?.focus?.();
     };
-  }, [open, saving, onClose]);
+  }, [open]);
 
   if (!open) return null;
 
@@ -111,6 +119,7 @@ export function DecisionDialog({
             Decision reason {reasonRequired ? <span className="text-[var(--blocked-fg)]">*</span> : '(optional)'}
           </label>
           <textarea
+            ref={textareaRef}
             id="decision-reason"
             rows={3}
             disabled={saving}
@@ -121,7 +130,7 @@ export function DecisionDialog({
                 ? 'State the reason shown to the buyer (min 3 characters)...'
                 : 'Optional note for audit trail...'
             }
-            className="w-full rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--ink)]"
+            className="w-full rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--ink)] focus:border-[var(--accent)] focus:outline-none"
           />
         </div>
 
