@@ -3,6 +3,8 @@ import { requireAnyPermission } from '@/server/auth';
 import { withTransaction } from '@/server/db';
 import { jsonError, jsonOk, readJsonBody } from '@/server/http';
 import { computeAdjustedDeadline } from '@/domain/fifo';
+import { getSiteToday, summarizeAllocation } from '@/domain/quota';
+import type { BucketInput } from '@/domain/types';
 
 /**
  * FIFO matching engine (A17, A18, A19):
@@ -44,7 +46,11 @@ export async function POST(req: Request) {
 
       let matchedCount = 0;
       let skippedCount = 0;
+      let quotaBlockedCount = 0;
+      const quotaWarnings: string[] = [];
       const createdTrips: Array<{ assignmentId: string; tripId: string; shortRef: string }> = [];
+      // Track in-batch quota reserved per allocation so two trucks in one run can't over-allocate
+      const batchReservedByAlloc = new Map<string, bigint>();
 
       for (const entry of entriesRes.rows) {
         const prefsRes = await tx.query<{ destination_id: string; rank: number }>(
@@ -53,27 +59,33 @@ export async function POST(req: Request) {
         );
 
         let matched = false;
+        let sawQuotaShortfall = false;
+        let sawFrozenAllocation = false;
         for (const pref of prefsRes.rows) {
           const bkRes = await tx.query<{
             id: string;
             reference: string;
             allocation_id: string;
             site_id: string;
+            timezone: string;
+            frozen: boolean;
             from_day: string;
             to_day: string;
             requested_kg: string;
             assigned_kg: string;
           }>(
             `SELECT tb.id, tb.reference, tb.allocation_id, al.site_id,
+                    s.timezone, al.frozen,
                     tb.from_day::text, tb.to_day::text, tb.requested_kg::text,
                     COALESCE(SUM(a.planned_kg) FILTER (WHERE a.state IN ('active', 'arrived', 'admitted')), 0)::text AS assigned_kg
              FROM transport_bookings tb
              JOIN allocations al ON al.id = tb.allocation_id
+             JOIN sites s ON s.id = al.site_id
              LEFT JOIN assignments a ON a.booking_id = tb.id
              WHERE tb.status = 'open'
                AND tb.destination_id = $1
                AND (tb.point_pool_id IS NULL OR tb.point_pool_id = $2)
-             GROUP BY tb.id, al.site_id
+             GROUP BY tb.id, al.site_id, s.timezone, al.frozen
              HAVING tb.requested_kg > COALESCE(SUM(a.planned_kg) FILTER (WHERE a.state IN ('active', 'arrived', 'admitted')), 0)
              ORDER BY tb.opened_at ASC NULLS LAST, tb.id ASC
              LIMIT 1`,
@@ -83,12 +95,73 @@ export async function POST(req: Request) {
           const booking = bkRes.rows[0];
           if (!booking) continue;
 
+          if (booking.frozen) {
+            sawFrozenAllocation = true;
+            quotaWarnings.push(`Booking ${booking.reference}: allocation is frozen.`);
+            continue;
+          }
+
           const remainingKg = BigInt(booking.requested_kg) - BigInt(booking.assigned_kg);
           const capKg = BigInt(entry.capacity_kg);
           const plannedKg = remainingKg < capKg ? remainingKg : capKg;
           const now = new Date();
           const deadline = computeAdjustedDeadline(now, []);
           const serviceDay = now.toISOString().slice(0, 10);
+
+          // Pre-dispatch Daily Quota Bucket Guard (matches /api/v1/gate/verify logic)
+          const bucketRes = await tx.query<{
+            id: string;
+            service_day: string;
+            expires_on: string;
+            released_kg: string;
+            held_kg: string;
+            lifted_kg: string;
+            expired_kg: string;
+          }>(
+            `SELECT id, service_day::text, expires_on::text, released_kg::text,
+                    held_kg::text, lifted_kg::text, expired_kg::text
+             FROM buckets
+             WHERE allocation_id = $1
+             ORDER BY service_day ASC`,
+            [booking.allocation_id],
+          );
+
+          const buckets: BucketInput[] = bucketRes.rows.map((b) => ({
+            id: b.id,
+            serviceDay: b.service_day,
+            expiresOn: b.expires_on,
+            releasedKg: Number(b.released_kg),
+            heldKg: Number(b.held_kg),
+            liftedKg: Number(b.lifted_kg),
+            expiredKg: Number(b.expired_kg),
+          }));
+
+          const asOfDay = getSiteToday(now, booking.timezone || 'Asia/Kolkata');
+          const summary = summarizeAllocation(buckets, asOfDay);
+
+          // Subtract already-issued trips for this allocation that are not yet admitted/held at gate
+          const pendingTripsRes = await tx.query<{ pending_kg: string }>(
+            `SELECT COALESCE(SUM(planned_kg), 0)::text AS pending_kg
+             FROM trips
+             WHERE allocation_id = $1
+               AND state IN ('assigned', 'pass_issued')`,
+            [booking.allocation_id],
+          );
+          const pendingTripsKg = BigInt(pendingTripsRes.rows[0]?.pending_kg ?? '0');
+          const batchReservedKg = batchReservedByAlloc.get(booking.allocation_id) ?? 0n;
+          const availableTodayKg =
+            BigInt(summary.freeKg) - pendingTripsKg - batchReservedKg;
+
+          if (availableTodayKg < plannedKg) {
+            sawQuotaShortfall = true;
+            quotaBlockedCount++;
+            const availT = (Number(availableTodayKg > 0n ? availableTodayKg : 0n) / 1000).toFixed(3);
+            const needT = (Number(plannedKg) / 1000).toFixed(3);
+            quotaWarnings.push(
+              `Booking ${booking.reference} skipped for #${entry.seq} (${entry.plate_no}): only ${availT} t available today vs ${needT} t planned load.`,
+            );
+            continue;
+          }
 
           // 1. Ensure carrier has an active nomination against the booking's allocation
           let nominationId: string | null = null;
@@ -185,6 +258,12 @@ export async function POST(req: Request) {
             createdTrips.push({ assignmentId, tripId, shortRef });
           }
 
+          // Reserve planned load within this matching batch
+          batchReservedByAlloc.set(
+            booking.allocation_id,
+            (batchReservedByAlloc.get(booking.allocation_id) ?? 0n) + plannedKg,
+          );
+
           matched = true;
           matchedCount++;
           break;
@@ -192,14 +271,26 @@ export async function POST(req: Request) {
 
         if (!matched) {
           skippedCount++;
+          const reasonCode = sawQuotaShortfall
+            ? 'INSUFFICIENT_DAILY_QUOTA'
+            : sawFrozenAllocation
+              ? 'ALLOCATION_FROZEN'
+              : 'NO_OPEN_BOOKING_FOR_PREFERENCES';
           await tx.query(
-            `INSERT INTO match_decisions (entry_id, reason_code) VALUES ($1, 'NO_OPEN_BOOKING_FOR_PREFERENCES')`,
-            [entry.id],
+            `INSERT INTO match_decisions (entry_id, reason_code) VALUES ($1, $2)`,
+            [entry.id, reasonCode],
           );
         }
       }
 
-      return { matchedCount, skippedCount, inspected: entriesRes.rows.length, createdTrips };
+      return {
+        matchedCount,
+        skippedCount,
+        quotaBlockedCount,
+        quotaWarnings,
+        inspected: entriesRes.rows.length,
+        createdTrips,
+      };
     });
 
     return jsonOk(result);

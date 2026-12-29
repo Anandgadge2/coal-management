@@ -144,6 +144,8 @@ export function AssignmentsClient({
         message?: string;
         matchedCount?: number;
         skippedCount?: number;
+        quotaBlockedCount?: number;
+        quotaWarnings?: string[];
         inspected?: number;
         createdTrips?: Array<{ shortRef: string }>;
       };
@@ -154,15 +156,19 @@ export function AssignmentsClient({
       const matched = data.matchedCount ?? 0;
       const skipped = data.skippedCount ?? 0;
       const inspected = data.inspected ?? 0;
+      const quotaBlocked = data.quotaBlockedCount ?? 0;
+      const firstWarning = data.quotaWarnings?.[0];
       const refs = (data.createdTrips ?? []).map((t) => t.shortRef).join(', ');
       if (matched > 0) {
         setNotice(
-          `Matched ${matched} truck(s) and issued QR pass(es)${refs ? `: ${refs}` : ''}.${skipped > 0 ? ` ${skipped} skipped (no matching open booking).` : ''}`,
+          `Matched ${matched} truck(s) and issued QR pass(es)${refs ? `: ${refs}` : ''}.${skipped > 0 ? ` ${skipped} skipped.` : ''}${firstWarning ? ` Note: ${firstWarning}` : ''}`,
         );
       } else if (inspected === 0) {
         setNotice(
           'No waiting trucks found in the FIFO queue. Check in a vehicle on /queue/check-in first.',
         );
+      } else if (quotaBlocked > 0 && firstWarning) {
+        setError(`Match held to prevent gate denial — ${firstWarning}`);
       } else {
         setNotice(
           `Checked ${inspected} waiting truck(s) — 0 matched. Make sure an open transport booking matches their 3 destination preferences.`,
