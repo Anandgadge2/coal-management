@@ -8,13 +8,13 @@ import { computeAdjustedDeadline } from '@/domain/fifo';
  * FIFO matching engine (A17, A18, A19):
  * 1. Locks waiting queue entries in strict sequence order.
  * 2. Matches each truck's ranked preferences (1..3) to oldest open booking.
- * 3. Atomically creates/ensures carrier nomination, trip row, QR pass (hashed token digest),
- *    assignment linked to trip_id, and an in-app notification for the driver.
+ * 3. Atomically ensures carrier nomination, creates trip row, generates QR pass
+ *    (short_ref + SHA-256 token_digest), links assignment.trip_id, and notifies driver.
  * 4. Logs skip reasons for unmatched earlier trucks without changing their FIFO position.
  */
 export async function POST(req: Request) {
   try {
-    await requireAnyPermission(['queue.decide', 'roles.manage']);
+    const actor = await requireAnyPermission(['queue.decide', 'roles.manage']);
     const body = await readJsonBody<{ poolId?: string }>(req).catch(() => ({ poolId: undefined }));
 
     const result = await withTransaction(async (tx) => {
@@ -44,7 +44,7 @@ export async function POST(req: Request) {
 
       let matchedCount = 0;
       let skippedCount = 0;
-      const createdTrips: Array<{ assignmentId: string; tripId: string; tripCode: string }> = [];
+      const createdTrips: Array<{ assignmentId: string; tripId: string; shortRef: string }> = [];
 
       for (const entry of entriesRes.rows) {
         const prefsRes = await tx.query<{ destination_id: string; rank: number }>(
@@ -58,17 +58,22 @@ export async function POST(req: Request) {
             id: string;
             reference: string;
             allocation_id: string;
+            site_id: string;
+            from_day: string;
+            to_day: string;
             requested_kg: string;
             assigned_kg: string;
           }>(
-            `SELECT tb.id, tb.reference, tb.allocation_id, tb.requested_kg::text,
+            `SELECT tb.id, tb.reference, tb.allocation_id, al.site_id,
+                    tb.from_day::text, tb.to_day::text, tb.requested_kg::text,
                     COALESCE(SUM(a.planned_kg) FILTER (WHERE a.state IN ('active', 'arrived', 'admitted')), 0)::text AS assigned_kg
              FROM transport_bookings tb
+             JOIN allocations al ON al.id = tb.allocation_id
              LEFT JOIN assignments a ON a.booking_id = tb.id
              WHERE tb.status = 'open'
                AND tb.destination_id = $1
                AND (tb.point_pool_id IS NULL OR tb.point_pool_id = $2)
-             GROUP BY tb.id
+             GROUP BY tb.id, al.site_id
              HAVING tb.requested_kg > COALESCE(SUM(a.planned_kg) FILTER (WHERE a.state IN ('active', 'arrived', 'admitted')), 0)
              ORDER BY tb.opened_at ASC NULLS LAST, tb.id ASC
              LIMIT 1`,
@@ -83,66 +88,85 @@ export async function POST(req: Request) {
           const plannedKg = remainingKg < capKg ? remainingKg : capKg;
           const now = new Date();
           const deadline = computeAdjustedDeadline(now, []);
+          const serviceDay = now.toISOString().slice(0, 10);
 
-          // Ensure carrier has an active nomination against the booking's allocation
+          // 1. Ensure carrier has an active nomination against the booking's allocation
           let nominationId: string | null = null;
           const nomRes = await tx.query<{ id: string }>(
-            `SELECT id FROM nominations WHERE allocation_id = $1 AND carrier_id = $2 LIMIT 1`,
+            `SELECT id FROM nominations WHERE allocation_id = $1 AND carrier_id = $2 AND active = true LIMIT 1`,
             [booking.allocation_id, entry.carrier_id],
           );
           if (nomRes.rows[0]) {
             nominationId = nomRes.rows[0].id;
           } else {
+            const validFrom = booking.from_day <= serviceDay ? booking.from_day : serviceDay;
+            const validTo = booking.to_day >= validFrom ? booking.to_day : validFrom;
             const newNom = await tx.query<{ id: string }>(
-              `INSERT INTO nominations (allocation_id, carrier_id)
-               VALUES ($1, $2)
+              `INSERT INTO nominations (allocation_id, carrier_id, valid_from, valid_to, active, created_by)
+               VALUES ($1, $2, $3::date, $4::date, true, $5)
                RETURNING id`,
-              [booking.allocation_id, entry.carrier_id],
+              [booking.allocation_id, entry.carrier_id, validFrom, validTo, actor.userId],
             );
             nominationId = newNom.rows[0]?.id ?? null;
           }
 
-          // Create trip + QR pass atomically when nomination exists
-          let tripId: string | null = null;
-          let tripCode = `TRP-${Date.now().toString(36).toUpperCase()}-${entry.seq}`;
-          if (nominationId) {
-            const serviceDay = now.toISOString().slice(0, 10);
-            const tripRes = await tx.query<{ id: string; code: string }>(
-              `INSERT INTO trips (code, nomination_id, vehicle_id, driver_id, planned_kg, state, service_day)
-               VALUES ($1, $2, $3, $4, $5, 'pass_issued', $6::date)
-               RETURNING id, code`,
-              [tripCode, nominationId, entry.vehicle_id, entry.driver_id, plannedKg.toString(), serviceDay],
-            );
-            const createdTrip = tripRes.rows[0];
-            if (createdTrip) {
-              tripId = createdTrip.id;
-              tripCode = createdTrip.code;
+          if (!nominationId) continue;
 
-              const rawToken = crypto.randomBytes(24).toString('base64url');
-              const tokenDigest = crypto.createHash('sha256').update(rawToken).digest('hex');
-              await tx.query(
-                `INSERT INTO passes (trip_id, mode, nomination_id, vehicle_id, token_digest, valid_from, valid_until)
-                 VALUES ($1, 'trip', $2, $3, $4, $5::timestamptz, $6::timestamptz)`,
-                [tripId, nominationId, entry.vehicle_id, tokenDigest, now.toISOString(), deadline.toISOString()],
-              );
-            }
-          }
+          // 2. Create trip row (matches 001_init.sql schema)
+          const tripRes = await tx.query<{ id: string }>(
+            `INSERT INTO trips (nomination_id, allocation_id, site_id, vehicle_id, driver_id, planned_kg, service_day, state, created_by)
+             VALUES ($1, $2, $3, $4, $5, $6, $7::date, 'pass_issued', $8)
+             RETURNING id`,
+            [
+              nominationId,
+              booking.allocation_id,
+              booking.site_id,
+              entry.vehicle_id,
+              entry.driver_id,
+              plannedKg.toString(),
+              serviceDay,
+              actor.userId,
+            ],
+          );
+          const tripId = tripRes.rows[0]?.id;
+          if (!tripId) continue;
 
+          // 3. Issue QR pass row (matches 001_init.sql schema: short_ref + SHA-256 token_digest + expires_at)
+          const shortRef = `CF-${crypto.randomInt(100000, 999999)}`;
+          const rawToken = crypto.randomBytes(24).toString('base64url');
+          const tokenDigest = crypto.createHash('sha256').update(rawToken).digest('hex');
+          await tx.query(
+            `INSERT INTO passes (trip_id, short_ref, token_digest, expires_at)
+             VALUES ($1, $2, $3, $4::timestamptz)`,
+            [tripId, shortRef, tokenDigest, deadline.toISOString()],
+          );
+
+          // 4. Create assignment linked to trip_id
           const assignRes = await tx.query<{ id: string }>(
             `INSERT INTO assignments (entry_id, booking_id, trip_id, planned_kg, assigned_at, base_deadline, adjusted_deadline, state)
              VALUES ($1, $2, $3, $4, $5::timestamptz, $6::timestamptz, $6::timestamptz, 'active')
              RETURNING id`,
-            [entry.id, booking.id, tripId, plannedKg.toString(), now.toISOString(), deadline.toISOString()],
+            [
+              entry.id,
+              booking.id,
+              tripId,
+              plannedKg.toString(),
+              now.toISOString(),
+              deadline.toISOString(),
+            ],
           );
           const assignmentId = assignRes.rows[0]?.id;
 
-          await tx.query(`UPDATE queue_entries SET status = 'assigned', updated_at = now() WHERE id = $1`, [entry.id]);
+          await tx.query(
+            `UPDATE queue_entries SET status = 'assigned', updated_at = now() WHERE id = $1`,
+            [entry.id],
+          );
           await tx.query(
             `INSERT INTO match_decisions (entry_id, booking_id, reason_code) VALUES ($1, $2, 'MATCHED')`,
             [entry.id, booking.id],
           );
 
-          // Notify assigned driver in-app if linked to a user account
+          // 5. Notify assigned driver in-app if linked to a user account
           if (entry.driver_user_id && assignmentId) {
             await tx.query(
               `INSERT INTO notifications (user_id, event_id, template_key, title, summary, href)
@@ -151,14 +175,14 @@ export async function POST(req: Request) {
               [
                 entry.driver_user_id,
                 `assign-${assignmentId}`,
-                `Trip Assigned: ${tripCode}`,
+                `Trip Assigned: ${shortRef}`,
                 `Vehicle ${entry.plate_no} matched to booking ${booking.reference}. Report within 30 minutes.`,
               ],
             );
           }
 
-          if (assignmentId && tripId) {
-            createdTrips.push({ assignmentId, tripId, tripCode });
+          if (assignmentId) {
+            createdTrips.push({ assignmentId, tripId, shortRef });
           }
 
           matched = true;
