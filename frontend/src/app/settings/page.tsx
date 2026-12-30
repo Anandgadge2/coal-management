@@ -5,6 +5,7 @@ import { requireSessionActor, hasPermission } from '@/server/auth';
 import { query } from '@/server/db';
 import { AppShell } from '@/components/AppShell';
 import { SettingsClient } from './SettingsClient';
+import { SettingsOnboardingPanel, type OrgOption } from './SettingsOnboardingPanel';
 
 export const dynamic = 'force-dynamic';
 
@@ -18,7 +19,7 @@ export default async function SettingsPage() {
 
   const canManageRoles = hasPermission(actor, 'roles.manage');
 
-  const [memRes, rolesRes, orgSetRes, siteRes] = await Promise.all([
+  const [memRes, rolesRes, orgSetRes, siteRes, orgsRes] = await Promise.all([
     query<{
       id: string;
       display_name: string;
@@ -57,6 +58,15 @@ export default async function SettingsPage() {
     query<{ id: string; name: string }>(
       `SELECT id, name FROM sites ORDER BY name ASC LIMIT 1`,
     ),
+    query<OrgOption>(
+      `SELECT o.id, o.name, o.kind, o.status,
+              COALESCE((SELECT COUNT(*) FROM memberships m WHERE m.org_id = o.id), 0)::int AS member_count,
+              COALESCE((SELECT COUNT(*) FROM sites s WHERE s.supplier_id = o.id), 0)::int AS site_count,
+              COALESCE((SELECT COUNT(*) FROM vehicles v WHERE v.carrier_id = o.id), 0)::int AS vehicle_count,
+              COALESCE((SELECT COUNT(*) FROM drivers d WHERE d.carrier_id = o.id), 0)::int AS driver_count
+       FROM organisations o
+       ORDER BY o.name ASC`,
+    ),
   ]);
 
   const orgRow = orgSetRes.rows[0];
@@ -78,7 +88,13 @@ export default async function SettingsPage() {
         ) : undefined
       }
     >
-      <SettingsClient
+      <div className="space-y-5">
+        <SettingsOnboardingPanel
+          orgs={orgsRes.rows}
+          roles={rolesRes.rows.map((r) => ({ key: r.key, name: r.name }))}
+          canManage={actor.membership.role === 'administrator' || canManageRoles}
+        />
+        <SettingsClient
         isAdmin={actor.membership.role === 'administrator' || canManageRoles}
         defaultSiteId={siteRes.rows[0]?.id ?? 'default'}
         defaultSiteName={siteRes.rows[0]?.name ?? 'Talcher Lingaraj Siding'}
@@ -107,6 +123,7 @@ export default async function SettingsPage() {
           active: m.active,
         }))}
       />
+      </div>
     </AppShell>
   );
 }

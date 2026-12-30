@@ -4,12 +4,23 @@ import { query } from '@/server/db';
 import { getSiteToday } from '@/domain/quota';
 import { AppShell } from '@/components/AppShell';
 import { FleetClient } from './FleetClient';
+import {
+  FleetMasterPanel,
+  type CarrierOption,
+  type FleetDriverRow,
+  type FleetVehicleRow,
+} from './FleetMasterPanel';
 
 export const dynamic = 'force-dynamic';
 
 export default async function FleetPage() {
-  const actor = await requireSessionActor(['dispatcher']).catch(() => null);
+  const actor = await requireSessionActor([
+    'dispatcher',
+    'administrator',
+    'supervisor',
+  ]).catch(() => null);
   if (!actor) redirect('/login');
+  const isDispatcher = actor.membership.role === 'dispatcher';
 
   const nomsRes = await query<{
     id: string;
@@ -71,15 +82,49 @@ export default async function FleetPage() {
     [actor.membership.orgId],
   );
 
+  const [masterVehiclesRes, masterDriversRes, carriersRes] = await Promise.all([
+    query<FleetVehicleRow>(
+      `SELECT v.id, v.carrier_id, o.name AS carrier_name, v.plate, v.capacity_kg::text, v.active,
+              COALESCE((SELECT COUNT(*) FROM trips t WHERE t.vehicle_id = v.id), 0)::int AS trip_count,
+              COALESCE((SELECT COUNT(*) FROM queue_entries qe WHERE qe.vehicle_id = v.id), 0)::int AS queue_count
+       FROM vehicles v
+       JOIN organisations o ON o.id = v.carrier_id
+       ${isDispatcher ? 'WHERE v.carrier_id = $1' : ''}
+       ORDER BY v.plate ASC`,
+      isDispatcher ? [actor.membership.orgId] : [],
+    ),
+    query<FleetDriverRow>(
+      `SELECT d.id, d.carrier_id, o.name AS carrier_name, d.driver_code, d.full_name,
+              d.contact_ref, d.active,
+              COALESCE((SELECT COUNT(*) FROM trips t WHERE t.driver_id = d.id), 0)::int AS trip_count,
+              COALESCE((SELECT COUNT(*) FROM queue_entries qe WHERE qe.driver_id = d.id), 0)::int AS queue_count
+       FROM drivers d
+       JOIN organisations o ON o.id = d.carrier_id
+       ${isDispatcher ? 'WHERE d.carrier_id = $1' : ''}
+       ORDER BY d.full_name ASC`,
+      isDispatcher ? [actor.membership.orgId] : [],
+    ),
+    query<CarrierOption>(
+      `SELECT id, name FROM organisations WHERE kind = 'transporter' AND status = 'active' ORDER BY name ASC`,
+    ),
+  ]);
+
   const today = getSiteToday(new Date(), 'Asia/Kolkata');
 
   return (
     <AppShell
       actor={actor}
       title="Fleet dispatch"
-      subtitle="Assign trucks and drivers to nominated allocations, issue trip passes, or revoke unused passes."
+      subtitle="Manage vehicles & drivers, assign trucks to nominated allocations, and manage trip passes."
     >
-      <FleetClient
+      <div className="space-y-6">
+        <FleetMasterPanel
+          initialVehicles={masterVehiclesRes.rows}
+          initialDrivers={masterDriversRes.rows}
+          carriers={carriersRes.rows}
+          isDispatcher={isDispatcher}
+        />
+        <FleetClient
         today={today}
         nominations={nomsRes.rows.map((n) => ({
           id: n.id,
@@ -111,6 +156,7 @@ export default async function FleetPage() {
           passConsumed: Boolean(t.pass_consumed_at),
         }))}
       />
+      </div>
     </AppShell>
   );
 }
