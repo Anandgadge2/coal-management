@@ -12,7 +12,7 @@ export async function PATCH(
   context: { params: Promise<{ id: string }> },
 ) {
   try {
-    const actor = await requireAnyPermission(['roles.manage', 'queue.decide']);
+    const actor = await requireAnyPermission(['settings.manage', 'roles.manage']);
     const { id } = await context.params;
     const body = await readJsonBody<{ name?: string; kind?: string; status?: string }>(req);
 

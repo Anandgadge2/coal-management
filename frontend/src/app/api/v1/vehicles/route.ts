@@ -1,4 +1,4 @@
-import { requireAnyPermission, requireSessionActor } from '@/server/auth';
+import { requireAnyPermission } from '@/server/auth';
 import { invalidateCachePrefix } from '@/server/cache';
 import { query } from '@/server/db';
 import { jsonError, jsonOk, readJsonBody } from '@/server/http';
@@ -6,7 +6,13 @@ import { DomainError } from '@/domain/quota';
 
 export async function GET() {
   try {
-    const actor = await requireSessionActor();
+    const actor = await requireAnyPermission([
+      'fleet.manage',
+      'queue.decide',
+      'gate.admit',
+      'weights.settle',
+      'roles.manage',
+    ]);
     const isDispatcher = actor.membership.role === 'dispatcher';
     const res = await query(
       `SELECT v.id, v.carrier_id, o.name AS carrier_name, v.plate, v.capacity_kg::text, v.active,

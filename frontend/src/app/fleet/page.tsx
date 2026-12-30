@@ -1,5 +1,5 @@
 import { redirect } from 'next/navigation';
-import { requireSessionActor } from '@/server/auth';
+import { hasAnyPermission, requireAnyPermission } from '@/server/auth';
 import { query } from '@/server/db';
 import { getSiteToday } from '@/domain/quota';
 import { AppShell } from '@/components/AppShell';
@@ -14,13 +14,13 @@ import {
 export const dynamic = 'force-dynamic';
 
 export default async function FleetPage() {
-  const actor = await requireSessionActor([
-    'dispatcher',
-    'administrator',
-    'supervisor',
+  const actor = await requireAnyPermission([
+    'fleet.manage',
+    'queue.decide',
+    'roles.manage',
   ]).catch(() => null);
   if (!actor) redirect('/login');
-  const isDispatcher = actor.membership.role === 'dispatcher';
+  const isDispatcher = actor.membership.role === 'dispatcher' && !hasAnyPermission(actor, ['queue.decide', 'roles.manage']);
 
   const nomsRes = await query<{
     id: string;

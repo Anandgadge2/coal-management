@@ -1,4 +1,4 @@
-import { requirePermission, invalidateActorCache } from '@/server/auth';
+import { hasPermission, requireAnyPermission, invalidateActorCache } from '@/server/auth';
 import { invalidateCachePrefix } from '@/server/cache';
 import { query, withTransaction } from '@/server/db';
 import { jsonError, jsonOk, readJsonBody } from '@/server/http';
@@ -9,7 +9,7 @@ export async function PATCH(
   context: { params: Promise<{ id: string }> },
 ) {
   try {
-    const actor = await requirePermission('roles.manage');
+    const actor = await requireAnyPermission(['settings.manage', 'roles.manage']);
     const { id } = await context.params; // membershipId or userId
     const body = await readJsonBody<{
       displayName?: string;
@@ -50,6 +50,17 @@ export async function PATCH(
     if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       throw new DomainError('INVALID_EMAIL', 'Enter a valid email address.', 422);
     }
+    // Prevent privilege escalation on PATCH
+    if (
+      (cur.role === 'administrator' || role === 'administrator') &&
+      !hasPermission(actor, 'roles.manage')
+    ) {
+      throw new DomainError(
+        'FORBIDDEN_ROLE_ESCALATION',
+        'Only roles.manage can modify or grant the administrator role.',
+        403,
+      );
+    }
 
     await withTransaction(async (tx) => {
       await tx.query(
@@ -84,7 +95,7 @@ export async function DELETE(
   context: { params: Promise<{ id: string }> },
 ) {
   try {
-    const actor = await requirePermission('roles.manage');
+    const actor = await requireAnyPermission(['roles.manage']);
     const { id } = await context.params;
 
     const existing = await query<{ user_id: string; membership_id: string; email: string }>(

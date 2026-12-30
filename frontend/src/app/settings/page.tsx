@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { KeyRound } from 'lucide-react';
-import { requireSessionActor, hasPermission } from '@/server/auth';
+import { requireSessionActor, hasAnyPermission, hasPermission } from '@/server/auth';
 import { query } from '@/server/db';
 import { AppShell } from '@/components/AppShell';
 import { SettingsClient } from './SettingsClient';
@@ -18,6 +18,7 @@ export default async function SettingsPage() {
   if (!actor) redirect('/login');
 
   const canManageRoles = hasPermission(actor, 'roles.manage');
+  const canManageOrgsUsers = hasAnyPermission(actor, ['settings.manage', 'roles.manage']);
 
   const [memRes, rolesRes, orgSetRes, siteRes, orgsRes] = await Promise.all([
     query<{
@@ -92,7 +93,7 @@ export default async function SettingsPage() {
         <SettingsOnboardingPanel
           orgs={orgsRes.rows}
           roles={rolesRes.rows.map((r) => ({ key: r.key, name: r.name }))}
-          canManage={actor.membership.role === 'administrator' || canManageRoles}
+          canManage={canManageOrgsUsers}
         />
         <SettingsClient
         isAdmin={actor.membership.role === 'administrator' || canManageRoles}

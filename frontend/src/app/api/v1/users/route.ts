@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { requirePermission, invalidateActorCache } from '@/server/auth';
+import { hasPermission, requireAnyPermission, invalidateActorCache } from '@/server/auth';
 import { invalidateCachePrefix } from '@/server/cache';
 import { withTransaction } from '@/server/db';
 import { jsonError, jsonOk, readJsonBody } from '@/server/http';
@@ -7,7 +7,7 @@ import { DomainError } from '@/domain/quota';
 
 export async function POST(req: Request) {
   try {
-    const actor = await requirePermission('roles.manage');
+    const actor = await requireAnyPermission(['settings.manage', 'roles.manage']);
     const body = await readJsonBody<{
       displayName?: string;
       email?: string;
@@ -32,6 +32,14 @@ export async function POST(req: Request) {
     }
     if (!orgId || !role) {
       throw new DomainError('MISSING_FIELDS', 'Organisation and role are required.', 422);
+    }
+    // Prevent privilege escalation: only roles.manage can grant administrator role
+    if (role === 'administrator' && !hasPermission(actor, 'roles.manage')) {
+      throw new DomainError(
+        'FORBIDDEN_ROLE_ESCALATION',
+        'Only an administrator with roles.manage permission can assign the administrator role.',
+        403,
+      );
     }
 
     const result = await withTransaction(async (tx) => {

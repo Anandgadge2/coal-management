@@ -1,5 +1,5 @@
 import { redirect } from 'next/navigation';
-import { getSessionActor } from '@/server/auth';
+import { getSessionActor, hasAnyPermission } from '@/server/auth';
 import { query } from '@/server/db';
 import { AppShell } from '@/components/AppShell';
 import { SitesClient, type SiteRow } from './SitesClient';
@@ -23,9 +23,11 @@ export default async function SitesPage() {
      ORDER BY s.name ASC`,
   );
 
-  const canCreate = ['supplier_officer', 'supervisor', 'administrator'].includes(
-    actor.membership.role,
-  );
+  const canCreate = hasAnyPermission(actor, [
+    'supply.manage',
+    'settings.view',
+    'roles.manage',
+  ]);
 
   return (
     <AppShell

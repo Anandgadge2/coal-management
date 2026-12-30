@@ -1,15 +1,34 @@
 import crypto from 'node:crypto';
-import { requireAnyPermission, requireSessionActor } from '@/server/auth';
+import { hasAnyPermission, requireAnyPermission } from '@/server/auth';
 import { invalidateCachePrefix } from '@/server/cache';
 import { query } from '@/server/db';
 import { jsonError, jsonOk, readJsonBody } from '@/server/http';
 import { DomainError } from '@/domain/quota';
+import { maskContact } from '@/domain/format';
 
 export async function GET() {
   try {
-    const actor = await requireSessionActor();
+    const actor = await requireAnyPermission([
+      'fleet.manage',
+      'queue.decide',
+      'gate.admit',
+      'roles.manage',
+    ]);
     const isDispatcher = actor.membership.role === 'dispatcher';
-    const res = await query(
+    const canSeeContact =
+      isDispatcher || hasAnyPermission(actor, ['roles.manage', 'settings.manage']);
+    const res = await query<{
+      id: string;
+      carrier_id: string;
+      carrier_name: string;
+      driver_code: string;
+      full_name: string;
+      contact_ref: string;
+      user_id: string | null;
+      active: boolean;
+      trip_count: number;
+      queue_count: number;
+    }>(
       `SELECT d.id, d.carrier_id, o.name AS carrier_name, d.driver_code, d.full_name,
               d.contact_ref, d.user_id, d.active,
               COALESCE((SELECT COUNT(*) FROM trips t WHERE t.driver_id = d.id), 0)::int AS trip_count,
@@ -20,7 +39,12 @@ export async function GET() {
        ORDER BY d.full_name ASC`,
       isDispatcher ? [actor.membership.orgId] : [],
     );
-    return jsonOk({ items: res.rows });
+    return jsonOk({
+      items: res.rows.map((r) => ({
+        ...r,
+        contact_ref: canSeeContact ? r.contact_ref : maskContact(r.contact_ref),
+      })),
+    });
   } catch (err) {
     return jsonError(err);
   }

@@ -1,4 +1,4 @@
-import { requireAnyPermission, requireSessionActor } from '@/server/auth';
+import { hasAnyPermission, requireAnyPermission, requireSessionActor } from '@/server/auth';
 import { invalidateCachePrefix } from '@/server/cache';
 import { query } from '@/server/db';
 import { jsonError, jsonOk, readJsonBody } from '@/server/http';
@@ -8,7 +8,22 @@ const VALID_KINDS = new Set(['supplier', 'buyer', 'transporter', 'authority']);
 
 export async function GET() {
   try {
-    await requireSessionActor();
+    const actor = await requireSessionActor();
+    const canViewAll = hasAnyPermission(actor, [
+      'roles.manage',
+      'settings.manage',
+      'settings.view',
+      'queue.decide',
+      'supply.manage',
+    ]);
+    if (!canViewAll && !hasAnyPermission(actor, ['fleet.manage', 'allocations.nominate'])) {
+      throw new DomainError(
+        'FORBIDDEN_PERMISSION',
+        'Permission required to list organisations.',
+        403,
+      );
+    }
+
     const res = await query(
       `SELECT o.id, o.name, o.kind, o.status, o.created_at,
               COALESCE((SELECT COUNT(*) FROM memberships m WHERE m.org_id = o.id), 0)::int AS member_count,
@@ -16,7 +31,9 @@ export async function GET() {
               COALESCE((SELECT COUNT(*) FROM vehicles v WHERE v.carrier_id = o.id), 0)::int AS vehicle_count,
               COALESCE((SELECT COUNT(*) FROM drivers d WHERE d.carrier_id = o.id), 0)::int AS driver_count
        FROM organisations o
+       ${canViewAll ? '' : 'WHERE o.id = $1'}
        ORDER BY o.name ASC`,
+      canViewAll ? [] : [actor.membership.orgId],
     );
     return jsonOk({ items: res.rows });
   } catch (err) {
@@ -26,7 +43,7 @@ export async function GET() {
 
 export async function POST(req: Request) {
   try {
-    const actor = await requireAnyPermission(['roles.manage', 'queue.decide']);
+    const actor = await requireAnyPermission(['settings.manage', 'roles.manage']);
     const body = await readJsonBody<{
       name?: string;
       kind?: string;
