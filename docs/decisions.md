@@ -35,3 +35,10 @@ Synthetic defaults remain active until written stakeholder sign-off:
 - Lifting calendar: all local calendar days in `Asia/Kolkata`.
 - Destination tolerance: zero automatic tolerance (any `receivedKg < expectedKg` opens `disputed` without altering mine lift).
 - Optional modules: `gps_enabled = false`, `finance_enabled = false`.
+
+## 6. Confirmed Consolidated Spec Updates (2026-12-31)
+See [`docs/mcl-consolidated-spec.md`](./mcl-consolidated-spec.md) for the full approved baseline:
+1. **Two-Tier Priority Timer + Cross-Area `claim_lock_token`:** Extends the existing 3-destination ranked FIFO queue (`queue_preferences`). Phase A Association window transitions to Phase B open fallback at `fallback_opens_at`; cross-area auto-match uses atomic `claim_lock_token`.
+2. **Dynamic Permission Module (No Self-Approval):** Transporters/Associations may *request* a 30-min gate countdown pause/extension, but require reason, evidence, cap, and independent approval (District Admin / Site Supervisor / MCL Gate).
+3. **Software/Manual-First Hardware Boundary:** Boom barrier (`boom_barrier_enabled`) and weighbridge hardware remain behind feature flags with audited manual override fallbacks during Phase 2.
+4. **No Association Lockout (Strict FCFS After Fallback):** Trucks added by Associations after `fallback_opens_at` join strictly by portal check-in timestamp (FCFS).
